@@ -51,10 +51,6 @@ vi.mock("@/stores/app", () => ({
   },
 }));
 
-vi.mock("@/components/UserAvatar", () => ({
-  UserAvatar: () => <span data-testid="user-avatar" />,
-}));
-
 vi.mock("@/components/ui/tooltip", () => ({
   BlockTooltip: ({
     content,

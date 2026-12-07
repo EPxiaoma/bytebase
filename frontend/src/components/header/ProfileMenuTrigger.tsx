@@ -74,7 +74,11 @@ export function ProfileMenuTrigger({
             />
           }
         >
-          <UserAvatar user={currentUser} size={size} />
+          <UserAvatar
+            size="sm"
+            className="cursor-pointer"
+            title={currentUser?.title || currentUser?.email || ""}
+          />
         </DropdownMenuTrigger>
 
         <DropdownMenuContent align="end" className="w-56">
