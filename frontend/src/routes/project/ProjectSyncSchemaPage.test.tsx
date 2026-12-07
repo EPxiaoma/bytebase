@@ -1,4 +1,4 @@
-import { act, type ReactNode } from "react";
+import { act, type ReactNode, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
@@ -7,7 +7,9 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 ).IS_REACT_ACT_ENVIRONMENT = true;
 
 const mocks = vi.hoisted(() => ({
+  createMonacoDiffEditor: vi.fn(),
   fetchDatabases: vi.fn(),
+  loadMonacoEditor: vi.fn(),
   getOrFetchChangelogByName: vi.fn(async () => ({
     name: "instances/source/databases/source-db/changelogs/1",
     schema: "CREATE TABLE t(id INT);",
@@ -108,9 +110,9 @@ vi.mock("@/hooks/useUnsavedChangesGuard", () => ({
 }));
 
 vi.mock("@/components/monaco/core", () => ({
-  createMonacoDiffEditor: vi.fn(),
+  createMonacoDiffEditor: mocks.createMonacoDiffEditor,
   createMonacoEditor: vi.fn(),
-  loadMonacoEditor: vi.fn(),
+  loadMonacoEditor: mocks.loadMonacoEditor,
   setMonacoModelLanguage: vi.fn(),
 }));
 
@@ -164,7 +166,10 @@ vi.mock("@/utils", async () => {
   };
 });
 
-import { ProjectSyncSchemaPage } from "./ProjectSyncSchemaPage";
+import {
+  ProjectSyncSchemaPage,
+  SchemaDiffViewer,
+} from "./ProjectSyncSchemaPage";
 
 const flush = async () => {
   await act(async () => {
@@ -291,5 +296,77 @@ describe("ProjectSyncSchemaPage target database search", () => {
     );
     expect(nextButton).toBeDefined();
     expect(nextButton).not.toBeDisabled();
+  });
+
+  test("SchemaDiffViewer isolates StrictMode hosts and survives AggregateError on dispose", async () => {
+    const containers: HTMLElement[] = [];
+    const originalModel = {
+      dispose: vi.fn(),
+      getValue: () => "CREATE TABLE t(id INT);",
+      setValue: vi.fn(),
+    };
+    const modifiedModel = {
+      dispose: vi.fn(),
+      getValue: () => "CREATE TABLE t(id BIGINT);",
+      setValue: vi.fn(),
+      onDidChangeContent: vi.fn(() => ({ dispose: vi.fn() })),
+    };
+    let currentModel: { original: typeof originalModel; modified: typeof modifiedModel } | null = null;
+    const editorDispose = vi.fn(() => {
+      throw new AggregateError(
+        [new Error("original"), new Error("modified")],
+        "Encountered errors while disposing of store"
+      );
+    });
+    const setModel = vi.fn((next: typeof currentModel) => {
+      currentModel = next;
+    });
+
+    mocks.createMonacoDiffEditor.mockImplementation(
+      async ({ container: host }: { container: HTMLElement }) => {
+        containers.push(host);
+        return {
+          dispose: editorDispose,
+          getModel: () => currentModel,
+          layout: vi.fn(),
+          setModel,
+        };
+      }
+    );
+    mocks.loadMonacoEditor.mockResolvedValue({
+      editor: {
+        createModel: vi
+          .fn()
+          .mockReturnValueOnce(originalModel)
+          .mockReturnValueOnce(modifiedModel),
+      },
+    });
+
+    act(() => {
+      root.render(
+        <StrictMode>
+          <SchemaDiffViewer
+            title="Diff"
+            original="CREATE TABLE t(id INT);"
+            modified="CREATE TABLE t(id BIGINT);"
+          />
+        </StrictMode>
+      );
+    });
+    await flush();
+
+    expect(containers).toHaveLength(2);
+    expect(containers[0]).not.toBe(containers[1]);
+
+    expect(() => {
+      act(() => {
+        root.unmount();
+      });
+    }).not.toThrow();
+
+    expect(setModel).toHaveBeenCalledWith(null);
+    expect(editorDispose).toHaveBeenCalled();
+    expect(originalModel.dispose).toHaveBeenCalled();
+    expect(modifiedModel.dispose).toHaveBeenCalled();
   });
 });

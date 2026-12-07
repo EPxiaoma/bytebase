@@ -8,6 +8,7 @@ import {
   Maximize2,
   Minus,
   Plus,
+  RotateCcw,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -92,6 +93,11 @@ import {
   isValidChangelogName,
   mockLatestChangelog,
 } from "@/utils/v1/changelog";
+import {
+  compactDDL,
+  type RevertedHunkLines,
+  stripRevertedDiffFromDDL,
+} from "./syncSchemaDiffUtils";
 
 // ============================================================
 // Types
@@ -1283,7 +1289,7 @@ function SelectTargetDatabasesView({
             const diffResp = await useAppStore
               .getState()
               .diffSchema(diffRequest);
-            const schemaDiff = diffResp.diff ?? "";
+            const schemaDiff = compactDDL(diffResp.diff ?? "");
             newDiffCache[name] = { raw: schemaDiff, edited: schemaDiff };
           }
         }
@@ -1510,6 +1516,7 @@ function SelectTargetDatabasesView({
             <DiffViewPanel
               selectedDatabaseName={selectedDatabaseName}
               statement={schemaDiffCache[selectedDatabaseName]?.edited ?? ""}
+              rawStatement={schemaDiffCache[selectedDatabaseName]?.raw ?? ""}
               engine={sourceEngine}
               targetDatabaseSchema={targetSchemaDisplayString}
               sourceDatabaseSchema={sourceSchemaDisplayString}
@@ -1551,6 +1558,7 @@ function SelectTargetDatabasesView({
 function DiffViewPanel({
   selectedDatabaseName,
   statement,
+  rawStatement,
   engine,
   targetDatabaseSchema,
   sourceDatabaseSchema,
@@ -1560,6 +1568,7 @@ function DiffViewPanel({
 }: {
   selectedDatabaseName?: string;
   statement: string;
+  rawStatement: string;
   engine: Engine;
   targetDatabaseSchema: string;
   sourceDatabaseSchema: string;
@@ -1569,6 +1578,37 @@ function DiffViewPanel({
 }) {
   const { t } = useTranslation();
   const [tab, setTab] = useState<"diff" | "ddl">("diff");
+  const [modifiedByDb, setModifiedByDb] = useState<Record<string, string>>({});
+
+  const dbKey = selectedDatabaseName ?? "unknown";
+  const effectiveModified = modifiedByDb[dbKey] ?? sourceDatabaseSchema;
+  const hasRevertedHunks =
+    dbKey in modifiedByDb && modifiedByDb[dbKey] !== sourceDatabaseSchema;
+
+  const handleModifiedChange = useCallback(
+    (nextModified: string, reverted: RevertedHunkLines) => {
+      setModifiedByDb((prev) => ({ ...prev, [dbKey]: nextModified }));
+      if (
+        reverted.removedLines.length > 0 ||
+        reverted.restoredLines.length > 0
+      ) {
+        const nextDDL = stripRevertedDiffFromDDL(statement, reverted);
+        if (nextDDL !== statement) {
+          onStatementChange(nextDDL);
+        }
+      }
+    },
+    [dbKey, statement, onStatementChange]
+  );
+
+  const handleResetAll = useCallback(() => {
+    setModifiedByDb((prev) => {
+      const next = { ...prev };
+      delete next[dbKey];
+      return next;
+    });
+    onStatementChange(rawStatement);
+  }, [dbKey, rawStatement, onStatementChange]);
 
   return (
     <div className="w-full h-full flex flex-col gap-y-2">
@@ -1606,10 +1646,13 @@ function DiffViewPanel({
         {tab === "diff" &&
           (shouldShowDiff ? (
             <SchemaDiffViewer
-              key={selectedDatabaseName ?? "unknown"}
+              key={dbKey}
               title={previewSchemaChangeMessage}
               original={targetDatabaseSchema}
-              modified={sourceDatabaseSchema}
+              modified={effectiveModified}
+              hasRevertedHunks={hasRevertedHunks}
+              onModifiedChange={handleModifiedChange}
+              onResetAll={handleResetAll}
               showFullscreen
             />
           ) : (
@@ -1644,15 +1687,59 @@ function DiffViewPanel({
 // SchemaDiffViewer
 // ============================================================
 
-function SchemaDiffViewer({
+// Monaco's DiffEditorWidget can throw AggregateError from DisposableStore
+// during React unmount/StrictMode teardown; isolate disposal so unmount
+// still releases models and host DOM without triggering the ErrorBoundary.
+function disposeDiffEditorSafely(
+  // biome-ignore lint/suspicious/noExplicitAny: Monaco diff editor instance
+  editor: any,
+  model?: {
+    original?: { dispose(): void } | null;
+    modified?: { dispose(): void } | null;
+  } | null
+) {
+  if (editor) {
+    try {
+      editor.setModel(null);
+    } catch {
+      // Ignore if editor is already partially torn down.
+    }
+    try {
+      editor.dispose();
+    } catch {
+      // Ignore DisposableStore AggregateError during teardown.
+    }
+  }
+  try {
+    model?.original?.dispose();
+  } catch {
+    // Ignore model disposal error during teardown.
+  }
+  try {
+    model?.modified?.dispose();
+  } catch {
+    // Ignore model disposal error during teardown.
+  }
+}
+
+export function SchemaDiffViewer({
   title,
   original,
   modified,
+  hasRevertedHunks = false,
+  onModifiedChange,
+  onResetAll,
   showFullscreen,
 }: {
   title: string;
   original: string;
   modified: string;
+  hasRevertedHunks?: boolean;
+  onModifiedChange?: (
+    nextModified: string,
+    reverted: RevertedHunkLines
+  ) => void;
+  onResetAll?: () => void;
   showFullscreen?: boolean;
 }) {
   const normalizedOriginal = useMemo(
@@ -1668,6 +1755,10 @@ function SchemaDiffViewer({
   const editorRef = useRef<any>(null);
   const [showModal, setShowModal] = useState(false);
   const layoutFrameRef = useRef<number | null>(null);
+  const syncingProgrammaticallyRef = useRef(false);
+  const prevModifiedRef = useRef(normalizedModified);
+  const onModifiedChangeRef = useRef(onModifiedChange);
+  onModifiedChangeRef.current = onModifiedChange;
 
   const scheduleLayout = useCallback(() => {
     if (layoutFrameRef.current !== null) {
@@ -1681,52 +1772,137 @@ function SchemaDiffViewer({
 
   useEffect(() => {
     let disposed = false;
+    // biome-ignore lint/suspicious/noExplicitAny: Monaco diff editor instance
+    let ownedEditor: any = null;
+    // biome-ignore lint/suspicious/noExplicitAny: Monaco diff editor model
+    let ownedModel: any = null;
+    // biome-ignore lint/suspicious/noExplicitAny: Monaco disposable
+    let changeDisposable: any = null;
+    const host = document.createElement("div");
+    host.className = "h-full w-full";
+    containerRef.current?.replaceChildren(host);
     (async () => {
       if (!containerRef.current) return;
       const editor = await createMonacoDiffEditor({
-        container: containerRef.current,
+        container: host,
         options: {
-          readOnly: true,
+          readOnly: false,
+          originalEditable: false,
+          renderGutterMenu: false,
+          renderMarginRevertIcon: true,
           ignoreTrimWhitespace: true,
         },
       });
       if (disposed) {
-        editor.dispose();
+        disposeDiffEditorSafely(editor);
         return;
       }
+      ownedEditor = editor;
       editorRef.current = editor;
       const monaco = await loadMonacoEditor();
-      editor.setModel({
-        original: monaco.editor.createModel(normalizedOriginal, "sql"),
-        modified: monaco.editor.createModel(normalizedModified, "sql"),
+      if (disposed) return;
+      const originalModel = monaco.editor.createModel(
+        normalizedOriginal,
+        "sql"
+      );
+      const modifiedModel = monaco.editor.createModel(
+        normalizedModified,
+        "sql"
+      );
+      ownedModel = {
+        original: originalModel,
+        modified: modifiedModel,
+      };
+      prevModifiedRef.current = normalizedModified;
+      editor.setModel(ownedModel);
+
+      changeDisposable = modifiedModel.onDidChangeContent(() => {
+        if (syncingProgrammaticallyRef.current) return;
+        const nextValue = modifiedModel.getValue();
+        const prevLines = prevModifiedRef.current.split("\n");
+        const nextLines = nextValue.split("\n");
+        const prevLineSet = new Set(prevLines);
+        const nextLineSet = new Set(nextLines);
+        const removedLines = prevLines.filter(
+          (line) => line.trim() !== "" && !nextLineSet.has(line)
+        );
+        const restoredLines = nextLines.filter(
+          (line) => line.trim() !== "" && !prevLineSet.has(line)
+        );
+        prevModifiedRef.current = nextValue;
+        onModifiedChangeRef.current?.(nextValue, {
+          removedLines,
+          restoredLines,
+        });
       });
+
       scheduleLayout();
     })();
     return () => {
       disposed = true;
+      changeDisposable?.dispose();
       if (layoutFrameRef.current !== null) {
         cancelAnimationFrame(layoutFrameRef.current);
         layoutFrameRef.current = null;
       }
-      const model = editorRef.current?.getModel();
-      model?.original?.dispose();
-      model?.modified?.dispose();
-      editorRef.current?.dispose();
-      editorRef.current = null;
+      const editor = ownedEditor ?? editorRef.current;
+      if (editorRef.current === editor) {
+        editorRef.current = null;
+      }
+      const model = ownedModel ?? editor?.getModel();
+      disposeDiffEditorSafely(editor, model);
+      host.remove();
     };
   }, [scheduleLayout]);
 
-  // Update models when content changes
+  // Update models when content changes externally (e.g. switching target DB or reset)
   useEffect(() => {
     const editor = editorRef.current;
     if (!editor) return;
     const model = editor.getModel();
     if (model) {
-      model.original.setValue(normalizedOriginal);
-      model.modified.setValue(normalizedModified);
+      syncingProgrammaticallyRef.current = true;
+      try {
+        if (model.original.getValue() !== normalizedOriginal) {
+          model.original.setValue(normalizedOriginal);
+        }
+        if (model.modified.getValue() !== normalizedModified) {
+          model.modified.setValue(normalizedModified);
+          prevModifiedRef.current = normalizedModified;
+        }
+      } finally {
+        syncingProgrammaticallyRef.current = false;
+      }
       scheduleLayout();
     }
   }, [normalizedOriginal, normalizedModified, scheduleLayout]);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const localizeRevertTitles = () => {
+      for (const el of container.querySelectorAll<HTMLElement>(
+        ".revertButton[title]"
+      )) {
+        if (el.title === "Revert Change") {
+          el.title = "撤回此变更";
+        } else if (el.title === "Revert Selected Changes") {
+          el.title = "撤回选中的变更";
+        }
+      }
+    };
+
+    localizeRevertTitles();
+    const observer = new MutationObserver(localizeRevertTitles);
+    observer.observe(container, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["title"],
+    });
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (!containerRef.current || typeof ResizeObserver === "undefined") return;
@@ -1746,6 +1922,17 @@ function SchemaDiffViewer({
       <div className="w-full flex flex-row justify-between items-center">
         <span>{title}</span>
         <div className="flex gap-x-2 shrink-0">
+          {hasRevertedHunks && onResetAll && (
+            <Button
+              appearance="outline"
+              size="sm"
+              title="恢复全部已撤回的差异"
+              onClick={onResetAll}
+            >
+              <RotateCcw className="size-4" />
+              <span>重置</span>
+            </Button>
+          )}
           <Button
             appearance="outline"
             size="sm"
@@ -1900,6 +2087,33 @@ function MonacoEditorPanel({
       scheduleLayout();
     }
   }, [content, scheduleLayout]);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const localizeRevertTitles = () => {
+      for (const el of container.querySelectorAll<HTMLElement>(
+        ".revertButton[title]"
+      )) {
+        if (el.title === "Revert Change") {
+          el.title = "撤回此变更";
+        } else if (el.title === "Revert Selected Changes") {
+          el.title = "撤回选中的变更";
+        }
+      }
+    };
+
+    localizeRevertTitles();
+    const observer = new MutationObserver(localizeRevertTitles);
+    observer.observe(container, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["title"],
+    });
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (!containerRef.current || typeof ResizeObserver === "undefined") return;
