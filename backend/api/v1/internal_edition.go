@@ -2,9 +2,20 @@ package apiv1
 
 import (
 	"fmt"
+	"regexp"
+	"strings"
 
 	v1pb "github.com/bytebase/bytebase/backend/generated-go/v1"
 )
+
+var pgSetConfigStmtRe = regexp.MustCompile(`(?im)^\s*SELECT\s+pg_catalog\.set_config\([^;]*\);\s*$`)
+
+// sanitizePostgresSDLTargetSchema strips pg_dump's session-config SELECT
+// preamble (`SELECT pg_catalog.set_config(...)`) so PostgreSQL SDL diff can
+// parse schemas exported from existing databases or pg_dump output.
+func sanitizePostgresSDLTargetSchema(schema string) string {
+	return strings.TrimSpace(pgSetConfigStmtRe.ReplaceAllString(schema, ""))
+}
 
 // validateInternalAllowedEngine restricts instance creation to the four engines
 // enabled for the internal edition: MySQL, PostgreSQL, Oracle, and Redis.

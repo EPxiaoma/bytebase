@@ -43,3 +43,10 @@ func TestValidateInternalAllowedEngine(t *testing.T) {
 func TestInternalEditionRequiresManualApproval(t *testing.T) {
 	require.True(t, internalEditionRequiresManualApproval())
 }
+
+func TestSanitizePostgresSDLTargetSchema(t *testing.T) {
+	input := "SET statement_timeout = 0;\nSELECT pg_catalog.set_config('search_path', '', false);\nCREATE TABLE public.users (id bigint);"
+	got := sanitizePostgresSDLTargetSchema(input)
+	require.NotContains(t, got, "SELECT pg_catalog.set_config")
+	require.Contains(t, got, "CREATE TABLE public.users (id bigint);")
+}

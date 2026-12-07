@@ -967,7 +967,11 @@ func (s *DatabaseService) diffSchemaViaSDL(ctx context.Context, req *v1pb.DiffSc
 	if err != nil {
 		return "", errors.Wrap(err, "failed to generate source SDL")
 	}
-	return parser.DiffSDLMigration(engine, sourceSDL, req.GetSchema(), instance.Metadata.GetVersion())
+	targetSchema := req.GetSchema()
+	if engine == storepb.Engine_POSTGRES {
+		targetSchema = sanitizePostgresSDLTargetSchema(targetSchema)
+	}
+	return parser.DiffSDLMigration(engine, sourceSDL, targetSchema, instance.Metadata.GetVersion())
 }
 
 // getChangelogMetadata returns the schema a changelog recorded, or the
@@ -1042,9 +1046,20 @@ func (s *DatabaseService) getSourceDBMetadata(ctx context.Context, request *v1pb
 }
 
 func (s *DatabaseService) getTargetDBMetadata(ctx context.Context, request *v1pb.DiffSchemaRequest) (*model.DatabaseMetadata, error) {
-	// If the change history id is set, use the schema of the change history as the target.
-	if changelog := request.GetChangelog(); changelog != "" {
-		return s.getChangelogMetadata(ctx, changelog)
+	// If the target references a changelog or a database's latest schema, load
+	// its stored metadata directly rather than re-parsing raw dump SQL.
+	if targetRef := request.GetChangelog(); targetRef != "" {
+		if _, _, _, _, err := common.GetDatabaseChangelogResourceName(targetRef); err == nil {
+			return s.getChangelogMetadata(ctx, targetRef)
+		}
+		projectID, instanceID, databaseID, err := common.GetDatabaseResourceName(targetRef)
+		if err != nil {
+			return nil, err
+		}
+		if _, err := s.getInstanceForDatabaseResource(ctx, projectID, instanceID); err != nil {
+			return nil, err
+		}
+		return s.getStoredMetadata(ctx, instanceID, databaseID)
 	}
 
 	// If schema is provided, we need to parse it using GetDatabaseMetadata

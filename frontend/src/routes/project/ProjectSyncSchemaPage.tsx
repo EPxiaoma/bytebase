@@ -119,6 +119,14 @@ interface SchemaDiffEntry {
   edited: string;
 }
 
+// Strip pg_dump session preamble `SELECT pg_catalog.set_config(...);` lines
+// that PostgreSQL's SDL parser rejects as non-DDL SELECT statements.
+const PG_SET_CONFIG_RE = /^\s*SELECT\s+pg_catalog\.set_config\([^;]*\);\s*$/gim;
+
+function sanitizeTargetSchemaForSDL(schema: string): string {
+  return schema.replace(PG_SET_CONFIG_RE, "").trim();
+}
+
 const ALLOWED_ENGINES: Engine[] = [
   Engine.MYSQL,
   Engine.POSTGRES,
@@ -1256,13 +1264,21 @@ function SelectTargetDatabasesView({
                       value: clsRef?.changelogName ?? "",
                     },
                   })
-                : create(DiffSchemaRequestSchema, {
-                    name: db.name,
-                    target: {
-                      case: "schema",
-                      value: srcRef,
-                    },
-                  });
+                : clsRef?.databaseName
+                  ? create(DiffSchemaRequestSchema, {
+                      name: db.name,
+                      target: {
+                        case: "changelog",
+                        value: clsRef.databaseName,
+                      },
+                    })
+                  : create(DiffSchemaRequestSchema, {
+                      name: db.name,
+                      target: {
+                        case: "schema",
+                        value: sanitizeTargetSchemaForSDL(srcRef),
+                      },
+                    });
 
             const diffResp = await useAppStore
               .getState()
