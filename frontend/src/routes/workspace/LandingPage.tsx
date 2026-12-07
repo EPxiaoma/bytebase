@@ -3,13 +3,14 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { router } from "@/app/router";
 import { PROJECT_V1_ROUTE_INSTANCES } from "@/app/router/handles";
-import { Alert, AlertTitle } from "@/components/ui/alert";
+import { Alert } from "@/components/ui/alert";
 import {
   INTERNAL_DEFAULT_PROJECT_ID,
   INTERNAL_DEFAULT_PROJECT_TITLE,
   resolveSingleProjectId,
 } from "@/lib/internalEdition";
 import { useAppStore } from "@/stores/app";
+import type { Project } from "@/types/proto-es/v1/project_service_pb";
 import { extractProjectResourceName } from "@/utils";
 
 // Single-project internal edition entry point: resolves (or initializes) the
@@ -25,14 +26,22 @@ export function LandingPage() {
       const store = useAppStore.getState();
       const defaultProject = store.serverInfo?.defaultProject ?? "";
 
-      await store.fetchProjectList().catch(() => {});
+      const fetched = await store
+        .fetchProjectList({ pageSize: 100 })
+        .catch(() => ({ projects: [] as Project[], nextPageToken: "" }));
       if (cancelled) return;
 
       const latest = useAppStore.getState();
-      const existingId = resolveSingleProjectId(
-        latest.projectsByName,
-        defaultProject
-      );
+      const mergedProjects: Record<string, Project> = {
+        ...latest.projectsByName,
+      };
+      for (const project of fetched?.projects ?? []) {
+        if (project.name) {
+          mergedProjects[project.name] = project;
+        }
+      }
+
+      const existingId = resolveSingleProjectId(mergedProjects, defaultProject);
       if (existingId) {
         void router.replace({
           name: PROJECT_V1_ROUTE_INSTANCES,
@@ -68,8 +77,8 @@ export function LandingPage() {
   if (errorMessage) {
     return (
       <div className="flex h-full items-center justify-center p-6">
-        <Alert variant="destructive" className="max-w-md">
-          <AlertTitle>{errorMessage}</AlertTitle>
+        <Alert variant="error" className="max-w-md">
+          {errorMessage}
         </Alert>
       </div>
     );

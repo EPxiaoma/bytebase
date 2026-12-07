@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { createPortal } from "react-dom";
 import { Outlet, useLocation, useMatches } from "react-router";
 import {
@@ -11,11 +11,9 @@ import {
   WORKSPACE_ROUTE_MY_ISSUES,
 } from "@/app/router/handles";
 import { DashboardBodyShell } from "@/components/DashboardBodyShell";
-import { DashboardSidebar } from "@/components/DashboardSidebar";
 import { ProjectSidebar } from "@/components/ProjectSidebar";
 import { RoutePermissionGuardShell } from "@/components/RoutePermissionGuardShell";
 import { GuideContextProvider } from "@/modules/workspace-setup-guide/GuideContextProvider";
-import { WorkspaceSetupGuide } from "@/modules/workspace-setup-guide/WorkspaceSetupGuide";
 
 // Mounts the workspace `DashboardBodyShell` (header + sidebar slot + body slot)
 // and portals the sidebar, routed body (`<Outlet/>`, gated by
@@ -37,7 +35,6 @@ export function BodyLayout() {
   const isProjectRoute = Boolean(
     currentRouteName?.startsWith(`${PROJECT_V1_ROUTE_DASHBOARD}.`)
   );
-  const Sidebar = isProjectRoute ? ProjectSidebar : DashboardSidebar;
   const variant = isMyIssues ? "issues" : "workspace";
   const routeKey = `${location.pathname}${location.search}`;
 
@@ -49,37 +46,19 @@ export function BodyLayout() {
     mainContainer: null,
   });
 
-  // Non-project routes render through `RoutePermissionGuardShell`: it mounts
-  // into the shell's content target and reports a non-null target only once the
-  // route's `requiredPermissions` are satisfied, so a restricted page never
-  // mounts (it shows the permission-denied / request-role fallback instead).
-  // Project routes (`workspace.project.*`) bypass this gate — their gating
-  // belongs to `ProjectRouteGate`, which loads the project resource for
-  // project-scoped permission checks.
   const [permissionTarget, setPermissionTarget] =
     useState<HTMLDivElement | null>(null);
 
-  // Agent toggle shortcut (Ctrl/Cmd+Shift+A).
-  useEffect(() => {
-    const handler = async (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === "A") {
-        e.preventDefault();
-        const { useAgentStore } = await import("@/modules/agent/store/agent");
-        useAgentStore.getState().toggle();
-      }
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, []);
-
-  const showSidebar = !isRootPath;
+  // Single-project internal edition: only render the streamlined ProjectSidebar
+  // on project routes (never flash the legacy workspace sidebar on /landing).
+  const showSidebar = !isRootPath && isProjectRoute;
   const sidebarTargets = [targets.desktopSidebar, targets.mobileSidebar];
 
   return (
     <GuideContextProvider>
       <DashboardBodyShell
         variant={variant}
-        isRootPath={isRootPath}
+        isRootPath={isRootPath || !isProjectRoute}
         routeKey={routeKey}
         onReady={setTargets}
       />
@@ -91,7 +70,7 @@ export function BodyLayout() {
                   <SidebarVisibilityContext.Provider
                     value={i === 0 || targets.mobileSidebarOpen === true}
                   >
-                    <Sidebar />
+                    <ProjectSidebar />
                   </SidebarVisibilityContext.Provider>,
                   target,
                   `sidebar-${i}`
@@ -118,10 +97,6 @@ export function BodyLayout() {
 
       {!isProjectRoute && permissionTarget
         ? createPortal(<Outlet />, permissionTarget)
-        : null}
-
-      {targets.quickstart
-        ? createPortal(<WorkspaceSetupGuide />, targets.quickstart)
         : null}
     </GuideContextProvider>
   );

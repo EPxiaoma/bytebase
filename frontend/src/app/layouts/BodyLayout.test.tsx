@@ -19,8 +19,8 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("react-router", () => ({
   Outlet: () => null,
-  useLocation: () => ({ pathname: "/landing", search: "" }),
-  useMatches: () => [{ handle: { name: "workspace.landing" } }],
+  useLocation: () => ({ pathname: "/projects/internal/instances", search: "" }),
+  useMatches: () => [{ handle: { name: "workspace.project.instances" } }],
 }));
 
 vi.mock("@/components/DashboardBodyShell", () => ({
