@@ -1,433 +1,138 @@
-import type { ReactElement } from "react";
-import { act } from "react";
+import { act, type ReactElement } from "react";
 import { createRoot } from "react-dom/client";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { WORKSPACE_ROUTE_LANDING } from "@/app/router";
-import { PlanType } from "@/types/proto-es/v1/subscription_service_pb";
+import { ACCOUNT_ROUTE } from "@/app/router";
 
 (
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true;
 
 const mocks = vi.hoisted(() => ({
-  logout: vi.fn(),
-  uploadLicense: vi.fn(),
-  emitStorageChangedEvent: vi.fn(),
   push: vi.fn(),
-  resolve: vi.fn(({ name }: { name: string }) => ({
-    fullPath: `/${name}`,
-    href: `/${name}`,
-  })),
-  currentRoute: {
-    name: "sql-editor.home",
-    fullPath: "/sql-editor",
-    params: {},
-    query: {},
+  logout: vi.fn(),
+  currentUser: {
+    name: "users/lin",
+    title: "lin",
+    email: "lin@example.com",
   },
-  resumeQuickstart: vi.fn(),
-  captureMetric: vi.fn(),
-  scenarioId: "query-data" as string | undefined,
-  workspaceUsage: undefined as string | undefined,
-  introState: {} as Record<string, boolean>,
-  hideQuickStart: false,
-  canReadSetupResources: true,
-  userCountInIam: 1,
-  isDev: false,
 }));
 
 vi.mock("react-i18next", () => ({
   initReactI18next: {
-    init: vi.fn(),
     type: "3rdParty",
+    init: vi.fn(),
   },
   useTranslation: () => ({
-    i18n: {
-      language: "en-US",
-    },
     t: (key: string) =>
       ({
-        "common.language": "Language",
-        "common.license": "License",
-        "workspace-setup-guide.getting-started": "Getting started",
-        "common.logout": "Logout",
-        "settings.general.workspace.default-landing-page.go-to-workspace":
-          "Go to workspace",
-        "settings.general.workspace.default-landing-page.go-to-sql-editor":
-          "Go to SQL Editor",
-        "subscription.plan.free.title": "Free",
-        "subscription.plan.team.title": "Team",
-        "subscription.plan.enterprise.title": "Enterprise",
+        "common.profile": "Profile",
+        "common.logout": "登出",
       })[key] ?? key,
   }),
 }));
 
+vi.mock("@/app/router", () => ({
+  ACCOUNT_ROUTE: "account",
+  useNavigate: () => ({
+    push: mocks.push,
+  }),
+}));
+
+vi.mock("@/hooks/useAppState", () => ({
+  useOptionalCurrentUser: () => mocks.currentUser,
+  useWorkspace: () => ({ title: "内部数据库平台", logo: "" }),
+}));
+
+vi.mock("@/stores/app", () => ({
+  useAppStore: {
+    getState: () => ({
+      logout: mocks.logout,
+    }),
+  },
+}));
+
 vi.mock("@/components/UserAvatar", () => ({
-  UserAvatar: () => <div data-testid="user-avatar" />,
+  UserAvatar: () => <span data-testid="user-avatar" />,
+}));
+
+vi.mock("@/components/ui/tooltip", () => ({
+  BlockTooltip: ({
+    content,
+    children,
+  }: {
+    content: ReactElement;
+    children: React.ReactNode;
+  }) => (
+    <div>
+      {content}
+      {children}
+    </div>
+  ),
 }));
 
 vi.mock("@/components/ui/dropdown-menu", () => ({
-  DropdownMenu: ({ children }: { children: ReactElement[] }) => (
+  DropdownMenu: ({ children }: { children: React.ReactNode }) => (
     <div>{children}</div>
   ),
-  DropdownMenuTrigger: ({ children }: { children: ReactElement }) => (
+  DropdownMenuTrigger: ({ children }: { children: React.ReactNode }) => (
     <div>{children}</div>
   ),
-  DropdownMenuContent: ({
-    children,
-    className,
-  }: {
-    children: ReactElement[];
-    className?: string;
-  }) => (
-    <div data-testid="profile-menu-content" className={className}>
-      {children}
-    </div>
+  DropdownMenuContent: ({ children }: { children: React.ReactNode }) => (
+    <div data-testid="profile-menu-content">{children}</div>
   ),
   DropdownMenuItem: ({
     children,
     onClick,
-    render,
   }: {
-    children?: ReactElement | string;
+    children?: React.ReactNode;
     onClick?: () => void;
-    render?: ReactElement;
-  }) => render ?? <button onClick={onClick}>{children}</button>,
-  DropdownMenuSeparator: () => <div />,
-  DropdownMenuSubmenu: ({ children }: { children: ReactElement[] }) => (
-    <div>{children}</div>
+  }) => (
+    <button type="button" onClick={onClick}>
+      {children}
+    </button>
   ),
-  DropdownMenuSubmenuTrigger: ({
-    children,
-  }: {
-    children: ReactElement | ReactElement[] | string;
-  }) => <div>{children}</div>,
-  DropdownMenuSubmenuContent: ({ children }: { children: ReactElement[] }) => (
-    <div>{children}</div>
-  ),
+  DropdownMenuSeparator: () => <hr />,
 }));
 
-vi.mock("@/components/header/VersionMenuItem", () => ({
-  VersionMenuItem: () => <div data-testid="version-item" />,
-}));
-
-vi.mock("./common", () => ({
-  HEADER_LANGUAGE_OPTIONS: [{ label: "English", value: "en-US" }],
-  setAppLocale: mocks.emitStorageChangedEvent,
-}));
-
-vi.mock("@/app/router", () => ({
-  router: {
-    push: mocks.push,
-    resolve: mocks.resolve,
-  },
-  useCurrentRoute: () => mocks.currentRoute,
-  useNavigate: () => ({
-    push: mocks.push,
-    resolve: mocks.resolve,
-  }),
-  isSqlEditorRouteName: (name?: string) => name?.startsWith("sql-editor"),
-  AUTH_SIGNIN_MODULE: "auth.signin",
-  WORKSPACE_ROUTE_LANDING: "workspace.landing",
-  ACCOUNT_ROUTE: "account",
-  SQL_EDITOR_DATABASE_MODULE: "sql-editor.database",
-  SQL_EDITOR_HOME_MODULE: "sql-editor.home",
-  SQL_EDITOR_PROJECT_MODULE: "sql-editor.project",
-}));
-
-vi.mock("@/hooks/useAppState", () => ({
-  useOptionalCurrentUser: () => ({
-    title: "Alice",
-    email: "alice@example.com",
-  }),
-  useSubscription: () => ({
-    subscription: { plan: PlanType.FREE },
-    uploadLicense: mocks.uploadLicense,
-  }),
-  useWorkspace: () => ({
-    logo: "",
-  }),
-  useAppFeature: () => mocks.hideQuickStart,
-  useWorkspaceSetupGuideResume: () => mocks.resumeQuickstart,
-  useIntroStateByKey: (key: string) => mocks.introState[key] ?? false,
-}));
-
-vi.mock("@/app/analytics/provider", () => ({
-  behaviorAnalytics: {
-    captureMetric: mocks.captureMetric,
-  },
-}));
-
-vi.mock("@/modules/workspace-setup-guide/selection", () => ({
-  readGuideWorkspaceUsage: () => mocks.workspaceUsage,
-  readSelectedGuideScenarioId: () => mocks.scenarioId,
-}));
-
-vi.mock("@/stores/app", () => ({
-  useAppStore: Object.assign(
-    (selector: (state: unknown) => unknown) =>
-      selector({
-        workspaceSetupGuideEnabled: (allowMultipleMembers = false) =>
-          !mocks.hideQuickStart &&
-          mocks.canReadSetupResources &&
-          (mocks.userCountInIam === 1 || allowMultipleMembers),
-      }),
-    {
-      getState: () => ({
-        logout: mocks.logout,
-      }),
-    }
-  ),
-}));
-
-vi.mock("@/utils/util", () => ({
-  isDev: () => mocks.isDev,
-}));
-
-let ProfileMenuTrigger: typeof import("./ProfileMenuTrigger").ProfileMenuTrigger;
-
-const renderIntoContainer = (element: ReactElement) => {
-  const container = document.createElement("div");
-  document.body.appendChild(container);
-  const root = createRoot(container);
-  return {
-    container,
-    render: () => {
-      act(() => {
-        root.render(element);
-      });
-    },
-    unmount: () =>
-      act(() => {
-        root.unmount();
-        container.remove();
-      }),
-  };
-};
-
-beforeEach(async () => {
-  vi.clearAllMocks();
-  mocks.hideQuickStart = false;
-  mocks.canReadSetupResources = true;
-  mocks.userCountInIam = 1;
-  mocks.isDev = false;
-  mocks.scenarioId = "query-data";
-  mocks.workspaceUsage = undefined;
-  mocks.introState = {};
-  mocks.currentRoute.name = "sql-editor.home";
-  window.open = vi.fn();
-  ({ ProfileMenuTrigger } = await import("./ProfileMenuTrigger"));
-});
+import { ProfileMenuTrigger } from "./ProfileMenuTrigger";
 
 describe("ProfileMenuTrigger", () => {
-  test("expands the profile menu content instead of scrolling it", () => {
-    const { container, render, unmount } = renderIntoContainer(
-      <ProfileMenuTrigger size="medium" link />
-    );
-
-    render();
-
-    const content = container.querySelector(
-      "[data-testid='profile-menu-content']"
-    );
-    expect(content?.className).toContain("max-h-none");
-    expect(content?.className).toContain("overflow-visible");
-
-    unmount();
+  beforeEach(() => {
+    vi.clearAllMocks();
   });
 
-  test("hides locale submenu when only one language is enabled, supports workspace toggle and logout", () => {
-    const { container, render, unmount } = renderIntoContainer(
-      <ProfileMenuTrigger size="medium" link />
-    );
+  test("renders only user info and logout without license, guide, SQL editor, or version info", () => {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
 
-    render();
-
-    const languageSubmenu = Array.from(
-      container.querySelectorAll("button")
-    ).find((button) => button.textContent?.includes("Language"));
-    expect(languageSubmenu).toBeUndefined();
-
-    const workspaceButton = Array.from(
-      container.querySelectorAll("button")
-    ).find((button) => button.textContent?.includes("Go to workspace"));
     act(() => {
-      workspaceButton?.click();
+      root.render(<ProfileMenuTrigger size="medium" link />);
     });
-    expect(window.open).toHaveBeenCalledWith(
-      `/${WORKSPACE_ROUTE_LANDING}`,
-      "_blank",
-      "noopener,noreferrer"
-    );
 
-    const logoutButton = Array.from(container.querySelectorAll("button")).find(
-      (button) => button.textContent?.includes("Logout")
-    );
+    const text = container.textContent ?? "";
+    expect(text).toContain("lin");
+    expect(text).toContain("lin@example.com");
+    expect(text).toContain("登出");
+    expect(text).not.toContain("License");
+    expect(text).not.toContain("SQL");
+    expect(text).not.toContain("Git hash");
+
+    const buttons = Array.from(container.querySelectorAll("button"));
+    act(() => {
+      buttons[0]?.click();
+    });
+    expect(mocks.push).toHaveBeenCalledWith({ name: ACCOUNT_ROUTE });
+
+    const logoutButton = buttons.find((b) => b.textContent?.includes("登出"));
     act(() => {
       logoutButton?.click();
     });
-    expect(mocks.logout).toHaveBeenCalled();
+    expect(mocks.logout).toHaveBeenCalledTimes(1);
 
-    unmount();
-  });
-
-  test("renders the shared SQL Editor link outside SQL Editor", () => {
-    mocks.currentRoute.name = "workspace.landing";
-    const { container, render, unmount } = renderIntoContainer(
-      <ProfileMenuTrigger size="medium" link />
-    );
-
-    render();
-
-    const sqlEditorLink = Array.from(container.querySelectorAll("a")).find(
-      (link) => link.textContent?.includes("Go to SQL Editor")
-    );
-    expect(sqlEditorLink).not.toBeUndefined();
-    expect(sqlEditorLink).toHaveAttribute("target", "_blank");
-
-    unmount();
-  });
-
-  test("hides getting started when the app feature disables it", () => {
-    mocks.hideQuickStart = true;
-    const { container, render, unmount } = renderIntoContainer(
-      <ProfileMenuTrigger size="medium" link />
-    );
-
-    render();
-
-    expect(container.textContent).not.toContain("Getting started");
-    unmount();
-  });
-
-  test("records a selected guide opening", () => {
-    const { container, render, unmount } = renderIntoContainer(
-      <ProfileMenuTrigger size="medium" link />
-    );
-
-    render();
-
-    const gettingStartedButton = Array.from(
-      container.querySelectorAll("button")
-    ).find((button) => button.textContent === "Getting started");
-    expect(gettingStartedButton).not.toBeUndefined();
-    act(() => gettingStartedButton?.click());
-    expect(mocks.resumeQuickstart).toHaveBeenCalledTimes(1);
-    expect(mocks.captureMetric).toHaveBeenCalledWith({
-      event: "workspace setup guide opened",
-      properties: {
-        journey: "query-data",
-        scenario: "query-data",
-        collaboration_type: "unselected",
-      },
-    });
-    unmount();
-  });
-
-  test("records a generic guide opening", () => {
-    mocks.scenarioId = undefined;
-    const { container, render, unmount } = renderIntoContainer(
-      <ProfileMenuTrigger size="medium" link />
-    );
-
-    render();
-
-    const gettingStartedButton = Array.from(
-      container.querySelectorAll("button")
-    ).find((button) => button.textContent === "Getting started");
-    act(() => gettingStartedButton?.click());
-    expect(mocks.resumeQuickstart).toHaveBeenCalledTimes(1);
-    expect(mocks.captureMetric).toHaveBeenCalledWith({
-      event: "workspace setup guide opened",
-      properties: {
-        journey: "workspace-setup",
-        scenario: "unselected",
-        collaboration_type: "unselected",
-      },
-    });
-    unmount();
-  });
-
-  test.each([0, 2])("hides getting started for IAM user count %s", (count) => {
-    mocks.userCountInIam = count;
-    const { container, render, unmount } = renderIntoContainer(
-      <ProfileMenuTrigger size="medium" link />
-    );
-
-    render();
-
-    expect(container.textContent).not.toContain("Getting started");
-    unmount();
-  });
-
-  test("keeps the original admin's unfinished team guide resumable", () => {
-    mocks.userCountInIam = 2;
-    mocks.workspaceUsage = "team";
-    const { container, render, unmount } = renderIntoContainer(
-      <ProfileMenuTrigger size="medium" link />
-    );
-
-    render();
-
-    expect(container.textContent).toContain("Getting started");
-    unmount();
-  });
-
-  test("ends the multi-member exception after completion acknowledgment", () => {
-    mocks.userCountInIam = 2;
-    mocks.workspaceUsage = "team";
-    mocks.introState["workspace-setup-guide.completed.query-data"] = true;
-    const { container, render, unmount } = renderIntoContainer(
-      <ProfileMenuTrigger size="medium" link />
-    );
-
-    render();
-
-    expect(container.textContent).not.toContain("Getting started");
-    unmount();
-  });
-
-  test("does not give an invited member the local team exception", () => {
-    mocks.userCountInIam = 2;
-    mocks.workspaceUsage = undefined;
-    const { container, render, unmount } = renderIntoContainer(
-      <ProfileMenuTrigger size="medium" link />
-    );
-
-    render();
-
-    expect(container.textContent).not.toContain("Getting started");
-    unmount();
-  });
-
-  test("hides getting started without setup resource permissions", () => {
-    mocks.canReadSetupResources = false;
-    const { container, render, unmount } = renderIntoContainer(
-      <ProfileMenuTrigger size="medium" link />
-    );
-
-    render();
-
-    expect(container.textContent).not.toContain("Getting started");
-    unmount();
-  });
-
-  test("uploads a development license from the dev license menu", () => {
-    mocks.isDev = true;
-    const { container, render, unmount } = renderIntoContainer(
-      <ProfileMenuTrigger size="medium" link />
-    );
-
-    render();
-
-    const teamButton = Array.from(container.querySelectorAll("button")).find(
-      (button) => button.textContent?.includes("Team")
-    );
-    expect(teamButton).not.toBeUndefined();
     act(() => {
-      teamButton?.click();
+      root.unmount();
+      container.remove();
     });
-
-    expect(mocks.uploadLicense).toHaveBeenCalledTimes(1);
-    unmount();
   });
 });
