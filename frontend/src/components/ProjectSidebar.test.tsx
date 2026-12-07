@@ -37,7 +37,7 @@ const t = vi.hoisted(
     ({
       "common.database": "Database",
       "common.databases": "Databases",
-      "common.issues": "Issues",
+      "common.sync-approval": "Sync Approvals",
       "common.instances": "Instances",
       "common.members": options?.count === 2 ? "Members" : "Member",
       "database.sync-schema.title": "Sync Schema",
@@ -120,7 +120,7 @@ describe("ProjectSidebar", () => {
     expect(text).toContain("Instances");
     expect(text).toContain("Databases");
     expect(text).toContain("Sync Schema");
-    expect(text).toContain("Issues");
+    expect(text).toContain("Sync Approvals");
     expect(text).toContain("Members");
 
     expect(text).not.toContain("CI/CD");
@@ -137,7 +137,7 @@ describe("ProjectSidebar", () => {
     view.render();
 
     const issuesLink = Array.from(view.container.querySelectorAll("a")).find(
-      (a) => a.textContent?.includes("Issues")
+      (a) => a.textContent?.includes("Sync Approvals")
     );
     expect(issuesLink?.className).toContain("router-link-active");
 

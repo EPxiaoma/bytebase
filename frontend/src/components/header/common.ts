@@ -8,15 +8,11 @@ export type HeaderLocaleOption = {
 };
 
 export const HEADER_LANGUAGE_OPTIONS: HeaderLocaleOption[] = [
-  { label: "English", value: "en-US" },
   { label: "简体中文", value: "zh-CN" },
-  { label: "Español", value: "es-ES" },
-  { label: "日本語", value: "ja-JP" },
-  { label: "Tiếng việt", value: "vi-VN" },
 ];
 
-export function setAppLocale(lang: string) {
-  void i18n.changeLanguage(lang);
-  localStorage.setItem(STORAGE_KEY_LANGUAGE, lang);
+export function setAppLocale(_lang: string) {
+  void i18n.changeLanguage("zh-CN");
+  localStorage.setItem(STORAGE_KEY_LANGUAGE, "zh-CN");
   emitStorageChangedEvent();
 }

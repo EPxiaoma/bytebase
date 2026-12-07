@@ -109,7 +109,7 @@ function useSidebarItems(): SidebarItem[] {
         ],
       },
       {
-        title: t("common.issues"),
+        title: t("common.sync-approval"),
         path: PROJECT_V1_ROUTE_ISSUES,
         icon: CircleDot,
         type: "div",

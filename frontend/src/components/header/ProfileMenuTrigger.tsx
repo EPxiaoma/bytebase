@@ -189,39 +189,41 @@ export function ProfileMenuTrigger({
 
           <DropdownMenuSeparator className="mx-0" />
 
-          <DropdownMenuSubmenu>
-            <DropdownMenuSubmenuTrigger className="justify-between">
-              {t("common.language")}
-              <ChevronRight className="h-4 w-4 text-control-light" />
-            </DropdownMenuSubmenuTrigger>
-            <DropdownMenuSubmenuContent className="w-48">
-              <RadioGroup
-                className="flex-col items-stretch gap-0"
-                value={i18n.language}
-                onValueChange={(value) => {
-                  setAppLocale(String(value));
-                  setOpen(false);
-                }}
-              >
-                {HEADER_LANGUAGE_OPTIONS.map((item) => (
-                  <DropdownMenuItem
-                    key={item.value}
-                    className={
-                      item.value === i18n.language ? "bg-control-bg" : ""
-                    }
-                    onClick={() => {
-                      setAppLocale(item.value);
-                      setOpen(false);
-                    }}
-                  >
-                    <RadioGroupItem value={item.value}>
-                      {item.label}
-                    </RadioGroupItem>
-                  </DropdownMenuItem>
-                ))}
-              </RadioGroup>
-            </DropdownMenuSubmenuContent>
-          </DropdownMenuSubmenu>
+          {HEADER_LANGUAGE_OPTIONS.length > 1 ? (
+            <DropdownMenuSubmenu>
+              <DropdownMenuSubmenuTrigger className="justify-between">
+                {t("common.language")}
+                <ChevronRight className="h-4 w-4 text-control-light" />
+              </DropdownMenuSubmenuTrigger>
+              <DropdownMenuSubmenuContent className="w-48">
+                <RadioGroup
+                  className="flex-col items-stretch gap-0"
+                  value={i18n.language}
+                  onValueChange={(value) => {
+                    setAppLocale(String(value));
+                    setOpen(false);
+                  }}
+                >
+                  {HEADER_LANGUAGE_OPTIONS.map((item) => (
+                    <DropdownMenuItem
+                      key={item.value}
+                      className={
+                        item.value === i18n.language ? "bg-control-bg" : ""
+                      }
+                      onClick={() => {
+                        setAppLocale(item.value);
+                        setOpen(false);
+                      }}
+                    >
+                      <RadioGroupItem value={item.value}>
+                        {item.label}
+                      </RadioGroupItem>
+                    </DropdownMenuItem>
+                  ))}
+                </RadioGroup>
+              </DropdownMenuSubmenuContent>
+            </DropdownMenuSubmenu>
+          ) : null}
 
           {isDev() ? (
             <DropdownMenuSubmenu>

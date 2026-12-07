@@ -235,20 +235,17 @@ describe("ProfileMenuTrigger", () => {
     unmount();
   });
 
-  test("supports locale changes, workspace toggle, and logout", () => {
+  test("hides locale submenu when only one language is enabled, supports workspace toggle and logout", () => {
     const { container, render, unmount } = renderIntoContainer(
       <ProfileMenuTrigger size="medium" link />
     );
 
     render();
 
-    const englishButton = Array.from(container.querySelectorAll("button")).find(
-      (button) => button.textContent?.includes("English")
-    );
-    act(() => {
-      englishButton?.click();
-    });
-    expect(mocks.emitStorageChangedEvent).toHaveBeenCalled();
+    const languageSubmenu = Array.from(
+      container.querySelectorAll("button")
+    ).find((button) => button.textContent?.includes("Language"));
+    expect(languageSubmenu).toBeUndefined();
 
     const workspaceButton = Array.from(
       container.querySelectorAll("button")
