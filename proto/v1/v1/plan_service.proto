@@ -1,0 +1,435 @@
+syntax = "proto3";
+
+package bytebase.v1;
+
+import "buf/validate/validate.proto";
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/field_mask.proto";
+import "google/protobuf/timestamp.proto";
+import "v1/annotation.proto";
+import "v1/common.proto";
+import "v1/rollout_service.proto";
+import "v1/sql_service.proto";
+
+option go_package = "github.com/bytebase/bytebase/backend/generated-go/v1";
+
+// PlanService manages deployment plans for database changes.
+service PlanService {
+  // Retrieves a deployment plan by name.
+  // Permissions required: bb.plans.get
+  rpc GetPlan(GetPlanRequest) returns (Plan) {
+    option (google.api.http) = {get: "/v1/{name=projects/*/plans/*}"};
+    option (google.api.method_signature) = "name";
+    option (bytebase.v1.permission) = "bb.plans.get";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.mcp_method_class) = READ;
+  }
+
+  // Lists deployment plans in a project.
+  // Permissions required: bb.plans.list
+  rpc ListPlans(ListPlansRequest) returns (ListPlansResponse) {
+    option (google.api.http) = {get: "/v1/{parent=projects/*}/plans"};
+    option (google.api.method_signature) = "parent";
+    option (bytebase.v1.permission) = "bb.plans.list";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.mcp_method_class) = READ;
+  }
+
+  // Creates a new deployment plan.
+  // Permissions required: bb.plans.create
+  rpc CreatePlan(CreatePlanRequest) returns (Plan) {
+    option (google.api.http) = {
+      post: "/v1/{parent=projects/*}/plans"
+      body: "plan"
+    };
+    option (google.api.method_signature) = "parent,plan";
+    option (bytebase.v1.permission) = "bb.plans.create";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.audit) = true;
+    // This is the step that produces the issueless plan — it creates a plan
+    // and links no issue. It stays WRITE and needs no rule of its own: a plan
+    // that is never rolled out changes nothing, so the rule sits at execution
+    // (rejectMCPOriginatedIssuelessRollout; see RolloutService/CreateRollout).
+    option (bytebase.v1.mcp_method_class) = WRITE;
+  }
+
+  // UpdatePlan updates the plan.
+  // The plan creator and the user with bb.plans.update permission on the project can update the plan.
+  // Permissions required: bb.plans.update (or creator)
+  rpc UpdatePlan(UpdatePlanRequest) returns (Plan) {
+    option (google.api.http) = {
+      patch: "/v1/{plan.name=projects/*/plans/*}"
+      body: "plan"
+    };
+    option (google.api.method_signature) = "plan,update_mask";
+    option (bytebase.v1.permission) = "bb.plans.update";
+    option (bytebase.v1.auth_method) = CUSTOM;
+    option (bytebase.v1.audit) = true;
+    option (bytebase.v1.mcp_method_class) = WRITE;
+  }
+
+  // Gets the plan check run for a deployment plan.
+  // Permissions required: bb.planCheckRuns.get
+  rpc GetPlanCheckRun(GetPlanCheckRunRequest) returns (PlanCheckRun) {
+    option (google.api.http) = {get: "/v1/{name=projects/*/plans/*/planCheckRun}"};
+    option (google.api.method_signature) = "name";
+    option (bytebase.v1.permission) = "bb.planCheckRuns.get";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.mcp_method_class) = READ;
+  }
+
+  // Executes validation checks on a deployment plan.
+  // Permissions required: bb.planCheckRuns.run
+  rpc RunPlanChecks(RunPlanChecksRequest) returns (RunPlanChecksResponse) {
+    option (google.api.http) = {
+      post: "/v1/{name=projects/*/plans/*}:runPlanChecks"
+      body: "*"
+    };
+    option (google.api.method_signature) = "name";
+    option (bytebase.v1.permission) = "bb.planCheckRuns.run";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.audit) = true;
+    option (bytebase.v1.mcp_method_class) = WRITE;
+  }
+
+  // Cancels the plan check run for a deployment plan.
+  // Permissions required: bb.planCheckRuns.run
+  rpc CancelPlanCheckRun(CancelPlanCheckRunRequest) returns (CancelPlanCheckRunResponse) {
+    option (google.api.http) = {
+      post: "/v1/{name=projects/*/plans/*/planCheckRun}:cancel"
+      body: "*"
+    };
+    option (google.api.method_signature) = "name";
+    option (bytebase.v1.permission) = "bb.planCheckRuns.run";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.audit) = true;
+    option (bytebase.v1.mcp_method_class) = WRITE;
+  }
+}
+
+message GetPlanRequest {
+  // The name of the plan to retrieve.
+  // Format: projects/{project}/plans/{plan}
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/Plan"}
+  ];
+}
+
+message ListPlansRequest {
+  // The parent, which owns this collection of plans.
+  // Format: projects/{project}
+  // Use "projects/-" to list all plans from all projects.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/Project"}
+  ];
+
+  // The maximum number of plans to return. The service may return fewer than
+  // this value.
+  // If unspecified, at most 10 plans will be returned.
+  // The maximum value is 1000; values above 1000 will be coerced to 1000.
+  int32 page_size = 2;
+
+  // A page token, received from a previous `ListPlans` call.
+  // Provide this to retrieve the subsequent page.
+  //
+  // When paginating, all other parameters provided to `ListPlans` must match
+  // the call that provided the page token.
+  string page_token = 3;
+
+  // Filter is used to filter plans returned in the list.
+  // The syntax and semantics of CEL are documented at https://github.com/google/cel-spec
+  //
+  // Supported filters:
+  // - creator: the plan creator full name in "users/{email or id}" format, support "==" operator.
+  // - create_time: the plan create time in "2006-01-02T15:04:05Z07:00" format, support ">=" or "<=" operator.
+  // - has_rollout: whether the plan has rollout, support "==" operator, the value should be "true" or "false".
+  // - title: the plan title, support "==" operator for exact match and ".contains()" operator for case-insensitive substring match.
+  // - spec_type: the plan spec config type, support "==" operator, the value should be "create_database_config" or "change_database_config".
+  // - state: the plan state, support "==" operator, the value should be "ACTIVE" or "DELETED".
+  // - has_release: whether a spec references a release, support "==" operator, the value should be "true" or "false".
+  // - release: the release a spec references, in "projects/{project}/releases/{release}" format, support "==" operator.
+  // - task_status: the current status of any task in the plan, support "in" operator, the values should be Task.Status values except STATUS_UNSPECIFIED.
+  //
+  // For example:
+  // creator == "users/ed@bytebase.com" && create_time >= "2025-01-02T15:04:05Z07:00"
+  // title == "My Plan"
+  // title.contains("database migration")
+  // spec_type == "change_database_config"
+  // state == "ACTIVE"
+  // has_release == true && task_status in ["FAILED", "RUNNING"]
+  // release == "projects/my-project/releases/release_20260115-RC00"
+  string filter = 4;
+}
+
+message ListPlansResponse {
+  // The plans from the specified request.
+  repeated Plan plans = 1;
+
+  // A token, which can be sent as `page_token` to retrieve the next page.
+  // If this field is omitted, there are no subsequent pages.
+  string next_page_token = 2;
+}
+
+message CreatePlanRequest {
+  // The parent project where this plan will be created.
+  // Format: projects/{project}
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/Project"}
+  ];
+
+  // The plan to create.
+  Plan plan = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+message UpdatePlanRequest {
+  // The plan to update.
+  //
+  // The plan's `name` field is used to identify the plan to update.
+  // Format: projects/{project}/plans/{plan}
+  Plan plan = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The list of fields to update.
+  google.protobuf.FieldMask update_mask = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // If set to true, and the plan is not found, a new plan will be created.
+  // In this situation, `update_mask` is ignored.
+  bool allow_missing = 3;
+}
+
+message Plan {
+  reserved 4;
+  option (google.api.resource) = {
+    type: "bytebase.com/Plan"
+    pattern: "projects/{project}/plans/{plan}"
+  };
+
+  // The name of the plan.
+  // `plan` is a system generated ID.
+  // Format: projects/{project}/plans/{plan}
+  string name = 1;
+
+  // The state of the plan.
+  State state = 2;
+
+  // The issue associated with the plan.
+  // Can be empty.
+  // Format: projects/{project}/issues/{issue}
+  string issue = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The title of the plan.
+  string title = 5 [(buf.validate.field).string.max_len = 200];
+  // The description of the plan.
+  string description = 6 [(buf.validate.field).string.max_len = 10000];
+
+  // The deployment specs for the plan.
+  repeated Spec specs = 7;
+
+  message Spec {
+    // A UUID4 string that uniquely identifies the Spec.
+    string id = 1;
+
+    oneof config {
+      CreateDatabaseConfig create_database_config = 2;
+      ChangeDatabaseConfig change_database_config = 3;
+    }
+  }
+
+  // Format: users/hello@world.com
+  string creator = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  google.protobuf.Timestamp create_time = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  google.protobuf.Timestamp update_time = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The status count of the latest plan check runs.
+  // Keys are:
+  // - SUCCESS
+  // - WARNING
+  // - ERROR
+  // - RUNNING
+  map<string, int32> plan_check_run_status_count = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Whether the plan has started the rollout.
+  bool has_rollout = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The approval status of the linked issue.
+  // Unspecified when no linked issue exists or the linked issue is a draft.
+  ApprovalStatus approval_status = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Per-stage rollout status summary.
+  // Ordered by environment deployment order. Empty when no rollout exists.
+  repeated RolloutStageSummary rollout_stage_summaries = 14 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The lifecycle status of the linked issue.
+  // Unspecified when no linked issue exists.
+  IssueStatus issue_status = 15 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The user who last created or updated the Plan specs.
+  // Format: users/hello@world.com. For legacy Plans without stored attribution,
+  // this falls back to the Plan creator.
+  string last_plan_editor = 16 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  message CreateDatabaseConfig {
+    reserved 8;
+    // The resource name of the instance on which the database is created.
+    // Format: instances/{instance} or projects/{project}/instances/{instance}
+    string target = 1 [(google.api.field_behavior) = REQUIRED];
+    // The name of the database to create.
+    string database = 2 [(google.api.field_behavior) = REQUIRED];
+    // table is the name of the table, if it is not empty, Bytebase should create a table after creating the database.
+    // For example, in MongoDB, it only creates the database when we first store data in that database.
+    string table = 3 [(google.api.field_behavior) = OPTIONAL];
+    // character_set is the character set of the database.
+    string character_set = 4 [(google.api.field_behavior) = OPTIONAL];
+    // collation is the collation of the database.
+    string collation = 5 [(google.api.field_behavior) = OPTIONAL];
+    // cluster is the cluster of the database. This is only applicable to ClickHouse for "ON CLUSTER <<cluster>>".
+    string cluster = 6 [(google.api.field_behavior) = OPTIONAL];
+    // owner is the owner of the database. This is only applicable to Postgres for "WITH OWNER <<owner>>".
+    string owner = 7 [(google.api.field_behavior) = OPTIONAL];
+    // The environment resource.
+    // Format: environments/prod where prod is the environment resource ID.
+    string environment = 9 [(google.api.field_behavior) = OPTIONAL];
+  }
+
+  message ChangeDatabaseConfig {
+    reserved 4 to 5;
+    // The list of targets.
+    // Multi-database format: [instances/{instance-id}/databases/{database-name}].
+    // Single database group format: [projects/{project}/databaseGroups/{databaseGroup}].
+    repeated string targets = 1;
+    // The resource name of the sheet.
+    // Format: projects/{project}/sheets/{sheet}
+    string sheet = 2;
+
+    // The resource name of the release.
+    // Format: projects/{project}/releases/{release}
+    string release = 3 [(google.api.resource_reference) = {type: "bytebase.com/Release"}];
+
+    // If set, a backup of the modified data will be created automatically before any changes are applied.
+    bool enable_prior_backup = 6;
+  }
+
+  message RolloutStageSummary {
+    // The stage resource name.
+    // Format: projects/{project}/plans/{plan}/rollout/stages/{stage}
+    string stage = 1;
+    // Task status counts for this stage.
+    repeated TaskStatusCount task_status_counts = 2;
+  }
+
+  message TaskStatusCount {
+    // The task status.
+    Task.Status status = 1;
+    // The number of tasks in the status.
+    int32 count = 2;
+  }
+}
+
+message GetPlanCheckRunRequest {
+  // The name of the plan check run to retrieve.
+  // Format: projects/{project}/plans/{plan}/planCheckRun
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/PlanCheckRun"}
+  ];
+}
+
+message RunPlanChecksRequest {
+  // The plan to run plan checks.
+  // Format: projects/{project}/plans/{plan}
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/Plan"}
+  ];
+
+  // The UUID of the specific spec to run plan checks for.
+  // This should match the spec.id field in Plan.Spec.
+  // If not set, all specs in the plan will be used.
+  optional string spec_id = 2;
+}
+
+message RunPlanChecksResponse {}
+
+message CancelPlanCheckRunRequest {
+  // The name of the plan check run to cancel.
+  // Format: projects/{project}/plans/{plan}/planCheckRun
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/PlanCheckRun"}
+  ];
+}
+
+message CancelPlanCheckRunResponse {}
+
+message PlanCheckRun {
+  reserved 2, 4 to 5;
+  option (google.api.resource) = {
+    type: "bytebase.com/PlanCheckRun"
+    pattern: "projects/{project}/plans/{plan}/planCheckRun"
+  };
+
+  // Format: projects/{project}/plans/{plan}/planCheckRun
+  string name = 1;
+
+  enum Status {
+    STATUS_UNSPECIFIED = 0;
+    RUNNING = 1;
+    DONE = 2;
+    FAILED = 3;
+    CANCELED = 4;
+  }
+  Status status = 3;
+
+  repeated Result results = 6;
+  // error is set if the Status is FAILED.
+  string error = 7;
+
+  google.protobuf.Timestamp create_time = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  message Result {
+    Advice.Level status = 1;
+    string title = 2;
+    string content = 3;
+    int32 code = 4;
+
+    // Target identification for consolidated results.
+    // Format: instances/{instance}/databases/{database} or projects/{project}/instances/{instance}/databases/{database}
+    string target = 7;
+    Type type = 8;
+    // The content hash of the SQL sheet the result checked, which tells apart
+    // the plan's changes that target the same database. Empty for a result
+    // stored before it was recorded.
+    string sheet_sha256 = 9;
+
+    enum Type {
+      TYPE_UNSPECIFIED = 0;
+      STATEMENT_ADVISE = 1;
+      STATEMENT_SUMMARY_REPORT = 2;
+      GHOST_SYNC = 3;
+    }
+
+    oneof report {
+      SqlSummaryReport sql_summary_report = 5;
+      SqlReviewReport sql_review_report = 6;
+    }
+    message SqlSummaryReport {
+      reserved 1;
+      // statement_types are the types of statements that are found in the sql.
+      repeated StatementType statement_types = 2;
+      int64 affected_rows = 3;
+    }
+    message SqlReviewReport {
+      reserved 1 to 4;
+      // Position of the SQL statement.
+      Position start_position = 5;
+      Position end_position = 6;
+    }
+  }
+}

@@ -1,0 +1,474 @@
+syntax = "proto3";
+
+package bytebase.store;
+
+import "google/api/field_behavior.proto";
+import "google/protobuf/duration.proto";
+import "google/type/color.proto";
+import "google/type/expr.proto";
+import "store/approval.proto";
+import "store/common.proto";
+
+option go_package = "generated-go/store";
+
+enum SettingName {
+  SETTING_NAME_UNSPECIFIED = 0;
+  SYSTEM = 1;
+  WORKSPACE_PROFILE = 2;
+  WORKSPACE_APPROVAL = 3;
+  APP_IM = 4;
+  AI = 5;
+  DATA_CLASSIFICATION = 6;
+  SEMANTIC_TYPES = 7;
+  ENVIRONMENT = 8;
+  EMAIL = 9;
+  MCP = 10;
+  EXPORT = 11;
+}
+
+// ExportSetting holds each export destination provider's credentials.
+message ExportSetting {
+  SharePointSetting sharepoint = 1;
+}
+
+// SharePointSetting is the Microsoft Entra application that uploads exports to
+// SharePoint.
+message SharePointSetting {
+  string tenant_id = 1;
+  string client_id = 2;
+  string client_secret = 3;
+}
+
+message SystemSetting {
+  // Field 1 was auth_secret, now stored in the server_config table.
+  reserved 1;
+  reserved "auth_secret";
+  // Field 2 was workspace_id, now stored in the workspace table.
+  reserved 2;
+  reserved "workspace_id";
+  // Enterprise license JWT token.
+  string license = 3;
+}
+
+message WorkspaceProfileSetting {
+  reserved 15;
+  // 26 was mcp_capability, released in 3.21.0 and moved to the MCP setting.
+  reserved 26;
+  reserved "mcp_capability";
+  message Announcement {
+    reserved 1;
+    reserved "level";
+
+    message AnnouncementTheme {
+      google.type.Color background = 1;
+      google.type.Color text = 2;
+    }
+
+    // The text of the announcement.
+    string text = 2;
+
+    // The optional link, user can follow the link to check extra details
+    string link = 3;
+
+    // Banner colors. Built-in presets (info/warning/critical) are a
+    // frontend-only concept that seeds these colors; the store only holds them.
+    AnnouncementTheme theme = 4;
+  }
+
+  enum DatabaseChangeMode {
+    DATABASE_CHANGE_MODE_UNSPECIFIED = 0;
+    // A more advanced database change process, including custom approval workflows and other advanced features.
+    // Default to this mode.
+    PIPELINE = 1;
+    // A simple database change process in SQL editor. Users can execute SQL directly.
+    EDITOR = 2;
+  }
+
+  // The external URL is used for sso authentication callback.
+  string external_url = 1;
+
+  // Disallow self-service signup, users can only be invited by the owner.
+  bool disallow_signup = 2;
+
+  // Require 2FA for all users.
+  bool require_2fa = 3;
+
+  // The duration for refresh token. Default is 7 days.
+  google.protobuf.Duration refresh_token_duration = 4;
+
+  // The setting of custom announcement
+  Announcement announcement = 5;
+
+  // The max expiration duration for data access requests.
+  google.protobuf.Duration maximum_request_expiration = 6;
+
+  // The workspace domain, e.g., bytebase.com.
+  repeated string domains = 7;
+
+  // Only user and group from the domains can be created and login.
+  bool enforce_identity_domain = 8;
+
+  // The workspace database change mode.
+  DatabaseChangeMode database_change_mode = 9;
+
+  // Whether password sign-in is disabled for all end users.
+  bool disallow_password_signin = 10;
+
+  // Whether to enable metric collection for the workspace.
+  bool enable_metric_collection = 11;
+
+  // The session expiration time if not activity detected for the user. Value <= 0 means no limit.
+  google.protobuf.Duration inactive_session_timeout = 12;
+
+  // Whether to enable audit logging to stdout in structured JSON format.
+  // Requires TEAM or ENTERPRISE license.
+  bool enable_audit_log_stdout = 13;
+
+  // Whether to display watermark on pages.
+  // Requires ENTERPRISE license.
+  bool watermark = 14;
+
+  reserved 16;
+
+  message PasswordRestriction {
+    // min_length is the minimum password length. It must be at least 8.
+    int32 min_length = 1;
+    // require_number requires the password to contain at least one number.
+    bool require_number = 2;
+    // require_letter requires the password to contain at least one letter, either uppercase or lowercase.
+    bool require_letter = 3;
+    // require_uppercase_letter requires the password to contain at least one uppercase letter.
+    bool require_uppercase_letter = 4;
+    // require_special_character requires the password to contain at least one special character.
+    bool require_special_character = 5;
+    // require_reset_password_for_first_login requires users to change their password after their first login.
+    bool require_reset_password_for_first_login = 6;
+    // password_rotation requires users to change their password after the duration.
+    google.protobuf.Duration password_rotation = 7;
+  }
+
+  // Password restriction settings.
+  PasswordRestriction password_restriction = 17;
+
+  // The duration for access token. Default is 1 hour.
+  google.protobuf.Duration access_token_duration = 18;
+
+  // Whether debug mode is enabled.
+  bool enable_debug = 19;
+
+  // The maximum result size limit in bytes for query and export, works for the SQL Editor and Export Center.
+  // The default value is 100MB, we will use the default value if the setting not exists, or the limit <= 0.
+  int64 sql_result_size = 20;
+
+  // The query timeout duration for query and export, works for the SQL Editor and Export Center.
+  google.protobuf.Duration query_timeout = 21;
+
+  // Allow signin/signup using email + a 6-digit one-time verification code.
+  // Requires the EMAIL setting to be configured on the workspace.
+  bool allow_email_code_signin = 22;
+
+  // Enforced SQL Editor theme id: OPAQUE — a frontend-resolved built-in preset id
+  // OR a custom theme's uuid. Empty ⇒ default light.
+  string sql_editor_theme_id = 23;
+  // The enforced CUSTOM theme's full definition — present ONLY when
+  // sql_editor_theme_id is a custom uuid. tokens is always complete.
+  SQLEditorThemeSetting sql_editor_custom_theme = 24;
+
+  // The max expiration duration for request role.
+  // Deprecated: use just-in-time access request flows instead.
+  google.protobuf.Duration maximum_role_expiration = 25;
+
+  // Hex-encoded SHA-256 of the SCIM directory sync token. The plaintext is shown
+  // once at rotation and never stored. SHA-256 rather than a slow KDF because the
+  // token is 122 bits of crypto/rand, not a human-chosen secret.
+  string directory_sync_token_hash = 27;
+}
+
+// MCPSetting is what an MCP (Model Context Protocol) session may do in this
+// workspace. It is its own setting rather than a field of the workspace profile
+// because the set grows, and because the /mcp kill switch reads it on every
+// request and should not share a row — or a parse failure — with branding and
+// sign-in configuration.
+message MCPSetting {
+  // Capability is the ceiling: a session runs at this level or lower.
+  enum Capability {
+    CAPABILITY_UNSPECIFIED = 0;
+    // MCP connections are rejected.
+    DISABLED = 1;
+    // Was MCP_METADATA_ONLY; the Metadata-only tier is deferred out of the design.
+    reserved 2;
+    // MCP may inspect metadata and run read-only queries. (Enforced from P1b.)
+    READ_ONLY = 3;
+    // MCP may perform mutations, still bounded by the user's RBAC.
+    READ_WRITE = 4;
+  }
+
+  // The maximum capability available to MCP sessions in this workspace, acting
+  // as an admin-set ceiling. Enforced server-side at three points: the /mcp
+  // endpoint decides whether a connection is admitted at all, the ceiling gate
+  // on the internal MCP chain decides, per request, which method classes are
+  // served, and under READ_ONLY the SQL clamp decides, per statement, whether
+  // it only reads.
+  Capability capability = 1;
+}
+
+message SQLEditorThemeSetting {
+  string id = 1;
+  string name = 2;
+  string monaco_base = 3;
+  // CSS token colors.
+  map<string, google.type.Color> tokens = 4;
+}
+
+message WorkspaceApprovalSetting {
+  message Rule {
+    ApprovalTemplate template = 1;
+    google.type.Expr condition = 2;
+    Source source = 3;
+    enum Source {
+      SOURCE_UNSPECIFIED = 0;
+      CHANGE_DATABASE = 1;
+      CREATE_DATABASE = 2;
+      EXPORT_DATA = 3 [deprecated = true];
+      REQUEST_ROLE = 4;
+      REQUEST_ACCESS = 5;
+    }
+  }
+  repeated Rule rules = 1;
+}
+
+message DataClassificationSetting {
+  message DataClassificationConfig {
+    // id is the uuid for classification. Each project can chose one
+    // classification config.
+    string id = 1;
+    string title = 2;
+
+    message Level {
+      reserved 1, 3;
+      string title = 2;
+      // The numeric level for ordering. Higher = more sensitive.
+      int32 level = 4;
+    }
+
+    // levels is user defined level list for classification.
+    repeated Level levels = 3;
+
+    message DataClassification {
+      reserved 3;
+      // id is the classification id in [0-9]+-[0-9]+-[0-9]+ format.
+      string id = 1;
+      string title = 2;
+      // The sensitivity level. Maps to Level.level.
+      optional int32 level = 4;
+    }
+
+    // classification is the id - DataClassification map.
+    // The id should in [0-9]+-[0-9]+-[0-9]+ format.
+    map<string, DataClassification> classification = 4;
+  }
+
+  repeated DataClassificationConfig configs = 1;
+}
+
+message Algorithm {
+  message FullMask {
+    // substitution is the string used to replace the original value, the
+    // max length of the string is 16 bytes.
+    string substitution = 1;
+  }
+
+  message RangeMask {
+    message Slice {
+      // start is the start character index (0-based) of the original value, should be less than end.
+      // Uses character indices (not byte offsets) for display-oriented masking.
+      // Example: For "你好world", character index 2 refers to 'w' (the 3rd character).
+      int32 start = 1;
+      // end is the end character index (exclusive) of the original value.
+      // Uses character indices (not byte offsets) for display-oriented masking.
+      int32 end = 2;
+      // OriginalValue[start:end) would be replaced with substitution.
+      string substitution = 3;
+    }
+    // We store it as a repeated field to face the fact that the original value may have multiple parts should be masked.
+    // But frontend can be started with a single rule easily.
+    repeated Slice slices = 1;
+  }
+
+  // Deprecated for new rules; retained for backward compatibility.
+  message MD5Mask {
+    // salt is the salt value to generate a different hash that with the word alone.
+    string salt = 1;
+  }
+
+  message InnerOuterMask {
+    int32 prefix_len = 1;
+    int32 suffix_len = 2;
+
+    enum MaskType {
+      MASK_TYPE_UNSPECIFIED = 0;
+      INNER = 1;
+      OUTER = 2;
+    }
+
+    MaskType type = 3;
+    // substitution is the string used to replace the masked portion, the
+    // max length of the string is 16 bytes.
+    string substitution = 4;
+  }
+
+  // Replaces values with their lowercase hex-encoded SHA-256 digest using a
+  // cryptographically random salt generated once per query execution.
+  message SHA256Mask {}
+
+  oneof mask {
+    FullMask full_mask = 1;
+    RangeMask range_mask = 2;
+    MD5Mask md5_mask = 3;
+    InnerOuterMask inner_outer_mask = 4;
+    SHA256Mask sha256_mask = 5;
+  }
+}
+
+message SemanticTypeSetting {
+  message SemanticType {
+    reserved 4 to 5;
+    // id is the uuid for semantic type.
+    string id = 1;
+    // the title of the semantic type, it should not be empty.
+    string title = 2;
+    // the description of the semantic type, it can be empty.
+    string description = 3;
+
+    // Deprecated for new semantic types: configure masking algorithms on MaskingRulePolicy instead.
+    // Retained as an optional fallback for backward compatibility.
+    Algorithm algorithm = 6;
+
+    // icon is the icon for semantic type, it can be emoji or base64 encoded image.
+    string icon = 7;
+  }
+
+  repeated SemanticType types = 1;
+}
+
+message AppIMSetting {
+  message Slack {
+    string token = 1;
+  }
+  message Feishu {
+    string app_id = 1;
+    string app_secret = 2;
+  }
+  message Wecom {
+    string corp_id = 1;
+    string agent_id = 2;
+    string secret = 3;
+  }
+  message Lark {
+    string app_id = 1;
+    string app_secret = 2;
+  }
+  message DingTalk {
+    string client_id = 1;
+    string client_secret = 2;
+    string robot_code = 3;
+  }
+  message Teams {
+    // Azure AD tenant ID (Directory ID).
+    string tenant_id = 1;
+    // Azure AD application (client) ID.
+    string client_id = 2;
+    // Azure AD client secret.
+    string client_secret = 3;
+  }
+
+  message IMSetting {
+    WebhookType type = 1;
+    oneof payload {
+      Slack slack = 2;
+      Feishu feishu = 3;
+      Wecom wecom = 4;
+      Lark lark = 5;
+      DingTalk dingtalk = 6;
+      Teams teams = 7;
+    }
+  }
+
+  repeated IMSetting settings = 1;
+}
+
+message AISetting {
+  bool enabled = 1;
+  enum Provider {
+    PROVIDER_UNSPECIFIED = 0;
+    OPEN_AI = 1;
+    CLAUDE = 2;
+    GEMINI = 3;
+    AZURE_OPENAI = 4;
+  }
+  Provider provider = 2;
+  string endpoint = 3;
+  string api_key = 4;
+  string model = 5;
+  string version = 6;
+  // Whether the AI SQL review may run. It is a consent of its own beside
+  // `enabled`, because a review sends the statements of a change to the
+  // provider and can send the schema of its target databases.
+  bool sql_review_enabled = 7;
+}
+
+message EnvironmentSetting {
+  repeated Environment environments = 1;
+
+  message Environment {
+    string name = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+    // The resource id of the environment.
+    // This value should be 4-63 characters, and valid characters
+    // are /[a-z][0-9]-/.
+    string id = 2;
+    // The display name of the environment.
+    string title = 3;
+    map<string, string> tags = 4;
+    google.type.Color color = 5;
+  }
+}
+
+message EmailSetting {
+  string from = 1;
+  string from_name = 2;
+
+  Type type = 3;
+
+  enum Type {
+    TYPE_UNSPECIFIED = 0;
+    SMTP = 1;
+  }
+
+  oneof config {
+    SMTPConfig smtp = 4;
+  }
+
+  message SMTPConfig {
+    string host = 1;
+    int32 port = 2;
+    string username = 3;
+    string password = 4;
+    Encryption encryption = 5;
+    Authentication authentication = 6;
+
+    enum Encryption {
+      ENCRYPTION_UNSPECIFIED = 0;
+      ENCRYPTION_NONE = 1;
+      STARTTLS = 2;
+      SSL_TLS = 3;
+    }
+
+    enum Authentication {
+      AUTHENTICATION_UNSPECIFIED = 0;
+      AUTHENTICATION_NONE = 1;
+      PLAIN = 2;
+      LOGIN = 3;
+      CRAM_MD5 = 4;
+    }
+  }
+}

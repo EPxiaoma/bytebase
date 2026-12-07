@@ -1,0 +1,144 @@
+# Default values for bytebase.
+# This is a YAML-formatted file.
+# Declare variables to be passed into your templates.
+
+# Global Azure Marketplace image configuration.
+# Intentionally NOT set by default: when this block is present, the statefulset
+# uses it for the container image and ignores bytebase.version, which would force
+# every non-Azure install to docker.io/bytebase/bytebase:latest. Azure Marketplace
+# injects these values (global.azure.images.bytebase.{registry,image,tag}) at deploy
+# time, so the opt-in path still works.
+# global:
+#   azure:
+#     images:
+#       bytebase:
+#         tag: latest
+#         image: bytebase/bytebase
+#         registry: docker.io
+
+bytebase:
+  version: latest
+  registryMirrorHost: ""
+  # Tag for the BusyBox init container used to escape PostgreSQL passwords.
+  # May also embed a digest, for example 1.37.0@sha256:abc123.
+  busyboxVersion: "1.37.0"
+  option:
+    port: 8080
+    data: "/var/opt/bytebase"
+    external-url: "https://docs.bytebase.com/get-started/self-host/external-url"
+    # Enable JSON formatted logging output for integration with log aggregators (Splunk, ELK, Datadog, Loki).
+    enable-json-logging: false
+    # Run in HA mode. Required on every replica once more than one Bytebase server
+    # shares an external PostgreSQL: it turns off the in-process metadata cache, so a
+    # replica never serves another replica's stale writes. This chart renders
+    # replicas: 1, so set it only when further replicas run outside the chart.
+    ha: false
+    # Let non-loopback clients scrape /metrics, which answers loopback only by
+    # default. The endpoint is unauthenticated, so enable it only where the port is
+    # protected by a gateway, firewall, or NetworkPolicy; an Ingress or HTTPRoute
+    # matching / publishes /metrics along with the rest of the app.
+    metrics-remote-access: false
+    externalPg:
+      url: ""
+      # If users need to read the pgURL from a secret, they can specify the secret name and key here.
+      # Bytebase will ignore the bytebase.option.externalPg.url if this is specified.
+      existingPgURLSecret: ""
+      existingPgURLSecretKey: ""
+      pgHost: "host"
+      pgPort: "port"
+      pgUsername: "username"
+      pgPassword: "password"
+      pgDatabase: "database"
+      existingPgPasswordSecret: ""
+      existingPgPasswordSecretKey: ""
+      # escapePassword controls whether to escape the password in the connection string,
+      # this is useful when the password contains special characters and it is read from a secret.
+      # It's only be applied in pgPassword or existingPgPasswordSecret.
+      # NOTE: This is an experimental feature and it may be removed in the future without any notice!!!
+      escapePassword: false
+      awsRdsIam:
+        enabled: false
+        region: ""
+      gcpCloudSqlIam:
+        enabled: false
+        instanceConnectionName: ""
+  persistence:
+    enabled: false
+    existingClaim: ""
+    storage: 2Gi
+    storageClass: ""
+  resources: {}
+  #    limits:
+  #      cpu: 2000m
+  #      memory: 4Gi
+  #    requests:
+  #      cpu: 1000m
+  #      memory: 1Gi
+
+  # -- Timing of the readiness probe on /healthz. Accepts any probe timing field:
+  # initialDelaySeconds, periodSeconds, timeoutSeconds, failureThreshold, successThreshold.
+  readinessProbe:
+    periodSeconds: 10
+    timeoutSeconds: 10
+    failureThreshold: 3
+
+  # -- Annotations added to the Bytebase pod. Useful for metrics scrapers and
+  # other tooling that discovers pods by annotation. Annotations alone do not open
+  # /metrics: a scraper also needs bytebase.option.metrics-remote-access, and
+  # prometheus.io/port must match bytebase.option.port.
+  podAnnotations: {}
+  #    prometheus.io/scrape: "true"
+  #    prometheus.io/port: "8080"
+
+  # Additional Bytebase secret mounts
+  # Defines additional mounts with secret. Secret must be manually created in the namespace.
+  extraSecretMounts:
+    []
+    # - name: secrets-store-inline
+    #   mountPath: "/mnt/secrets-store"
+    #   readOnly: true # Only required when using service principal mode
+  # Additional Bytebase Volume, name prefix with "bytebase-" should be avoided.
+  extraVolumes:
+    []
+    # - name: secrets-store-inline
+    #   csi:
+    #     driver: secrets-store.csi.k8s.io
+    #     readOnly: true
+    #     volumeAttributes:
+    #       secretProviderClass: akv-bytebase-spc
+    #     # Only required when using service principal mode
+    #     nodePublishSecretRef:
+    #       # Only required when using service principal mode, usually is the secret store the service principal's credentials
+    #       name: secrets-store-creds
+
+  # Affinity for pod assignment (evaluated as template)
+  # ref: https://kubernetes.io/docs/concepts/configuration/assign-pod-node/#affinity-and-anti-affinity
+  #
+  affinity:
+    {}
+    # nodeAffinity:
+    #   requiredDuringSchedulingIgnoredDuringExecution:
+    #     nodeSelectorTerms:
+    #       - matchExpressions:
+    #           - key: key
+    #             operator: In
+    #             values:
+    #               - value
+
+  # If specified, the pod's tolerations.
+  # ref: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+  tolerations: []
+  # - key: "key"
+  #   operator: "Equal"
+  #   value: "value"
+  #   effect: "NoSchedule"
+
+# Service account configuration
+# ref: https://kubernetes.io/docs/concepts/security/service-accounts/
+serviceAccount:
+  # -- Whether to create a service account or not. In case 'create' is false, do set 'name' to an existing service account name.
+  create: true
+  # -- Override for the generated service account name.
+  name:
+  annotations: {}
+  labels: {}

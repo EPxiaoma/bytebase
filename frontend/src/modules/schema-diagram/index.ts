@@ -1,0 +1,1 @@
+export { SchemaDiagram } from "./SchemaDiagram";

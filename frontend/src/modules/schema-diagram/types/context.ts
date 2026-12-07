@@ -1,0 +1,83 @@
+import type Emittery from "emittery";
+import type {
+  Database,
+  DatabaseMetadata,
+  SchemaMetadata,
+  TableMetadata,
+} from "@/types/proto-es/v1/database_service_pb";
+import type { Geometry, Point, Rect } from "./geometry";
+import type { ForeignKey } from "./schema";
+
+/**
+ * Per-instance context for `<SchemaDiagram>`. Values are stored as plain
+ * fields held by React state inside the provider.
+ *
+ * Mutators are exposed as methods rather than direct setters so the
+ * provider can scope updates inside `useState`/`useRef` correctly. Methods
+ * are stable (wrapped in `useCallback`) so descendants can list them in
+ * effect deps without re-running on every render.
+ */
+export type SchemaDiagramContext = {
+  // Props (set once by the SchemaDiagram root from its own props)
+  database: Database;
+  databaseMetadata: DatabaseMetadata;
+
+  // Reactive state (mutates over time, drives renders)
+  foreignKeys: ForeignKey[];
+  busy: boolean;
+  zoom: number;
+  position: Point;
+  panning: boolean;
+  /**
+   * Mutable Set tracked across descendants via the `useGeometry` hook.
+   * It's a live reference (not a copy) so consumers can read it inside
+   * a single render without triggering an extra round-trip; writes go
+   * through `addGeometry` / `removeGeometry`.
+   */
+  geometries: Set<Geometry>;
+  focusedTables: Set<TableMetadata>;
+  selectedSchemaNames: string[];
+  selectedSchemas: SchemaMetadata[];
+
+  // State mutators (stable references)
+  setZoom: (zoom: number) => void;
+  setPosition: (position: Point) => void;
+  setPanning: (panning: boolean) => void;
+  setBusy: (busy: boolean) => void;
+  setSelectedSchemaNames: (names: string[]) => void;
+  setFocusedTables: (tables: Set<TableMetadata>) => void;
+  addGeometry: (g: Geometry) => void;
+  removeGeometry: (g: Geometry) => void;
+  /**
+   * Bulk-merge rects after auto-layout resolves. Updates state in a
+   * single pass so descendants re-render once.
+   */
+  mergeTableRects: (rects: Map<string, Rect>) => void;
+
+  // Pure helpers (do not depend on context state)
+  idOfTable: (table: TableMetadata) => string;
+  rectOfTable: (table: TableMetadata) => Rect;
+
+  // Event bus (per-instance Emittery — see design doc §4 / §8)
+  events: Emittery<SchemaDiagramEvents>;
+};
+
+export type SchemaDiagramEvents = {
+  render: undefined;
+  // Carries the laid-out rects: the table nodes register them only after
+  // React commits, which can be later than the fit.
+  "fit-view": { geometries: Geometry[] };
+  "set-center": CenterTarget;
+};
+
+export type CenterTargetType = "table" | "rect" | "point";
+export type CenterTarget<T extends CenterTargetType = CenterTargetType> = {
+  type: T;
+  target: {
+    table: TableMetadata;
+    rect: Rect;
+    point: Point;
+  }[T];
+  padding?: number[]; // [T,R,B,L]
+  zooms?: number[]; // [min, max]
+};

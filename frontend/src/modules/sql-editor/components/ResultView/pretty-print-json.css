@@ -1,0 +1,95 @@
+/*! pretty-print-json v3.0.3 ~~ https://pretty-print-json.js.org ~~ MIT License */
+
+/* Layout */
+.json-container {
+  font-family: menlo, consolas, monospace;
+  font-style: normal;
+  font-weight: bold;
+  line-height: 1.4em;
+  font-size: 0.9rem;
+  transition: background-color 400ms;
+}
+a.json-link {
+  text-decoration: none;
+  border-bottom: 1px solid;
+  outline: none;
+}
+a.json-link:hover {
+  background-color: transparent;
+  outline: none;
+}
+ol.json-lines {
+  white-space: normal;
+  padding-inline-start: 3em;
+  margin: 0px;
+}
+ol.json-lines > li {
+  white-space: pre;
+  text-indent: 0.7em;
+  line-height: 1.5em;
+  padding: 0px;
+}
+ol.json-lines > li::marker {
+  font-family: system-ui, sans-serif;
+  font-weight: normal;
+}
+.json-key,
+.json-string,
+.json-number,
+.json-boolean,
+.json-null,
+.json-mark,
+a.json-link,
+ol.json-lines > li {
+  transition: all 400ms;
+}
+
+/* Colors — driven by the SQL Editor theme tokens so JSON follows the active
+   theme (light or dark) instead of fixed colors. `.json-mark` is the
+   punctuation (braces/brackets/commas/colons), which used to be hardcoded black
+   and disappeared on dark themes. */
+.json-container {
+  background-color: transparent;
+}
+.json-mark {
+  color: rgb(var(--color-control));
+}
+.json-key {
+  color: rgb(var(--color-accent));
+}
+.json-string {
+  color: rgb(var(--color-success));
+}
+.json-number {
+  color: rgb(var(--color-info));
+}
+.json-boolean {
+  color: rgb(var(--color-warning));
+}
+.json-null {
+  color: rgb(var(--color-control-light));
+}
+a.json-link {
+  color: rgb(var(--color-accent));
+}
+a.json-link:visited {
+  color: rgb(var(--color-control-light));
+}
+a.json-link:hover {
+  color: rgb(var(--color-accent-hover));
+}
+a.json-link:active {
+  color: rgb(var(--color-control-light));
+}
+ol.json-lines > li::marker {
+  color: rgb(var(--color-control-light));
+}
+ol.json-lines > li:nth-child(odd) {
+  background-color: rgb(var(--color-control-bg) / 0.4);
+}
+ol.json-lines > li:nth-child(even) {
+  background-color: transparent;
+}
+ol.json-lines > li:hover {
+  background-color: rgb(var(--color-control-bg-hover));
+}

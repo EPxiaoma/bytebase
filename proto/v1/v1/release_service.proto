@@ -1,0 +1,384 @@
+syntax = "proto3";
+
+package bytebase.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/field_mask.proto";
+import "google/protobuf/timestamp.proto";
+import "v1/annotation.proto";
+import "v1/common.proto";
+import "v1/sql_service.proto";
+
+option go_package = "github.com/bytebase/bytebase/backend/generated-go/v1";
+
+// ReleaseService manages releases for coordinating deployments.
+service ReleaseService {
+  // Retrieves a release by name.
+  // Permissions required: bb.releases.get
+  rpc GetRelease(GetReleaseRequest) returns (Release) {
+    option (google.api.http) = {get: "/v1/{name=projects/*/releases/*}"};
+    option (google.api.method_signature) = "name";
+    option (bytebase.v1.permission) = "bb.releases.get";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.mcp_method_class) = READ;
+  }
+
+  // Lists releases in a project.
+  // Permissions required: bb.releases.list
+  rpc ListReleases(ListReleasesRequest) returns (ListReleasesResponse) {
+    option (google.api.http) = {get: "/v1/{parent=projects/*}/releases"};
+    option (google.api.method_signature) = "parent";
+    option (bytebase.v1.permission) = "bb.releases.list";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.mcp_method_class) = READ;
+  }
+
+  // Creates a new release with SQL files.
+  // Permissions required: bb.releases.create
+  rpc CreateRelease(CreateReleaseRequest) returns (Release) {
+    option (google.api.http) = {
+      post: "/v1/{parent=projects/*}/releases"
+      body: "release"
+    };
+    option (google.api.method_signature) = "parent,release";
+    option (bytebase.v1.permission) = "bb.releases.create";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.audit) = true;
+    option (bytebase.v1.mcp_method_class) = WRITE;
+  }
+
+  // Updates an existing release.
+  // Permissions required: bb.releases.update
+  // When allow_missing=true, also requires: bb.releases.create
+  rpc UpdateRelease(UpdateReleaseRequest) returns (Release) {
+    option (google.api.http) = {
+      patch: "/v1/{release.name=projects/*/releases/*}"
+      body: "release"
+    };
+    option (google.api.method_signature) = "release,update_mask";
+    option (bytebase.v1.permission) = "bb.releases.update";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.audit) = true;
+    option (bytebase.v1.mcp_method_class) = WRITE;
+  }
+
+  // Deletes a release.
+  // Permissions required: bb.releases.delete
+  rpc DeleteRelease(DeleteReleaseRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {delete: "/v1/{name=projects/*/releases/*}"};
+    option (google.api.method_signature) = "name";
+    option (bytebase.v1.permission) = "bb.releases.delete";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.audit) = true;
+    option (bytebase.v1.mcp_method_class) = WRITE;
+  }
+
+  // Restores a deleted release.
+  // Permissions required: bb.releases.undelete
+  rpc UndeleteRelease(UndeleteReleaseRequest) returns (Release) {
+    option (google.api.http) = {post: "/v1/{name=projects/*/releases/*}:undelete"};
+    option (bytebase.v1.permission) = "bb.releases.undelete";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.audit) = true;
+    option (bytebase.v1.mcp_method_class) = WRITE;
+  }
+
+  // Validates a release by dry-running checks on target databases.
+  // Permissions required: bb.releases.check
+  rpc CheckRelease(CheckReleaseRequest) returns (CheckReleaseResponse) {
+    option (google.api.http) = {
+      post: "/v1/{parent=projects/*}/releases:check"
+      body: "*"
+    };
+    option (bytebase.v1.permission) = "bb.releases.check";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.mcp_method_class) = WRITE;
+  }
+
+  // Lists all unique categories in a project.
+  // Permissions required: bb.releases.list
+  rpc ListReleaseCategories(ListReleaseCategoriesRequest) returns (ListReleaseCategoriesResponse) {
+    option (google.api.http) = {get: "/v1/{parent=projects/*}/releases:listCategories"};
+    option (google.api.method_signature) = "parent";
+    option (bytebase.v1.permission) = "bb.releases.list";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.mcp_method_class) = READ;
+  }
+}
+
+message GetReleaseRequest {
+  // Format: projects/{project}/releases/{release}
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/Release"}
+  ];
+}
+
+message ListReleasesRequest {
+  // Format: projects/{project}
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/Project"}
+  ];
+
+  // The maximum number of releases to return. The service may return fewer than this value.
+  // If unspecified, at most 10 releases will be returned.
+  // The maximum value is 1000; values above 1000 will be coerced to 1000.
+  int32 page_size = 2;
+
+  // A page token, received from a previous `ListReleases` call.
+  // Provide this to retrieve the subsequent page.
+  //
+  // When paginating, all other parameters provided to `ListReleases` must match
+  // the call that provided the page token.
+  string page_token = 3;
+
+  // Show deleted releases if specified.
+  bool show_deleted = 4;
+
+  // Filter is used to filter releases returned in the list.
+  // The syntax and semantics of CEL are documented at https://github.com/google/cel-spec
+  //
+  // Supported filters:
+  // - category: release category, support "==" operator.
+  //
+  // For example:
+  // category == "webapp"
+  string filter = 5;
+}
+
+message ListReleasesResponse {
+  // The releases from the specified request.
+  repeated Release releases = 1;
+
+  // A token, which can be sent as `page_token` to retrieve the next page.
+  // If this field is omitted, there are no subsequent pages.
+  string next_page_token = 2;
+}
+
+message CreateReleaseRequest {
+  // Format: projects/{project}
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/Project"}
+  ];
+
+  // The release to create.
+  Release release = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // Template for release ID generation.
+  // Available variables: {date}, {time}, {timestamp}, {iteration}.
+  // Example: "release_{date}-RC{iteration}" generates "release_20260119-RC00".
+  // Default: "release_{date}-RC{iteration}".
+  string release_id_template = 3;
+
+  // Timezone for {date} and {time} variables in the template.
+  // Must be a valid IANA timezone (e.g., "UTC", "America/Los_Angeles").
+  // Default: "UTC".
+  string release_id_timezone = 4;
+}
+
+message UpdateReleaseRequest {
+  // The release to update.
+  Release release = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The list of fields to be updated.
+  google.protobuf.FieldMask update_mask = 2;
+}
+
+message DeleteReleaseRequest {
+  // The name of the release to delete.
+  // Format: projects/{project}/releases/{release}
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/Release"}
+  ];
+}
+
+message UndeleteReleaseRequest {
+  // The name of the deleted release.
+  // Format: projects/{project}/releases/{release}
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/Release"}
+  ];
+}
+
+message CheckReleaseRequest {
+  // Format: projects/{project}
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/Project"}
+  ];
+
+  // The release to check.
+  Release release = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // The targets to dry-run the release.
+  // Can be database or databaseGroup.
+  // Format:
+  // projects/{project}/databaseGroups/{databaseGroup}
+  // instances/{instance}/databases/{database}
+  // projects/{project}/instances/{instance}/databases/{database}
+  repeated string targets = 3;
+
+  // Custom linting rules in natural language for AI-powered validation.
+  // Each rule should be a clear statement describing the desired schema constraint.
+  // Example: "All tables must have a primary key"
+  // Example: "VARCHAR columns should specify a maximum length"
+  string custom_rules = 4;
+
+  // The non-bot VCS pull request or merge request creator observed by bytebase-release.
+  // If absent, Bytebase skips VCS user tracking and VCS user limit enforcement.
+  VCSUser vcs_user = 5;
+}
+
+message VCSUser {
+  VCSType vcs_type = 1;
+  string user_id = 2;
+  string user_name = 3;
+  string display_name = 4;
+}
+
+message CheckReleaseResponse {
+  // Check result for a single release file on a target database.
+  message CheckResult {
+    // The file path that is being checked.
+    string file = 1;
+
+    // The target that the check is performed on.
+    // Should be a database.
+    // Format: instances/{instance}/databases/{database} or projects/{project}/instances/{instance}/databases/{database}
+    string target = 2;
+
+    // The list of advice for the file and the target.
+    repeated Advice advices = 3;
+
+    // The count of affected rows of the statement on the target.
+    int64 affected_rows = 4;
+
+    // The risk level of the statement on the target.
+    RiskLevel risk_level = 5;
+  }
+
+  // The check results for each file and target combination.
+  repeated CheckResult results = 1;
+
+  // The total affected rows across all checks.
+  int64 affected_rows = 2;
+
+  // The aggregated risk level of the check.
+  RiskLevel risk_level = 3;
+}
+
+message ListReleaseCategoriesRequest {
+  // Format: projects/{project}
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/Project"}
+  ];
+}
+
+message ListReleaseCategoriesResponse {
+  // The unique category values in the project.
+  repeated string categories = 1;
+}
+
+message Release {
+  option (google.api.resource) = {
+    type: "bytebase.com/Release"
+    pattern: "projects/{project}/releases/{release}"
+  };
+
+  // Format: projects/{project}/releases/{release}
+  string name = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Category extracted from release name (e.g., "webapp", "analytics").
+  // Set by Bytebase action during release creation.
+  string category = 2;
+
+  // The SQL files included in the release.
+  repeated File files = 3;
+
+  // The version control source of the release.
+  VCSSource vcs_source = 4;
+
+  // Format: users/hello@world.com
+  string creator = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  google.protobuf.Timestamp create_time = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The lifecycle state of the release.
+  State state = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The type of schema change for all files in this release.
+  Type type = 8;
+
+  // The type of schema change.
+  enum Type {
+    // Unspecified type.
+    TYPE_UNSPECIFIED = 0;
+    // Versioned schema migration.
+    VERSIONED = 1;
+    // Declarative schema definition.
+    DECLARATIVE = 2;
+  }
+
+  // A SQL file in a release.
+  message File {
+    reserved 1, 5;
+    // The path of the file. e.g., `2.2/V0001_create_table.sql`.
+    string path = 2;
+
+    // The version identifier for the file.
+    string version = 6;
+
+    // For inputs, we must either use `sheet` or `statement`.
+    // For outputs, we always use `sheet`. `statement` is the preview of the sheet content.
+    //
+    // The sheet that holds the content.
+    // Format: projects/{project}/sheets/{sheet}
+    string sheet = 3 [(google.api.resource_reference) = {type: "bytebase.com/Sheet"}];
+    // The raw SQL statement content.
+    bytes statement = 7 [
+      (google.api.field_behavior) = INPUT_ONLY,
+      (bytebase.v1.audit_behavior) = OMIT
+    ];
+    // The SHA256 hash value of the sheet content or the statement.
+    string sheet_sha256 = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+  }
+
+  // Version control system source information.
+  message VCSSource {
+    // The type of VCS.
+    VCSType vcs_type = 1;
+    // The url link to the e.g., GitHub commit or pull request.
+    string url = 2;
+    // The commit the release's files were read from.
+    string commit_sha = 3;
+    // The source branch. In a pull request build, the pull request's source
+    // branch rather than the platform's synthetic merge ref. Empty for a run
+    // on a tag or a merge queue's temporary branch.
+    string branch = 4;
+    // The first line of the commit message.
+    string commit_title = 5;
+    // The author's display name: the commit's author where the CI platform
+    // exposes it, else the person who started the build.
+    string author_name = 6;
+    // The author's login on the VCS platform: the commit's author, or the pull
+    // request's author in a pull request build.
+    string author_login = 7;
+    // The pull request the commit belongs to, when the build knows it.
+    PullRequest pull_request = 8;
+
+    message PullRequest {
+      string url = 1;
+      int64 number = 2;
+      string title = 3;
+    }
+  }
+}

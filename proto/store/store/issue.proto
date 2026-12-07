@@ -1,0 +1,65 @@
+syntax = "proto3";
+
+package bytebase.store;
+
+import "google/protobuf/duration.proto";
+import "google/type/expr.proto";
+import "store/approval.proto";
+import "store/common.proto";
+
+option go_package = "generated-go/store";
+
+// Issue is the metadata for issues that track database operations and access requests.
+message Issue {
+  // Type represents the category of issue.
+  enum Type {
+    reserved 3;
+    ISSUE_TYPE_UNSPECIFIED = 0;
+    // Issue for database schema or data changes.
+    DATABASE_CHANGE = 1;
+    // Role grant request.
+    ROLE_GRANT = 2;
+    // Temporary access grant request.
+    ACCESS_GRANT = 4;
+  }
+
+  // Status represents the current state of the issue.
+  enum Status {
+    ISSUE_STATUS_UNSPECIFIED = 0;
+    // Issue is open and pending action.
+    OPEN = 1;
+    // Issue has been completed successfully.
+    DONE = 2;
+    // Issue was canceled and will not be completed.
+    CANCELED = 3;
+  }
+
+  // Approval information for the issue workflow.
+  IssuePayloadApproval approval = 1;
+  // Role grant details if this is a role grant issue.
+  RoleGrant role_grant = 2;
+  // Labels attached to categorize and filter the issue.
+  repeated string labels = 3;
+  // Risk level for the issue, calculated from statement types.
+  RiskLevel risk_level = 4;
+
+  // The access grant id for ACCESS_GRANT type issue.
+  string access_grant_id = 5;
+  // Whether this issue is a Draft Review Issue.
+  // Missing from persisted payloads means false.
+  bool draft = 6;
+}
+
+// RoleGrant contains details for requesting a project role.
+message RoleGrant {
+  // The role being requested for the user.
+  // Format: roles/{role}.
+  string role = 1;
+  // The user who will receive the role.
+  // Format: users/{email}.
+  string user = 2;
+  // Optional conditional expression that limits when the grant applies.
+  google.type.Expr condition = 3;
+  // Duration after which the grant automatically expires.
+  google.protobuf.Duration expiration = 4;
+}

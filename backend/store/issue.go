@@ -1,0 +1,680 @@
+package store
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/go-ego/gse"
+	"github.com/pkg/errors"
+	"google.golang.org/protobuf/encoding/protojson"
+
+	"github.com/bytebase/bytebase/backend/common"
+	storepb "github.com/bytebase/bytebase/backend/generated-go/store"
+	"github.com/bytebase/bytebase/backend/store/qb"
+)
+
+var getSegmenter func() *gse.Segmenter
+
+func init() {
+	var segmenterDic gse.Segmenter
+	if err := segmenterDic.LoadDictEmbed("zh"); err != nil {
+		panic(errors.Wrapf(err, "failed to load segmenter dictionary"))
+	}
+	getSegmenter = func() *gse.Segmenter {
+		var segmenter gse.Segmenter
+		segmenter.Dict = segmenterDic.Dict
+		return &segmenter
+	}
+}
+
+// CanonicalizeIssueLabels returns the deterministic representation stored in issue payloads.
+func CanonicalizeIssueLabels(labels []string) []string {
+	if len(labels) == 0 {
+		return nil
+	}
+
+	canonicalLabels := make([]string, 0, len(labels))
+	for _, label := range labels {
+		label = strings.TrimSpace(label)
+		if label == "" {
+			continue
+		}
+		canonicalLabels = append(canonicalLabels, label)
+	}
+	if len(canonicalLabels) == 0 {
+		return nil
+	}
+
+	slices.Sort(canonicalLabels)
+	return slices.Compact(canonicalLabels)
+}
+
+// IssueMessage is the mssage for issues.
+type IssueMessage struct {
+	ProjectID    string
+	CreatorEmail string
+	Title        string
+	Status       storepb.Issue_Status
+	Type         storepb.Issue_Type
+	Description  string
+	Payload      *storepb.Issue
+	PlanUID      *int64
+
+	// The following fields are output only and not used for create().
+	UID       int64
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+// UpdateIssueMessage is the message for updating an issue.
+type UpdateIssueMessage struct {
+	Title       *string
+	Status      *storepb.Issue_Status
+	Description *string
+	// PayloadUpsert upserts the presented top-level keys.
+	PayloadUpsert *storepb.Issue
+	RemoveLabels  bool
+}
+
+// FindIssueMessage is the message to find issues.
+type FindIssueMessage struct {
+	// Workspace filters issues by the parent project's workspace.
+	// Empty string skips filtering (for cross-workspace queries like runners).
+	Workspace string
+	// Required field
+	ProjectIDs []string
+
+	UID       *int64
+	PlanUID   *int64
+	PlanUIDs  *[]int64
+	CreatorID *string
+
+	CreatedAtBefore *time.Time
+	CreatedAtAfter  *time.Time
+	Types           *[]storepb.Issue_Type
+
+	StatusList []storepb.Issue_Status
+	// If specified, then it will only fetch "Limit" most recently updated issues
+	Limit  *int
+	Offset *int
+
+	Query        *string
+	ExcludeDraft bool
+
+	LabelList     []string
+	RiskLevelList []storepb.RiskLevel
+	OrderByKeys   []*OrderByKey
+
+	// ApprovalStatus is a v1 ApprovalStatus enum name, matched by approvalStatusExpr.
+	ApprovalStatus *string
+	// NextApproverRoles restricts the list to issues whose approval flow is
+	// waiting on one of these (project, role) pairs. Non-nil and empty matches
+	// no issue.
+	NextApproverRoles *[]ProjectRole
+}
+
+// ProjectRole is a role held in one project.
+type ProjectRole struct {
+	ProjectID string
+	Role      string
+}
+
+// approvalStatusExpr mirrors ComputeApprovalStatus branch for branch — keep
+// the two in step. Payloads are marshalled with a bare protojson.Marshal, so an
+// absent key is a zero value.
+const approvalStatusExpr = `
+	CASE
+		WHEN NOT COALESCE((issue.payload->'approval'->>'approvalFindingDone')::BOOLEAN, FALSE) THEN 'CHECKING'
+		WHEN issue.payload->'approval'->'approvalTemplate' IS NULL THEN 'SKIPPED'
+		WHEN COALESCE(jsonb_array_length(issue.payload->'approval'->'approvers'), 0) = 0 THEN 'PENDING'
+		WHEN issue.payload->'approval'->'approvers' @> '[{"status": "REJECTED"}]'::JSONB THEN 'REJECTED'
+		WHEN COALESCE(jsonb_array_length(issue.payload->'approval'->'approvers'), 0)
+				>= COALESCE(jsonb_array_length(issue.payload->'approval'->'approvalTemplate'->'flow'->'roles'), 0)
+			AND NOT EXISTS (
+				SELECT 1
+				FROM jsonb_array_elements(issue.payload->'approval'->'approvers') AS approver
+				WHERE COALESCE(approver->>'status', '') <> 'APPROVED'
+			) THEN 'APPROVED'
+		ELSE 'PENDING'
+	END`
+
+// nextApprovalRoleExpr is the flow role at the first step nobody has acted on.
+// `->>` past the end of the array yields NULL, so a finished flow drops out.
+const nextApprovalRoleExpr = `issue.payload->'approval'->'approvalTemplate'->'flow'->'roles'
+		->> COALESCE(jsonb_array_length(issue.payload->'approval'->'approvers'), 0)`
+
+// GetIssueOrders parses the order_by string and returns the corresponding OrderByKeys.
+func GetIssueOrders(orderBy string) ([]*OrderByKey, error) {
+	keys, err := parseOrderBy(orderBy)
+	if err != nil {
+		return nil, err
+	}
+
+	orderByKeys := []*OrderByKey{}
+	for _, key := range keys {
+		switch key.Key {
+		case "create_time":
+			orderByKeys = append(orderByKeys, &OrderByKey{
+				Key:       "issue.created_at",
+				SortOrder: key.SortOrder,
+			})
+		case "update_time":
+			orderByKeys = append(orderByKeys, &OrderByKey{
+				Key:       "issue.updated_at",
+				SortOrder: key.SortOrder,
+			})
+		default:
+			return nil, errors.Errorf(`invalid order key "%v"`, key.Key)
+		}
+	}
+	return orderByKeys, nil
+}
+
+// GetIssue gets issue by issue UID.
+func (s *Store) GetIssue(ctx context.Context, find *FindIssueMessage) (*IssueMessage, error) {
+	issues, err := s.ListIssues(ctx, find)
+	if err != nil {
+		return nil, err
+	}
+	if len(issues) == 0 {
+		return nil, nil
+	}
+	if len(issues) > 1 {
+		return nil, &common.Error{Code: common.Conflict, Err: errors.Errorf("found %d issues with find %#v, expect 1", len(issues), find)}
+	}
+	return issues[0], nil
+}
+
+// CreateIssue creates a new issue.
+func (s *Store) CreateIssue(ctx context.Context, create *IssueMessage) (*IssueMessage, error) {
+	create.Status = storepb.Issue_OPEN
+	if create.Payload != nil {
+		create.Payload.Labels = CanonicalizeIssueLabels(create.Payload.Labels)
+	}
+	payload, err := protojson.Marshal(create.Payload)
+	if err != nil {
+		return nil, errors.Wrapf(err, "failed to marshal issue payload")
+	}
+	tsVector := getTSVector(fmt.Sprintf("%s %s", create.Title, create.Description))
+
+	tx, err := s.GetDB().BeginTx(ctx, nil)
+	if err != nil {
+		return nil, errors.Wrapf(err, "failed to begin tx")
+	}
+	defer tx.Rollback()
+
+	if create.PlanUID != nil {
+		if err := AcquirePlanIssueRolloutAdvisoryLock(ctx, tx, create.ProjectID, *create.PlanUID); err != nil {
+			return nil, errors.Wrap(err, "failed to acquire plan issue-rollout lock")
+		}
+
+		var hasRollout bool
+		if err := tx.QueryRowContext(ctx, `
+			SELECT COALESCE((config->>'hasRollout')::boolean, false)
+			FROM plan
+			WHERE project = $1
+			  AND id = $2
+			FOR UPDATE`,
+			create.ProjectID, *create.PlanUID).Scan(&hasRollout); err != nil {
+			return nil, errors.Wrapf(err, "failed to get plan %d", *create.PlanUID)
+		}
+		if create.Payload.GetDraft() && hasRollout {
+			return nil, ErrPlanHasRollout
+		}
+	}
+
+	nextID, err := nextProjectID(ctx, tx, "issue", create.ProjectID)
+	if err != nil {
+		return nil, err
+	}
+
+	q := qb.Q().Space(`
+		INSERT INTO issue (
+			id,
+			creator,
+			project,
+			plan_id,
+			name,
+			status,
+			type,
+			description,
+			payload,
+			ts_vector
+		)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		nextID,
+		create.CreatorEmail,
+		create.ProjectID,
+		create.PlanUID,
+		create.Title,
+		create.Status.String(),
+		create.Type.String(),
+		create.Description,
+		payload,
+		tsVector,
+	)
+
+	query, args, err := q.ToSQL()
+	if err != nil {
+		return nil, errors.Wrapf(err, "failed to build sql")
+	}
+
+	if _, err := tx.ExecContext(ctx, query, args...); err != nil {
+		return nil, err
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, errors.Wrapf(err, "failed to commit tx")
+	}
+
+	create.UID = nextID
+	return s.GetIssue(ctx, &FindIssueMessage{ProjectIDs: []string{create.ProjectID}, UID: &create.UID})
+}
+
+// UpdateIssue updates an issue.
+func (s *Store) UpdateIssue(ctx context.Context, projectID string, uid int64, patch *UpdateIssueMessage) (*IssueMessage, error) {
+	oldIssue, err := s.GetIssue(ctx, &FindIssueMessage{ProjectIDs: []string{projectID}, UID: &uid})
+	if err != nil {
+		return nil, err
+	}
+	if _, err := updateIssue(ctx, s.GetDB(), projectID, uid, oldIssue, patch); err != nil {
+		return nil, err
+	}
+
+	return s.GetIssue(ctx, &FindIssueMessage{ProjectIDs: []string{projectID}, UID: &uid})
+}
+
+// UpdateIssueTx updates an already locked Issue inside a caller-owned transaction.
+func UpdateIssueTx(ctx context.Context, tx *sql.Tx, issue *IssueMessage, patch *UpdateIssueMessage) (time.Time, error) {
+	return updateIssue(ctx, tx, issue.ProjectID, issue.UID, issue, patch)
+}
+
+type issueUpdateExecutor interface {
+	ExecContext(context.Context, string, ...any) (sql.Result, error)
+}
+
+func updateIssue(ctx context.Context, executor issueUpdateExecutor, projectID string, uid int64, oldIssue *IssueMessage, patch *UpdateIssueMessage) (time.Time, error) {
+	updatedAt := time.Now()
+
+	set := qb.Q()
+	set.Comma("updated_at = ?", updatedAt)
+
+	if v := patch.Title; v != nil {
+		set.Comma("name = ?", *v)
+	}
+	if v := patch.Status; v != nil {
+		set.Comma("status = ?", v.String())
+	}
+	if v := patch.Description; v != nil {
+		set.Comma("description = ?", *v)
+	}
+	payloadSet := qb.Q().Space("payload")
+	if v := patch.PayloadUpsert; v != nil {
+		v.Labels = CanonicalizeIssueLabels(v.Labels)
+		p, err := protojson.Marshal(v)
+		if err != nil {
+			return time.Time{}, errors.Wrapf(err, "failed to marshal patch.PayloadUpsert")
+		}
+		payloadSet.Space("|| ?::jsonb", string(p))
+	}
+	if patch.RemoveLabels {
+		payloadSet.Space("|| jsonb_build_object('labels', ?::JSONB)", nil)
+	}
+	if payloadSet.Len() > 1 {
+		set.Comma("payload = ?", payloadSet)
+	}
+
+	if patch.Title != nil || patch.Description != nil {
+		title := oldIssue.Title
+		if patch.Title != nil {
+			title = *patch.Title
+		}
+		description := oldIssue.Description
+		if patch.Description != nil {
+			description = *patch.Description
+		}
+
+		tsVector := getTSVector(fmt.Sprintf("%s %s", title, description))
+		set.Comma("ts_vector = ?", tsVector)
+	}
+
+	q := qb.Q().Space("UPDATE issue SET ? WHERE project = ? AND id = ?", set, projectID, uid)
+
+	query, args, err := q.ToSQL()
+	if err != nil {
+		return time.Time{}, errors.Wrapf(err, "failed to build sql")
+	}
+
+	if _, err := executor.ExecContext(ctx, query, args...); err != nil {
+		return time.Time{}, err
+	}
+	return updatedAt, nil
+}
+
+// ListIssues returns the list of issues by find query.
+func (s *Store) ListIssues(ctx context.Context, find *FindIssueMessage) ([]*IssueMessage, error) {
+	// Relevance ranking is derived from the query text rather than requested by
+	// the caller, so it is tracked apart from find.OrderByKeys. Set when the
+	// caller supplied query text that produced a tsquery.
+	var rankOrder string
+	from := qb.Q().Space("issue")
+	where := qb.Q()
+
+	// `ProjectIDs` is required: empty slice intentionally returns zero
+	// rows, which `SearchIssues` relies on as its IAM-derived "this user
+	// has access to no projects" guard. Skipping the filter on empty
+	// would leak cross-project issues. Cross-project runner scans must
+	// pre-collect the project ID set (e.g. via `ListProjects`) and pass
+	// the explicit list here.
+	if len(find.ProjectIDs) == 1 {
+		where.And("issue.project = ?", find.ProjectIDs[0])
+	} else {
+		where.And("issue.project = ANY(?)", find.ProjectIDs)
+	}
+	if find.Workspace != "" {
+		from.Space("JOIN project ON issue.project = project.resource_id")
+		where.And("project.workspace = ?", find.Workspace)
+	}
+
+	if v := find.UID; v != nil {
+		where.And("issue.id = ?", *v)
+	}
+	if v := find.PlanUID; v != nil {
+		where.And("issue.plan_id = ?", *v)
+	}
+	if v := find.PlanUIDs; v != nil {
+		where.And("issue.plan_id = ANY(?)", *v)
+	}
+
+	if v := find.CreatorID; v != nil {
+		where.And("issue.creator = ?", *v)
+	}
+	// The filter grammar documents ">=" and "<=" for create_time.
+	if v := find.CreatedAtBefore; v != nil {
+		where.And("issue.created_at <= ?", *v)
+	}
+	if v := find.CreatedAtAfter; v != nil {
+		where.And("issue.created_at >= ?", *v)
+	}
+	if v := find.Types; v != nil {
+		typeStrings := make([]string, 0, len(*v))
+		for _, t := range *v {
+			typeStrings = append(typeStrings, t.String())
+		}
+		where.And("issue.type = ANY(?)", typeStrings)
+	}
+	if v := find.Query; v != nil && *v != "" {
+		searchCondition := qb.Q()
+		if tsQuery := getTSQuery(*v); tsQuery != "" {
+			from.Space("LEFT JOIN CAST(? AS tsquery) AS query ON TRUE", tsQuery)
+			searchCondition.Or("issue.ts_vector @@ query")
+			rankOrder = "ts_rank(issue.ts_vector, query) DESC"
+		}
+		searchCondition.Or("issue.name ILIKE ? ESCAPE '\\'", containsPattern(*v))
+		where.And("(?)", searchCondition)
+	}
+	if len(find.StatusList) != 0 {
+		statusStrings := make([]string, 0, len(find.StatusList))
+		for _, status := range find.StatusList {
+			statusStrings = append(statusStrings, status.String())
+		}
+		where.And("issue.status = ANY(?)", statusStrings)
+	}
+	if len(find.LabelList) != 0 {
+		where.And("payload->'labels' ??& ?::TEXT[]", find.LabelList)
+	}
+	if len(find.RiskLevelList) != 0 {
+		riskLevelStrings := make([]string, 0, len(find.RiskLevelList))
+		for _, rl := range find.RiskLevelList {
+			riskLevelStrings = append(riskLevelStrings, rl.String())
+		}
+		where.And("payload->>'riskLevel' = ANY(?)", riskLevelStrings)
+	}
+	if find.ExcludeDraft {
+		where.And("COALESCE(issue.payload->>'draft', 'false') = 'false'")
+	}
+	// Matched in SQL, not over the returned page: filtering after LIMIT mints a
+	// page token for rows that are then dropped, so the list answers with an
+	// empty page and a live next page token.
+	if v := find.ApprovalStatus; v != nil {
+		where.And("("+approvalStatusExpr+") = ?", *v)
+	}
+	if v := find.NextApproverRoles; v != nil {
+		projects := make([]string, 0, len(*v))
+		roles := make([]string, 0, len(*v))
+		for _, projectRole := range *v {
+			projects = append(projects, projectRole.ProjectID)
+			roles = append(roles, projectRole.Role)
+		}
+		where.And(`EXISTS (
+			SELECT 1
+			FROM unnest(?::TEXT[], ?::TEXT[]) AS approver_role(project, role)
+			WHERE approver_role.project = issue.project
+				AND approver_role.role = `+nextApprovalRoleExpr+`
+		)`, projects, roles)
+	}
+
+	// issue.id alone is not unique across projects — nextProjectID floors every
+	// project's first issue at 101 — so issue.project completes the
+	// (project, id) primary key and makes the ordering total.
+	//
+	// Which key leads is unchanged: relevance ranking still replaces the
+	// caller's order_by outright, and issue.id is still a per-project counter
+	// rather than a recency ordering across projects. Both are real problems,
+	// and both are separate ones.
+	orderBy := []string{}
+	if rankOrder != "" {
+		orderBy = append(orderBy, rankOrder)
+	} else {
+		for _, v := range find.OrderByKeys {
+			orderBy = append(orderBy, fmt.Sprintf("%s %s", v.Key, v.SortOrder.String()))
+		}
+	}
+	orderBy = append(orderBy, "issue.id DESC", "issue.project DESC")
+	orderByClause := "ORDER BY " + strings.Join(orderBy, ", ")
+
+	q := qb.Q().Space(`
+		SELECT
+			issue.id,
+			issue.creator,
+			issue.created_at,
+			issue.updated_at,
+			issue.project,
+			issue.plan_id,
+			issue.name,
+			issue.status,
+			issue.type,
+			issue.description,
+			issue.payload
+		FROM ?
+	`, from)
+	if where.Len() > 0 {
+		q.Space("WHERE ?", where)
+	}
+	q.Space(orderByClause)
+
+	if v := find.Limit; v != nil {
+		q.Space("LIMIT ?", *v)
+	}
+	if v := find.Offset; v != nil {
+		q.Space("OFFSET ?", *v)
+	}
+
+	query, args, err := q.ToSQL()
+	if err != nil {
+		return nil, errors.Wrapf(err, "failed to build sql")
+	}
+
+	var issues []*IssueMessage
+
+	rows, err := s.GetDB().QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		issue := IssueMessage{
+			Payload: &storepb.Issue{},
+		}
+		var payload []byte
+		var statusString string
+		var typeString string
+		if err := rows.Scan(
+			&issue.UID,
+			&issue.CreatorEmail,
+			&issue.CreatedAt,
+			&issue.UpdatedAt,
+			&issue.ProjectID,
+			&issue.PlanUID,
+			&issue.Title,
+			&statusString,
+			&typeString,
+			&issue.Description,
+			&payload,
+		); err != nil {
+			return nil, err
+		}
+		if statusValue, ok := storepb.Issue_Status_value[statusString]; ok {
+			issue.Status = storepb.Issue_Status(statusValue)
+		} else {
+			return nil, errors.Errorf("invalid status string: %s", statusString)
+		}
+		if typeValue, ok := storepb.Issue_Type_value[typeString]; ok {
+			issue.Type = storepb.Issue_Type(typeValue)
+		} else {
+			return nil, errors.Errorf("invalid type string: %s", typeString)
+		}
+		if err := common.ProtojsonUnmarshaler.Unmarshal(payload, issue.Payload); err != nil {
+			return nil, errors.Wrapf(err, "failed to unmarshal issue payload")
+		}
+		issues = append(issues, &issue)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return issues, nil
+}
+
+// BatchUpdateIssueStatuses updates the status of multiple issues.
+// Returns a map of issueUID -> old status for the updated issues.
+func (s *Store) BatchUpdateIssueStatuses(ctx context.Context, projectID string, issueUIDs []int64, newStatus storepb.Issue_Status) (map[int64]storepb.Issue_Status, error) {
+	tx, err := s.GetDB().BeginTx(ctx, nil)
+	if err != nil {
+		return nil, errors.Wrapf(err, "failed to begin transaction")
+	}
+	defer tx.Rollback()
+
+	// Lock current issues to serialize status changes with draft submission.
+	fetchQuery := qb.Q().Space(`
+		SELECT id, status, COALESCE((payload->>'draft')::boolean, false)
+		FROM issue
+		WHERE id = ANY(?) AND project = ?
+		ORDER BY id
+		FOR UPDATE`, issueUIDs, projectID)
+	fetchSQL, fetchArgs, err := fetchQuery.ToSQL()
+	if err != nil {
+		return nil, errors.Wrapf(err, "failed to build fetch sql")
+	}
+
+	rows, err := tx.QueryContext(ctx, fetchSQL, fetchArgs...)
+	if err != nil {
+		return nil, errors.Wrapf(err, "failed to fetch issues")
+	}
+	defer rows.Close()
+
+	oldStatuses := make(map[int64]storepb.Issue_Status)
+	for rows.Next() {
+		var issueID int64
+		var statusString string
+		var draft bool
+		if err := rows.Scan(&issueID, &statusString, &draft); err != nil {
+			return nil, errors.Wrapf(err, "failed to scan issue")
+		}
+		statusValue, ok := storepb.Issue_Status_value[statusString]
+		if !ok {
+			return nil, errors.Errorf("invalid status string: %s", statusString)
+		}
+		issueStatus := storepb.Issue_Status(statusValue)
+		if draft {
+			return nil, &common.Error{Code: common.Invalid, Err: errors.Errorf("cannot change status for draft issue %d; submit the issue first", issueID)}
+		}
+
+		// Prevent changing status from DONE to other statuses.
+		if issueStatus == storepb.Issue_DONE && newStatus != storepb.Issue_DONE {
+			return nil, &common.Error{Code: common.Invalid, Err: errors.Errorf("cannot change status from DONE to %s for issue %d", newStatus.String(), issueID)}
+		}
+
+		oldStatuses[issueID] = issueStatus
+	}
+	if err := rows.Err(); err != nil {
+		return nil, errors.Wrapf(err, "failed to iterate rows")
+	}
+
+	// Validate that all requested issues were found in the project.
+	if len(oldStatuses) != len(issueUIDs) {
+		return nil, &common.Error{Code: common.Invalid, Err: errors.Errorf("expected %d issues in project %s, found %d", len(issueUIDs), projectID, len(oldStatuses))}
+	}
+
+	// Update the statuses.
+	updateQuery := qb.Q().Space("UPDATE issue SET status = ? WHERE id = ANY(?) AND project = ?", newStatus.String(), issueUIDs, projectID)
+	updateSQL, updateArgs, err := updateQuery.ToSQL()
+	if err != nil {
+		return nil, errors.Wrapf(err, "failed to build update sql")
+	}
+
+	if _, err := tx.ExecContext(ctx, updateSQL, updateArgs...); err != nil {
+		return nil, errors.Wrapf(err, "failed to update")
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, errors.Wrapf(err, "failed to commit")
+	}
+	return oldStatuses, nil
+}
+
+func getTSVector(text string) string {
+	seg := getSegmenter()
+	parts := seg.CutTrim(text)
+	var tsVector strings.Builder
+	for i, part := range parts {
+		if i != 0 {
+			_, _ = tsVector.WriteString(" ")
+		}
+		_, _ = fmt.Fprintf(&tsVector, "%s:%d", part, i+1)
+	}
+	return tsVector.String()
+}
+
+// IssueSearchVector builds the stored search vector for issue metadata.
+func IssueSearchVector(title, description string) string {
+	return getTSVector(fmt.Sprintf("%s %s", title, description))
+}
+
+func getTSQuery(text string) string {
+	seg := getSegmenter()
+	parts := seg.Trim(seg.CutSearch(text))
+	// CutSearch returns empty for a single word.
+	if len(parts) == 0 {
+		parts = seg.CutTrim(text)
+	}
+	// Text the segmenter reduces to nothing is punctuation only. It has no
+	// lexeme to search for, and interpolating it raw builds an invalid tsquery
+	// that fails the whole query at cast time — `(`, `:` and `'` are tsquery
+	// syntax. Callers fall back to ILIKE when this is empty.
+	if len(parts) == 0 {
+		return ""
+	}
+	var tsQuery strings.Builder
+	for i, part := range parts {
+		if i != 0 {
+			_, _ = tsQuery.WriteString("|")
+		}
+		_, _ = fmt.Fprintf(&tsQuery, "%s:*", part)
+	}
+	return tsQuery.String()
+}

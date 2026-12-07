@@ -1,0 +1,898 @@
+syntax = "proto3";
+
+package bytebase.v1;
+
+import "buf/validate/validate.proto";
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/duration.proto";
+import "google/protobuf/field_mask.proto";
+import "google/protobuf/timestamp.proto";
+import "google/rpc/status.proto";
+import "google/type/expr.proto";
+import "v1/annotation.proto";
+import "v1/common.proto";
+import "v1/plan_service.proto";
+import "v1/review_rule.proto";
+
+option go_package = "github.com/bytebase/bytebase/backend/generated-go/v1";
+
+// IssueService manages issues for tracking database changes and tasks.
+service IssueService {
+  // Retrieves an issue by name.
+  // Permissions required: bb.issues.get
+  rpc GetIssue(GetIssueRequest) returns (Issue) {
+    option (google.api.http) = {get: "/v1/{name=projects/*/issues/*}"};
+    option (google.api.method_signature) = "name";
+    option (bytebase.v1.permission) = "bb.issues.get";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.mcp_method_class) = READ;
+  }
+
+  // Creates a new issue for database changes or tasks.
+  // Permissions required: bb.issues.create
+  rpc CreateIssue(CreateIssueRequest) returns (Issue) {
+    option (google.api.http) = {
+      post: "/v1/{parent=projects/*}/issues"
+      body: "issue"
+    };
+    option (google.api.method_signature) = "parent,issue";
+    // XXX: issues.action needs respective plans.action and rollouts.action permissions if the issue type is change database.
+    option (bytebase.v1.permission) = "bb.issues.create";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.audit) = true;
+    // WRITE covers the DATABASE_CHANGE issue this method exists for. MCP
+    // sessions are refused every other type (grantIssueRefusal in
+    // backend/api/v1/mcp_gate.go): a ROLE_GRANT issue can complete on creation
+    // with no human step, and an access request goes through
+    // AccessGrantService/CreateAccessGrant instead.
+    option (bytebase.v1.mcp_method_class) = WRITE;
+  }
+
+  // Lists issues in a project.
+  // Permissions required: bb.issues.list
+  rpc ListIssues(ListIssuesRequest) returns (ListIssuesResponse) {
+    option (google.api.http) = {get: "/v1/{parent=projects/*}/issues"};
+    option (google.api.method_signature) = "parent";
+    option (bytebase.v1.permission) = "bb.issues.list";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.mcp_method_class) = READ;
+  }
+
+  // Search for issues that the caller has the bb.issues.get permission on and also satisfy the specified filter & query.
+  // Permissions required: bb.issues.get
+  rpc SearchIssues(SearchIssuesRequest) returns (SearchIssuesResponse) {
+    option (google.api.http) = {
+      post: "/v1/{parent=projects/*}/issues:search"
+      body: "*"
+    };
+    option (bytebase.v1.permission) = "bb.issues.get";
+    option (bytebase.v1.auth_method) = CUSTOM;
+    option (bytebase.v1.mcp_method_class) = READ;
+  }
+
+  // Updates an issue's properties such as title, description, or labels.
+  // Permissions required: bb.issues.update
+  rpc UpdateIssue(UpdateIssueRequest) returns (Issue) {
+    option (google.api.http) = {
+      patch: "/v1/{issue.name=projects/*/issues/*}"
+      body: "issue"
+    };
+    option (google.api.method_signature) = "issue,update_mask";
+    option (bytebase.v1.permission) = "bb.issues.update";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.audit) = true;
+    // WRITE, and editing an issue is an agent's job, including an edit that
+    // sends the issue back for review. With allow_missing on a missing issue it
+    // creates one, which rejectMCPOriginatedGrantIssue guards as CreateIssue is.
+    option (bytebase.v1.mcp_method_class) = WRITE;
+  }
+
+  // Lists comments on an issue.
+  // Permissions required: bb.issueComments.list
+  rpc ListIssueComments(ListIssueCommentsRequest) returns (ListIssueCommentsResponse) {
+    option (google.api.http) = {get: "/v1/{parent=projects/*/issues/*}/issueComments"};
+    option (google.api.method_signature) = "parent";
+    option (bytebase.v1.permission) = "bb.issueComments.list";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.mcp_method_class) = READ;
+  }
+
+  // Gets a comment on an issue: an event, a root comment or a reply.
+  // The web address of a comment is its plan's page followed by
+  // #issueComments/{issueComment}; the plan's issue field and that fragment,
+  // joined by a slash, are the comment's name.
+  // Permissions required: bb.issueComments.list
+  rpc GetIssueComment(GetIssueCommentRequest) returns (IssueComment) {
+    option (google.api.http) = {get: "/v1/{name=projects/*/issues/*/issueComments/*}"};
+    option (google.api.method_signature) = "name";
+    option (bytebase.v1.permission) = "bb.issueComments.list";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.mcp_method_class) = READ;
+  }
+
+  // Adds a comment to an issue.
+  // Permissions required: bb.issueComments.create
+  rpc CreateIssueComment(CreateIssueCommentRequest) returns (IssueComment) {
+    option (google.api.http) = {
+      post: "/v1/{parent=projects/*/issues/*}:comment"
+      body: "issue_comment"
+    };
+    option (google.api.method_signature) = "parent,issue_comment";
+    option (bytebase.v1.permission) = "bb.issueComments.create";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.audit) = true;
+    option (bytebase.v1.mcp_method_class) = WRITE;
+  }
+
+  // Updates an existing issue comment.
+  // Permissions required: bb.issueComments.update
+  rpc UpdateIssueComment(UpdateIssueCommentRequest) returns (IssueComment) {
+    option (google.api.http) = {
+      patch: "/v1/{parent=projects/*/issues/*}:comment"
+      body: "issue_comment"
+    };
+    option (google.api.method_signature) = "parent,issue_comment,update_mask";
+    option (bytebase.v1.permission) = "bb.issueComments.update";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.audit) = true;
+    option (bytebase.v1.mcp_method_class) = WRITE;
+  }
+
+  // Updates the status of multiple issues in a single operation.
+  // Permissions required: bb.issues.update
+  rpc BatchUpdateIssuesStatus(BatchUpdateIssuesStatusRequest) returns (BatchUpdateIssuesStatusResponse) {
+    option (google.api.http) = {
+      post: "/v1/{parent=projects/*}/issues:batchUpdateStatus"
+      body: "*"
+    };
+    option (bytebase.v1.permission) = "bb.issues.update";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.audit) = true;
+    option (bytebase.v1.mcp_method_class) = WRITE;
+  }
+
+  // Approves an issue. Access determined by approval flow configuration - caller must be a designated approver for the current approval step.
+  // Permissions required: None (determined by approval flow)
+  rpc ApproveIssue(ApproveIssueRequest) returns (Issue) {
+    option (google.api.http) = {
+      post: "/v1/{name=projects/*/issues/*}:approve"
+      body: "*"
+    };
+    option (bytebase.v1.auth_method) = CUSTOM;
+    option (bytebase.v1.audit) = true;
+    // An MCP session reaches it only through the decide_issue tool, after the
+    // user confirms the decision in the MCP client. RejectIssue is the same.
+    option (bytebase.v1.mcp_method_class) = WRITE;
+  }
+
+  // Rejects an issue. Access determined by approval flow configuration - caller must be a designated approver for the current approval step.
+  // Permissions required: None (determined by approval flow)
+  rpc RejectIssue(RejectIssueRequest) returns (Issue) {
+    option (google.api.http) = {
+      post: "/v1/{name=projects/*/issues/*}:reject"
+      body: "*"
+    };
+    option (bytebase.v1.auth_method) = CUSTOM;
+    option (bytebase.v1.audit) = true;
+    option (bytebase.v1.mcp_method_class) = WRITE;
+  }
+
+  // Requests changes on an issue. Access determined by approval flow configuration - caller must be a designated approver for the current approval step.
+  // Permissions required: None (determined by approval flow)
+  rpc RequestIssue(RequestIssueRequest) returns (Issue) {
+    option (google.api.http) = {
+      post: "/v1/{name=projects/*/issues/*}:request"
+      body: "*"
+    };
+    option (bytebase.v1.auth_method) = CUSTOM;
+    option (bytebase.v1.audit) = true;
+    // WRITE with no confirmation step: unlike ApproveIssue and RejectIssue, it
+    // records no decision. Only the issue's creator can call it, on a rejected
+    // issue, and it returns the issue to PENDING for a fresh decision
+    // (component/review/workflow.go applyReviewAction, ActionRequest). It is the
+    // only way out of the rejected state, so an agent that fixed the SQL
+    // resubmits through it.
+    option (bytebase.v1.mcp_method_class) = WRITE;
+  }
+
+  // Re-runs approval-template finding for an issue stuck in CHECKING.
+  // Useful when the synchronous post-create finding errored (e.g. against
+  // a malformed workspace approval rule) and the operator has since
+  // corrected it — without this, the issue would remain in CHECKING
+  // indefinitely because there is no other retry path for non-DATABASE_CHANGE
+  // issue types. Idempotent: returns the existing issue unchanged when
+  // approval-finding has already completed.
+  // Permissions required: None (caller must be the issue creator;
+  // mirrors RequestIssue's authorization model).
+  rpc RetryIssueApproval(RetryIssueApprovalRequest) returns (Issue) {
+    option (google.api.http) = {
+      post: "/v1/{name=projects/*/issues/*}:retryApproval"
+      body: "*"
+    };
+    option (bytebase.v1.auth_method) = CUSTOM;
+    option (bytebase.v1.audit) = true;
+    option (bytebase.v1.mcp_method_class) = FORBIDDEN;
+    option (bytebase.v1.mcp_denial_reason) = DRIVES_THE_APPROVAL_DECISION;
+  }
+
+  // Gets the review run of an issue. The run carries the execution state
+  // only; review results are issue comments. An issue the review has never
+  // run on is NOT_FOUND.
+  // Permissions required: bb.reviewRuns.get
+  rpc GetReviewRun(GetReviewRunRequest) returns (ReviewRun) {
+    option (google.api.http) = {get: "/v1/{name=projects/*/issues/*/reviewRun}"};
+    option (google.api.method_signature) = "name";
+    option (bytebase.v1.permission) = "bb.reviewRuns.get";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.mcp_method_class) = READ;
+  }
+
+  // Starts the review of an issue. It replaces the current run
+  // unconditionally: an execution in flight is superseded (its completion is
+  // fenced off), and the returned run is RUNNING.
+  // Review results are not returned by this RPC: they are posted as issue
+  // comments. The returned run carries the execution state only, and
+  // GetReviewRun reads it back.
+  // The audit log is the only record of who triggered a run.
+  // Permissions required: bb.reviewRuns.run
+  rpc RunReview(RunReviewRequest) returns (ReviewRun) {
+    option (google.api.http) = {
+      post: "/v1/{name=projects/*/issues/*/reviewRun}:run"
+      body: "*"
+    };
+    option (google.api.method_signature) = "name";
+    option (bytebase.v1.permission) = "bb.reviewRuns.run";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.audit) = true;
+    option (bytebase.v1.mcp_method_class) = WRITE;
+  }
+}
+
+message GetIssueRequest {
+  // The name of the issue to retrieve.
+  // Format: projects/{project}/issues/{issue}
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/Issue"}
+  ];
+
+  // If set to true, bypass cache and fetch the latest data.
+  bool force = 2;
+}
+
+message CreateIssueRequest {
+  // The parent, which owns this collection of issues.
+  // Format: projects/{project}
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/Project"}
+  ];
+
+  // The issue to create.
+  Issue issue = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ListIssuesRequest {
+  // The parent, which owns this collection of issues.
+  // Format: projects/{project}
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/Project"}
+  ];
+
+  // The maximum number of issues to return. The service may return fewer than
+  // this value.
+  // If unspecified, at most 10 issues will be returned.
+  // The maximum value is 1000; values above 1000 will be coerced to 1000.
+  int32 page_size = 2;
+
+  // A page token, received from a previous `ListIssues` call.
+  // Provide this to retrieve the subsequent page.
+  //
+  // When paginating, all other parameters provided to `ListIssues` must match
+  // the call that provided the page token.
+  string page_token = 3;
+
+  // Filter is used to filter issues returned in the list.
+  // The syntax and semantics of CEL are documented at https://github.com/google/cel-spec
+  //
+  // Supported filters:
+  // - creator: issue creator full name in "users/{email or id}" format, support "==" operator.
+  // - status: the issue status, support "==" and "in" operator, check the IssueStatus enum for the values.
+  // - create_time: issue create time in "2006-01-02T15:04:05Z07:00" format, support ">=" or "<=" operator.
+  // - type: the issue type, support "==" and "in" operator, check the Type enum in the Issue message for the values.
+  // - labels: the issue labels, support "==" and "in" operator.
+  // - risk_level: the issue risk level, support "in" operator, check the RiskLevel enum for the values.
+  // - approval_status: issue approval status, support "==" operator.
+  // - current_approver: the issue approver, should in "users/{email} format", support "==" operator.
+  //
+  // For example:
+  // creator == "users/ed@bytebase.com" && status in ["OPEN", "DONE"]
+  // status == "CANCELED" && type == "DATABASE_CHANGE"
+  // labels in ["label1", "label2"]
+  // risk_level in ["HIGH", "MODERATE"]
+  // create_time >= "2025-01-02T15:04:05Z07:00"
+  string filter = 4;
+
+  // Query is the query statement.
+  string query = 5;
+
+  // The order by of issues.
+  // Support:
+  // - create_time
+  // - update_time
+  // The default sorting order is ascending.
+  // For example:
+  // - order_by = "create_time desc"
+  // - order_by = "update_time asc"
+  string order_by = 6;
+}
+
+message ListIssuesResponse {
+  // The issues from the specified request.
+  repeated Issue issues = 1;
+
+  // A token, which can be sent as `page_token` to retrieve the next page.
+  // If this field is omitted, there are no subsequent pages.
+  string next_page_token = 2;
+}
+
+message SearchIssuesRequest {
+  // The parent, which owns this collection of issues.
+  // Format: projects/{project}
+  // Use the wildcard "projects/-" to search across collections (AIP-159); the
+  // result is restricted to the projects where the caller holds
+  // bb.issues.get. For a concrete project, the caller must hold bb.issues.get
+  // on that project or the request is denied.
+  string parent = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The maximum number of issues to return. The service may return fewer than
+  // this value.
+  // If unspecified, at most 10 issues will be returned.
+  // The maximum value is 1000; values above 1000 will be coerced to 1000.
+  int32 page_size = 2;
+
+  // A page token, received from a previous `SearchIssues` call.
+  // Provide this to retrieve the subsequent page.
+  //
+  // When paginating, all other parameters provided to `SearchIssues` must match
+  // the call that provided the page token.
+  string page_token = 3;
+
+  // Filter is used to filter issues returned in the list.
+  // Check the filter field in the ListIssuesRequest message.
+  string filter = 4;
+
+  // Query is the query statement.
+  string query = 5;
+
+  // The order by of issues.
+  // Support:
+  // - create_time
+  // - update_time
+  // The default sorting order is ascending.
+  // For example:
+  // - order_by = "create_time desc"
+  // - order_by = "update_time asc"
+  string order_by = 6;
+}
+
+message SearchIssuesResponse {
+  // The issues from the specified request.
+  repeated Issue issues = 1;
+
+  // A token, which can be sent as `page_token` to retrieve the next page.
+  // If this field is omitted, there are no subsequent pages.
+  string next_page_token = 2;
+}
+
+message UpdateIssueRequest {
+  // The issue to update.
+  //
+  // The issue's `name` field is used to identify the issue to update.
+  // Format: projects/{project}/issues/{issue}
+  Issue issue = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/Issue"}
+  ];
+
+  // The list of fields to update.
+  google.protobuf.FieldMask update_mask = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // If set to true, and the issue is not found, a new issue will be created.
+  // In this situation, `update_mask` is ignored.
+  bool allow_missing = 3;
+}
+
+message BatchUpdateIssuesStatusRequest {
+  // The parent resource shared by all issues being updated.
+  // Format: projects/{project}
+  // If the operation spans parents, a dash (-) may be accepted as a wildcard.
+  // We only support updating the status of databases for now.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/Project"}
+  ];
+
+  // The list of issues to update.
+  // Format: projects/{project}/issues/{issue}
+  repeated string issues = 2;
+
+  // The new status.
+  IssueStatus status = 3;
+
+  // The reason for the status change.
+  string reason = 4;
+}
+
+message BatchUpdateIssuesStatusResponse {}
+
+message ApproveIssueRequest {
+  // The name of the issue to add an approver.
+  // Format: projects/{project}/issues/{issue}
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/Issue"}
+  ];
+  // The comment explaining the approval decision.
+  string comment = 2;
+}
+
+message RejectIssueRequest {
+  // The name of the issue to add a rejection.
+  // Format: projects/{project}/issues/{issue}
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/Issue"}
+  ];
+  // The comment explaining the rejection decision.
+  string comment = 2;
+}
+
+message RequestIssueRequest {
+  // The name of the issue to request a issue.
+  // Format: projects/{project}/issues/{issue}
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/Issue"}
+  ];
+  // The comment explaining the request.
+  string comment = 2;
+}
+
+message RetryIssueApprovalRequest {
+  // The name of the issue whose approval-finding should be retried.
+  // Format: projects/{project}/issues/{issue}
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/Issue"}
+  ];
+}
+
+message Issue {
+  reserved 12, 14, 16;
+  option (google.api.resource) = {
+    type: "bytebase.com/Issue"
+    pattern: "projects/{project}/issues/{issue}"
+  };
+
+  // The name of the issue.
+  // Format: projects/{project}/issues/{issue}
+  string name = 1;
+
+  // The title of the issue.
+  string title = 2 [(buf.validate.field).string.max_len = 200];
+
+  // The description of the issue.
+  string description = 3 [(buf.validate.field).string.max_len = 10000];
+
+  // The type of issue.
+  enum Type {
+    reserved 3;
+    // Unspecified issue type.
+    TYPE_UNSPECIFIED = 0;
+    // Database schema or data change.
+    DATABASE_CHANGE = 1;
+    // Role grant request.
+    ROLE_GRANT = 2;
+    // Temporary access grant request.
+    ACCESS_GRANT = 4;
+  }
+  Type type = 4;
+
+  // The status of the issue.
+  IssueStatus status = 5;
+
+  // Approvers and their approval status for the issue.
+  message Approver {
+    // The approval status of an approver.
+    enum Status {
+      // Unspecified status.
+      STATUS_UNSPECIFIED = 0;
+      // Awaiting approval.
+      PENDING = 1;
+      // Approved.
+      APPROVED = 2;
+      // Rejected.
+      REJECTED = 3;
+    }
+    // The new status.
+    Status status = 1;
+
+    // Format: users/hello@world.com
+    string principal = 2;
+  }
+  repeated Approver approvers = 6;
+
+  // The approval template for the issue.
+  ApprovalTemplate approval_template = 7;
+
+  // Format: users/hello@world.com
+  string creator = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  google.protobuf.Timestamp create_time = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  google.protobuf.Timestamp update_time = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The plan associated with the issue.
+  // Can be empty.
+  // Format: projects/{project}/plans/{plan}
+  string plan = 11;
+
+  // Used if the issue type is ROLE_GRANT.
+  RoleGrant role_grant = 13;
+
+  // The risk level of the issue.
+  RiskLevel risk_level = 15;
+
+  // Labels attached to the issue for categorization and filtering.
+  repeated string labels = 17;
+
+  // The overall approval status for the issue.
+  ApprovalStatus approval_status = 18 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The access grant associated with this issue.
+  // Format: projects/{project}/accessGrants/{access_grant}
+  string access_grant = 19 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.resource_reference) = {type: "bytebase.com/AccessGrant"}
+  ];
+
+  // Whether this issue is a Draft Review Issue.
+  bool draft = 20 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message RoleGrant {
+  // The requested role.
+  // Format: roles/{role}.
+  string role = 1;
+  // The user to be granted.
+  // Format: users/{email}.
+  string user = 2;
+  // The condition for the role. Same as the condition in IAM Binding message.
+  google.type.Expr condition = 3;
+  // The duration for which the grant is valid.
+  google.protobuf.Duration expiration = 4;
+}
+
+message ApprovalTemplate {
+  // The approval flow definition.
+  ApprovalFlow flow = 1;
+  // The title of the approval template.
+  string title = 2;
+  // The description of the approval template.
+  string description = 3;
+}
+
+message ApprovalFlow {
+  // The roles required for approval in order.
+  repeated string roles = 1;
+}
+
+message ListIssueCommentsRequest {
+  // Format: projects/{projects}/issues/{issue}
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/Issue"}
+  ];
+
+  // The maximum number of issue comments to return. The service may return fewer than
+  // this value.
+  // If unspecified, at most 10 issue comments will be returned.
+  // The maximum value is 1000; values above 1000 will be coerced to 1000.
+  int32 page_size = 2;
+
+  // A page token, received from a previous `ListIssueComments` call.
+  // Provide this to retrieve the subsequent page.
+  //
+  // When paginating, all other parameters provided to `ListIssueComments` must match
+  // the call that provided the page token.
+  string page_token = 3;
+
+  // CEL filter over events, root comments, and replies.
+  // Supported: root == null, root == "<comment name>", or root in ["<comment name>", ...].
+  // Root names must belong to parent. Empty and root == null return the
+  // timeline (events and root comments); other filters return replies only.
+  string filter = 4;
+}
+
+message ListIssueCommentsResponse {
+  // The issue comments from the specified request.
+  repeated IssueComment issue_comments = 1;
+
+  // A token, which can be sent as `page_token` to retrieve the next page.
+  // If this field is omitted, there are no subsequent pages.
+  string next_page_token = 2;
+}
+
+message GetIssueCommentRequest {
+  // Format: projects/{project}/issues/{issue}/issueComments/{issueComment}
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/IssueComment"}
+  ];
+}
+
+message CreateIssueCommentRequest {
+  // The issue name
+  // Format: projects/{project}/issues/{issue}
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/Issue"}
+  ];
+
+  // The comment to create.
+  IssueComment issue_comment = 2;
+}
+
+message UpdateIssueCommentRequest {
+  // The issue name
+  // Format: projects/{project}/issues/{issue}
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/Issue"}
+  ];
+
+  // The comment to update.
+  IssueComment issue_comment = 2;
+
+  // The list of fields to update.
+  google.protobuf.FieldMask update_mask = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // If set to true, and the issue comment is not found, a new issue comment will be created.
+  // In this situation, `update_mask` is ignored.
+  bool allow_missing = 4;
+}
+
+// A comment on an issue.
+message IssueComment {
+  reserved 9 to 11;
+  // Format: projects/{project}/issues/{issue}/issueComments/{issueComment-uid}
+  string name = 1;
+
+  // The text content of the comment.
+  string comment = 2 [(buf.validate.field).string.max_len = 65536];
+
+  // TODO: use struct message instead.
+  string payload = 3;
+
+  google.protobuf.Timestamp create_time = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  google.protobuf.Timestamp update_time = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Format: users/{email}
+  string creator = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The thread root's name, set only on replies. Immutable after creation.
+  // Format: projects/{project}/issues/{issue}/issueComments/{issueComment}
+  // Must name a thread root in the same issue, never a general comment or reply.
+  optional string root = 14 [(google.api.field_behavior) = IMMUTABLE];
+
+  // Present only on thread roots. Set OPEN on create to start a thread; an
+  // anchored root starts one without it. Omit root, thread_state, and
+  // statement_anchor to create a general comment.
+  // Update through the thread_state field mask to resolve or reopen.
+  // Adding a reply does not reopen a resolved thread.
+  optional ThreadState thread_state = 15;
+
+  // Optional source context on a root or reply. A reply's anchor must share
+  // the root's spec and sheet_sha256 when created; it may narrow the range.
+  // Cannot be set on events. Immutable after creation, except that a later
+  // review run reporting a review result again moves the result to its
+  // statement in the SQL that run reviewed.
+  StatementAnchor statement_anchor = 16 [(google.api.field_behavior) = IMMUTABLE];
+
+  // Present on review results, the comments the review executor posts.
+  // Never accepted on create or update.
+  ReviewMetadata review_metadata = 17 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // What a review result carries beyond its text.
+  message ReviewMetadata {
+    // Priority says what resolving the thread means. It has no bearing on
+    // blocking, which thread_state alone decides.
+    enum Priority {
+      PRIORITY_UNSPECIFIED = 0;
+      // The SQL is wrong and must change.
+      P0 = 1;
+      // Dangerous but legitimate; a person must accept it.
+      P1 = 2;
+      // Advisory.
+      P2 = 3;
+    }
+
+    // The standard rule judged against. Set on the result of a standard rule,
+    // and on no other result.
+    ReviewRuleType rule_type = 1;
+    Priority priority = 2;
+    // Every database the result applies to, sorted.
+    // Format: instances/{instance}/databases/{database}
+    repeated string targets = 3;
+    // A later run has completed without reporting the result again, whatever
+    // its thread state.
+    bool superseded = 4;
+    // The ReviewRunCompletion.attempt of the run that posted the result. A
+    // result a later run reports again keeps its thread and its attempt.
+    int64 attempt = 5;
+    // The conditions the result of a standard rule reports, as finding codes
+    // such as "WT101", one per reason. A code names the same condition on
+    // every engine. Empty on any other result.
+    repeated string codes = 6;
+    // The name of the problem, on one line, for a result that no standard
+    // rule names; the comment holds the rest. Empty on the result of a
+    // standard rule, which rule_type names.
+    string title = 7;
+  }
+
+  enum ThreadState {
+    THREAD_STATE_UNSPECIFIED = 0;
+    OPEN = 1;
+    RESOLVED = 2;
+  }
+
+  // The event associated with this comment.
+  oneof event {
+    // Approval event.
+    Approval approval = 7;
+    // Issue update event.
+    IssueUpdate issue_update = 8;
+    // Plan update event.
+    PlanUpdate plan_update = 12;
+    // Review submission event.
+    ReviewSubmission review_submission = 13;
+    // Review run completion event.
+    ReviewRunCompletion review_run_completion = 18;
+  }
+
+  // Approval event information.
+  message Approval {
+    // The approval status.
+    Status status = 1;
+
+    // Approval status values.
+    enum Status {
+      // Unspecified status.
+      STATUS_UNSPECIFIED = 0;
+      // Approval pending.
+      PENDING = 1;
+      // Approved.
+      APPROVED = 2;
+      // Rejected.
+      REJECTED = 3;
+    }
+  }
+
+  // Issue update event information.
+  message IssueUpdate {
+    optional string from_title = 1;
+    optional string to_title = 2;
+    optional string from_description = 3;
+    optional string to_description = 4;
+    optional IssueStatus from_status = 5;
+    optional IssueStatus to_status = 6;
+
+    repeated string from_labels = 7;
+    repeated string to_labels = 8;
+  }
+
+  // Review submission event information.
+  message ReviewSubmission {}
+
+  // A review run completed, and what it did to the earlier results. Posted
+  // by the review, with no creator.
+  message ReviewRunCompletion {
+    // Identifies the run among the runs on the issue. The results it posted
+    // carry the same ReviewMetadata.attempt.
+    int64 attempt = 1;
+    // Results the run posted as new threads.
+    int32 posted_count = 2;
+    // Earlier results the run reported again, which kept their threads.
+    int32 kept_count = 3;
+    // Earlier results the run no longer reports, now superseded.
+    int32 superseded_count = 4;
+  }
+
+  // Plan update event information (snapshot of plan.config.specs before
+  // and after a PlanService.UpdatePlan call that mutated specs).
+  message PlanUpdate {
+    repeated Plan.Spec from_specs = 1;
+    repeated Plan.Spec to_specs = 2;
+  }
+}
+
+// The saved statement revision and range referenced by a comment.
+// Source currency is derived by comparing the spec and hash with the current plan.
+// Historical SQL is available through SheetService.GetSheet with this hash.
+message StatementAnchor {
+  // The Plan.Spec.id in the issue's plan; may no longer resolve after deletion.
+  string spec = 1;
+  // SHA256 of the saved sheet, as 64 lowercase hexadecimal characters.
+  string sheet_sha256 = 2;
+  // One-based lines and Unicode code-point columns. When both columns are zero,
+  // the range covers whole lines, including the end line. Otherwise both columns
+  // must be positive, start_position is inclusive, and end_position is exclusive.
+  Position start_position = 3;
+  Position end_position = 4;
+}
+
+message ReviewRun {
+  option (google.api.resource) = {
+    type: "bytebase.com/ReviewRun"
+    pattern: "projects/{project}/issues/{issue}/reviewRun"
+  };
+
+  // Format: projects/{project}/issues/{issue}/reviewRun
+  // An issue has one review run. The name addresses the current run, which
+  // a re-run replaces.
+  string name = 1;
+
+  // There is no canceled state: a run has no effect until its fenced
+  // completion transaction, so a re-run supersedes it instead.
+  enum State {
+    STATE_UNSPECIFIED = 0;
+    // Queued or running.
+    RUNNING = 1;
+    // Every (spec, target) unit in scope was evaluated. SUCCEEDED does not
+    // mean the review passed: whether problems remain is judged from open
+    // comments.
+    SUCCEEDED = 2;
+    // At least one unit was not evaluated; the cause is in `error`.
+    FAILED = 3;
+  }
+  State state = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the current run was triggered. Reset on every re-run.
+  google.protobuf.Timestamp create_time = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the run reached a terminal state. Unset while RUNNING.
+  google.protobuf.Timestamp end_time = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Fatal execution error, set if and only if state is FAILED: the review
+  // failed to execute (a platform problem, never the SQL — SQL problems are
+  // review results on a SUCCEEDED run).
+  google.rpc.Status error = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Whether the plan's SQL changed after this run started, so the run
+  // reviews an earlier version of it. The server starts a new run before it
+  // creates the rollout automatically.
+  bool outdated = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+message GetReviewRunRequest {
+  // The name of the review run to retrieve.
+  // Format: projects/{project}/issues/{issue}/reviewRun
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/ReviewRun"}
+  ];
+}
+
+message RunReviewRequest {
+  // Format: projects/{project}/issues/{issue}/reviewRun
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/ReviewRun"}
+  ];
+}

@@ -1,0 +1,2240 @@
+- type: ENGINE_MYSQL_USE_INNODB
+  category: ENGINE
+  engine: MYSQL
+- type: ENGINE_MYSQL_USE_INNODB
+  category: ENGINE
+  engine: MARIADB
+- type: TABLE_REQUIRE_PK
+  category: TABLE
+  engine: MYSQL
+- type: TABLE_REQUIRE_PK
+  category: TABLE
+  engine: TIDB
+- type: TABLE_REQUIRE_PK
+  category: TABLE
+  engine: POSTGRES
+- type: TABLE_REQUIRE_PK
+  category: TABLE
+  engine: ORACLE
+- type: TABLE_REQUIRE_PK
+  category: TABLE
+  engine: OCEANBASE
+- type: TABLE_REQUIRE_PK
+  category: TABLE
+  engine: SNOWFLAKE
+- type: TABLE_REQUIRE_PK
+  category: TABLE
+  engine: MSSQL
+- type: TABLE_REQUIRE_PK
+  category: TABLE
+  engine: MARIADB
+- type: TABLE_NO_FOREIGN_KEY
+  category: TABLE
+  engine: MYSQL
+- type: TABLE_NO_FOREIGN_KEY
+  category: TABLE
+  engine: TIDB
+- type: TABLE_NO_FOREIGN_KEY
+  category: TABLE
+  engine: POSTGRES
+- type: TABLE_NO_FOREIGN_KEY
+  category: TABLE
+  engine: ORACLE
+- type: TABLE_NO_FOREIGN_KEY
+  category: TABLE
+  engine: OCEANBASE
+- type: TABLE_NO_FOREIGN_KEY
+  category: TABLE
+  engine: SNOWFLAKE
+- type: TABLE_NO_FOREIGN_KEY
+  category: TABLE
+  engine: MSSQL
+- type: TABLE_NO_FOREIGN_KEY
+  category: TABLE
+  engine: MARIADB
+- type: TABLE_DROP_NAMING_CONVENTION
+  category: TABLE
+  componentList:
+    - key: format
+      payload:
+        type: STRING
+        default: _del$
+  engine: MYSQL
+- type: TABLE_DROP_NAMING_CONVENTION
+  category: TABLE
+  componentList:
+    - key: format
+      payload:
+        type: STRING
+        default: _del$
+  engine: TIDB
+- type: TABLE_DROP_NAMING_CONVENTION
+  category: TABLE
+  componentList:
+    - key: format
+      payload:
+        type: STRING
+        default: _del$
+  engine: POSTGRES
+- type: TABLE_DROP_NAMING_CONVENTION
+  category: TABLE
+  componentList:
+    - key: format
+      payload:
+        type: STRING
+        default: _del$
+  engine: OCEANBASE
+- type: TABLE_DROP_NAMING_CONVENTION
+  category: TABLE
+  componentList:
+    - key: format
+      payload:
+        type: STRING
+        default: _del$
+  engine: SNOWFLAKE
+- type: TABLE_DROP_NAMING_CONVENTION
+  category: TABLE
+  componentList:
+    - key: format
+      payload:
+        type: STRING
+        default: _del$
+  engine: REDSHIFT
+- type: TABLE_DROP_NAMING_CONVENTION
+  category: TABLE
+  componentList:
+    - key: format
+      payload:
+        type: STRING
+        default: _del$
+  engine: MSSQL
+- type: TABLE_DROP_NAMING_CONVENTION
+  category: TABLE
+  componentList:
+    - key: format
+      payload:
+        type: STRING
+        default: _del$
+  engine: MARIADB
+- type: TABLE_COMMENT
+  category: TABLE
+  componentList:
+    - key: required
+      payload:
+        type: BOOLEAN
+        default: false
+    - key: maxLength
+      payload:
+        type: NUMBER
+        default: 64
+  engine: MYSQL
+- type: TABLE_COMMENT
+  category: TABLE
+  componentList:
+    - key: required
+      payload:
+        type: BOOLEAN
+        default: false
+    - key: maxLength
+      payload:
+        type: NUMBER
+        default: 64
+  engine: TIDB
+- type: TABLE_COMMENT
+  category: TABLE
+  componentList:
+    - key: required
+      payload:
+        type: BOOLEAN
+        default: false
+    - key: maxLength
+      payload:
+        type: NUMBER
+        default: 64
+  engine: OCEANBASE
+- type: TABLE_COMMENT
+  category: TABLE
+  componentList:
+    - key: required
+      payload:
+        type: BOOLEAN
+        default: false
+    - key: maxLength
+      payload:
+        type: NUMBER
+        default: 64
+  engine: POSTGRES
+- type: TABLE_COMMENT
+  category: TABLE
+  componentList:
+    - key: required
+      payload:
+        type: BOOLEAN
+        default: false
+    - key: maxLength
+      payload:
+        type: NUMBER
+        default: 64
+  engine: ORACLE
+- type: TABLE_DISALLOW_PARTITION
+  category: TABLE
+  engine: MYSQL
+- type: TABLE_DISALLOW_PARTITION
+  category: TABLE
+  engine: TIDB
+- type: TABLE_DISALLOW_PARTITION
+  category: TABLE
+  engine: POSTGRES
+- type: TABLE_DISALLOW_PARTITION
+  category: TABLE
+  engine: OCEANBASE
+- type: TABLE_DISALLOW_PARTITION
+  category: TABLE
+  engine: MARIADB
+- type: TABLE_DISALLOW_TRIGGER
+  category: TABLE
+  engine: MYSQL
+- type: TABLE_NO_DUPLICATE_INDEX
+  category: TABLE
+  engine: MYSQL
+- type: TABLE_TEXT_FIELDS_TOTAL_LENGTH
+  category: TABLE
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 1000
+  engine: MYSQL
+- type: TABLE_DISALLOW_SET_CHARSET
+  category: TABLE
+  engine: MYSQL
+- type: TABLE_DISALLOW_DDL
+  category: TABLE
+  componentList:
+    - key: list
+      payload:
+        type: STRING_ARRAY
+        default: []
+  engine: MSSQL
+- type: TABLE_DISALLOW_DDL
+  category: TABLE
+  componentList:
+    - key: list
+      payload:
+        type: STRING_ARRAY
+        default: []
+  engine: MYSQL
+- type: TABLE_DISALLOW_DML
+  category: TABLE
+  componentList:
+    - key: list
+      payload:
+        type: STRING_ARRAY
+        default: []
+  engine: MSSQL
+- type: TABLE_DISALLOW_DML
+  category: TABLE
+  componentList:
+    - key: list
+      payload:
+        type: STRING_ARRAY
+        default: []
+  engine: MYSQL
+- type: TABLE_LIMIT_SIZE
+  category: TABLE
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 10000000
+  engine: MYSQL
+- type: TABLE_REQUIRE_CHARSET
+  category: TABLE
+  engine: MYSQL
+- type: TABLE_REQUIRE_COLLATION
+  category: TABLE
+  engine: MYSQL
+- type: STATEMENT_SELECT_NO_SELECT_ALL
+  category: STATEMENT
+  engine: MYSQL
+- type: STATEMENT_SELECT_NO_SELECT_ALL
+  category: STATEMENT
+  engine: TIDB
+- type: STATEMENT_SELECT_NO_SELECT_ALL
+  category: STATEMENT
+  engine: POSTGRES
+- type: STATEMENT_SELECT_NO_SELECT_ALL
+  category: STATEMENT
+  engine: ORACLE
+- type: STATEMENT_SELECT_NO_SELECT_ALL
+  category: STATEMENT
+  engine: OCEANBASE
+- type: STATEMENT_SELECT_NO_SELECT_ALL
+  category: STATEMENT
+  engine: SNOWFLAKE
+- type: STATEMENT_SELECT_NO_SELECT_ALL
+  category: STATEMENT
+  engine: MSSQL
+- type: STATEMENT_SELECT_NO_SELECT_ALL
+  category: STATEMENT
+  engine: MARIADB
+- type: STATEMENT_WHERE_REQUIRE_SELECT
+  category: STATEMENT
+  engine: MYSQL
+- type: STATEMENT_WHERE_REQUIRE_SELECT
+  category: STATEMENT
+  engine: TIDB
+- type: STATEMENT_WHERE_REQUIRE_SELECT
+  category: STATEMENT
+  engine: POSTGRES
+- type: STATEMENT_WHERE_REQUIRE_SELECT
+  category: STATEMENT
+  engine: ORACLE
+- type: STATEMENT_WHERE_REQUIRE_SELECT
+  category: STATEMENT
+  engine: OCEANBASE
+- type: STATEMENT_WHERE_REQUIRE_SELECT
+  category: STATEMENT
+  engine: SNOWFLAKE
+- type: STATEMENT_WHERE_REQUIRE_SELECT
+  category: STATEMENT
+  engine: MSSQL
+- type: STATEMENT_WHERE_REQUIRE_SELECT
+  category: STATEMENT
+  engine: MARIADB
+- type: STATEMENT_WHERE_REQUIRE_UPDATE_DELETE
+  category: STATEMENT
+  engine: MYSQL
+- type: STATEMENT_WHERE_REQUIRE_UPDATE_DELETE
+  category: STATEMENT
+  engine: TIDB
+- type: STATEMENT_WHERE_REQUIRE_UPDATE_DELETE
+  category: STATEMENT
+  engine: POSTGRES
+- type: STATEMENT_WHERE_REQUIRE_UPDATE_DELETE
+  category: STATEMENT
+  engine: ORACLE
+- type: STATEMENT_WHERE_REQUIRE_UPDATE_DELETE
+  category: STATEMENT
+  engine: OCEANBASE
+- type: STATEMENT_WHERE_REQUIRE_UPDATE_DELETE
+  category: STATEMENT
+  engine: SNOWFLAKE
+- type: STATEMENT_WHERE_REQUIRE_UPDATE_DELETE
+  category: STATEMENT
+  engine: MSSQL
+- type: STATEMENT_WHERE_REQUIRE_UPDATE_DELETE
+  category: STATEMENT
+  engine: MARIADB
+- type: STATEMENT_WHERE_REQUIRE_UPDATE_DELETE
+  category: STATEMENT
+  engine: BIGQUERY
+- type: STATEMENT_WHERE_NO_LEADING_WILDCARD_LIKE
+  category: STATEMENT
+  engine: MYSQL
+- type: STATEMENT_WHERE_NO_LEADING_WILDCARD_LIKE
+  category: STATEMENT
+  engine: TIDB
+- type: STATEMENT_WHERE_NO_LEADING_WILDCARD_LIKE
+  category: STATEMENT
+  engine: POSTGRES
+- type: STATEMENT_WHERE_NO_LEADING_WILDCARD_LIKE
+  category: STATEMENT
+  engine: ORACLE
+- type: STATEMENT_WHERE_NO_LEADING_WILDCARD_LIKE
+  category: STATEMENT
+  engine: OCEANBASE
+- type: STATEMENT_WHERE_NO_LEADING_WILDCARD_LIKE
+  category: STATEMENT
+  engine: MARIADB
+- type: STATEMENT_DISALLOW_ON_DEL_CASCADE
+  category: STATEMENT
+  engine: POSTGRES
+- type: STATEMENT_DISALLOW_RM_TBL_CASCADE
+  category: STATEMENT
+  engine: POSTGRES
+- type: STATEMENT_DISALLOW_TRUNCATE
+  category: STATEMENT
+  engine: MYSQL
+- type: STATEMENT_DISALLOW_TRUNCATE
+  category: STATEMENT
+  engine: MARIADB
+- type: STATEMENT_DISALLOW_TRUNCATE
+  category: STATEMENT
+  engine: OCEANBASE
+- type: STATEMENT_DISALLOW_TRUNCATE
+  category: STATEMENT
+  engine: POSTGRES
+- type: STATEMENT_DISALLOW_TRUNCATE
+  category: STATEMENT
+  engine: ORACLE
+- type: STATEMENT_DISALLOW_TRUNCATE
+  category: STATEMENT
+  engine: MSSQL
+- type: STATEMENT_DISALLOW_COMMIT
+  category: STATEMENT
+  engine: MYSQL
+- type: STATEMENT_DISALLOW_COMMIT
+  category: STATEMENT
+  engine: TIDB
+- type: STATEMENT_DISALLOW_COMMIT
+  category: STATEMENT
+  engine: POSTGRES
+- type: STATEMENT_DISALLOW_COMMIT
+  category: STATEMENT
+  engine: OCEANBASE
+- type: STATEMENT_DISALLOW_COMMIT
+  category: STATEMENT
+  engine: MARIADB
+- type: STATEMENT_DISALLOW_LIMIT
+  category: STATEMENT
+  engine: MYSQL
+- type: STATEMENT_DISALLOW_LIMIT
+  category: STATEMENT
+  engine: TIDB
+- type: STATEMENT_DISALLOW_LIMIT
+  category: STATEMENT
+  engine: OCEANBASE
+- type: STATEMENT_DISALLOW_LIMIT
+  category: STATEMENT
+  engine: MARIADB
+- type: STATEMENT_DISALLOW_ORDER_BY
+  category: STATEMENT
+  engine: MYSQL
+- type: STATEMENT_DISALLOW_ORDER_BY
+  category: STATEMENT
+  engine: TIDB
+- type: STATEMENT_DISALLOW_ORDER_BY
+  category: STATEMENT
+  engine: OCEANBASE
+- type: STATEMENT_DISALLOW_ORDER_BY
+  category: STATEMENT
+  engine: MARIADB
+- type: STATEMENT_MERGE_ALTER_TABLE
+  category: STATEMENT
+  engine: MYSQL
+- type: STATEMENT_MERGE_ALTER_TABLE
+  category: STATEMENT
+  engine: TIDB
+- type: STATEMENT_MERGE_ALTER_TABLE
+  category: STATEMENT
+  engine: POSTGRES
+- type: STATEMENT_MERGE_ALTER_TABLE
+  category: STATEMENT
+  engine: OCEANBASE
+- type: STATEMENT_MERGE_ALTER_TABLE
+  category: STATEMENT
+  engine: MARIADB
+- type: STATEMENT_INSERT_ROW_LIMIT
+  category: STATEMENT
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 1000
+  engine: MYSQL
+- type: STATEMENT_INSERT_ROW_LIMIT
+  category: STATEMENT
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 1000
+  engine: POSTGRES
+- type: STATEMENT_INSERT_ROW_LIMIT
+  category: STATEMENT
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 1000
+  engine: OCEANBASE
+- type: STATEMENT_INSERT_ROW_LIMIT
+  category: STATEMENT
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 1000
+  engine: MARIADB
+- type: STATEMENT_INSERT_MUST_SPECIFY_COLUMN
+  category: STATEMENT
+  engine: MYSQL
+- type: STATEMENT_INSERT_MUST_SPECIFY_COLUMN
+  category: STATEMENT
+  engine: TIDB
+- type: STATEMENT_INSERT_MUST_SPECIFY_COLUMN
+  category: STATEMENT
+  engine: POSTGRES
+- type: STATEMENT_INSERT_MUST_SPECIFY_COLUMN
+  category: STATEMENT
+  engine: ORACLE
+- type: STATEMENT_INSERT_MUST_SPECIFY_COLUMN
+  category: STATEMENT
+  engine: OCEANBASE
+- type: STATEMENT_INSERT_MUST_SPECIFY_COLUMN
+  category: STATEMENT
+  engine: MARIADB
+- type: STATEMENT_INSERT_DISALLOW_ORDER_BY_RAND
+  category: STATEMENT
+  engine: MYSQL
+- type: STATEMENT_INSERT_DISALLOW_ORDER_BY_RAND
+  category: STATEMENT
+  engine: TIDB
+- type: STATEMENT_INSERT_DISALLOW_ORDER_BY_RAND
+  category: STATEMENT
+  engine: POSTGRES
+- type: STATEMENT_INSERT_DISALLOW_ORDER_BY_RAND
+  category: STATEMENT
+  engine: OCEANBASE
+- type: STATEMENT_INSERT_DISALLOW_ORDER_BY_RAND
+  category: STATEMENT
+  engine: MARIADB
+- type: STATEMENT_AFFECTED_ROW_LIMIT
+  category: STATEMENT
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 1000
+  engine: MYSQL
+- type: STATEMENT_AFFECTED_ROW_LIMIT
+  category: STATEMENT
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 1000
+  engine: POSTGRES
+- type: STATEMENT_AFFECTED_ROW_LIMIT
+  category: STATEMENT
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 1000
+  engine: OCEANBASE
+- type: STATEMENT_AFFECTED_ROW_LIMIT
+  category: STATEMENT
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 1000
+  engine: MARIADB
+- type: STATEMENT_DML_DRY_RUN
+  category: STATEMENT
+  engine: MYSQL
+- type: STATEMENT_DML_DRY_RUN
+  category: STATEMENT
+  engine: POSTGRES
+- type: STATEMENT_DML_DRY_RUN
+  category: STATEMENT
+  engine: OCEANBASE
+- type: STATEMENT_DML_DRY_RUN
+  category: STATEMENT
+  engine: MARIADB
+- type: STATEMENT_DML_DRY_RUN
+  category: STATEMENT
+  engine: TIDB
+- type: STATEMENT_DML_DRY_RUN
+  category: STATEMENT
+  engine: ORACLE
+- type: STATEMENT_DISALLOW_ADD_COLUMN_WITH_DEFAULT
+  category: STATEMENT
+  engine: POSTGRES
+- type: STATEMENT_ADD_CHECK_NOT_VALID
+  category: STATEMENT
+  engine: POSTGRES
+- type: STATEMENT_DISALLOW_ADD_NOT_NULL
+  category: STATEMENT
+  engine: POSTGRES
+- type: STATEMENT_CREATE_SPECIFY_SCHEMA
+  category: STATEMENT
+  engine: POSTGRES
+- type: STATEMENT_CHECK_SET_ROLE_VARIABLE
+  category: STATEMENT
+  engine: POSTGRES
+- type: STATEMENT_WHERE_NO_EQUAL_NULL
+  category: STATEMENT
+  engine: MYSQL
+- type: STATEMENT_WHERE_DISALLOW_FUNCTIONS_AND_CALCULATIONS
+  category: STATEMENT
+  engine: MYSQL
+- type: STATEMENT_WHERE_DISALLOW_FUNCTIONS_AND_CALCULATIONS
+  category: STATEMENT
+  engine: MSSQL
+- type: STATEMENT_WHERE_DISALLOW_FUNCTIONS_AND_CALCULATIONS
+  category: STATEMENT
+  engine: POSTGRES
+- type: STATEMENT_WHERE_DISALLOW_FUNCTIONS_AND_CALCULATIONS
+  category: STATEMENT
+  engine: ORACLE
+- type: STATEMENT_WHERE_MAXIMUM_LOGICAL_OPERATOR_COUNT
+  category: STATEMENT
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 10
+  engine: MYSQL
+- type: STATEMENT_MAXIMUM_STATEMENTS_IN_TRANSACTION
+  category: STATEMENT
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 10
+  engine: MYSQL
+- type: STATEMENT_ADD_COLUMN_WITHOUT_POSITION
+  category: STATEMENT
+  engine: OCEANBASE
+- type: STATEMENT_DISALLOW_OFFLINE_DDL
+  category: STATEMENT
+  engine: OCEANBASE
+- type: STATEMENT_DISALLOW_CROSS_DB_QUERIES
+  category: STATEMENT
+  engine: MSSQL
+- type: STATEMENT_MAX_EXECUTION_TIME
+  category: STATEMENT
+  engine: MYSQL
+- type: STATEMENT_MAX_EXECUTION_TIME
+  category: STATEMENT
+  engine: MARIADB
+- type: STATEMENT_REQUIRE_ALGORITHM_OPTION
+  category: STATEMENT
+  engine: MYSQL
+- type: STATEMENT_REQUIRE_ALGORITHM_OPTION
+  category: STATEMENT
+  engine: MARIADB
+- type: STATEMENT_REQUIRE_LOCK_OPTION
+  category: STATEMENT
+  engine: MYSQL
+- type: STATEMENT_REQUIRE_LOCK_OPTION
+  category: STATEMENT
+  engine: MARIADB
+- type: NAMING_FULLY_QUALIFIED
+  category: NAMING
+  engine: POSTGRES
+- type: NAMING_TABLE
+  category: NAMING
+  componentList:
+    - key: format
+      payload:
+        type: STRING
+        default: ^[a-z]+(_[a-z]+)*$
+    - key: maxLength
+      payload:
+        type: NUMBER
+        default: 64
+  engine: MYSQL
+- type: NAMING_TABLE
+  category: NAMING
+  componentList:
+    - key: format
+      payload:
+        type: STRING
+        default: ^[a-z]+(_[a-z]+)*$
+    - key: maxLength
+      payload:
+        type: NUMBER
+        default: 64
+  engine: TIDB
+- type: NAMING_TABLE
+  category: NAMING
+  componentList:
+    - key: format
+      payload:
+        type: STRING
+        default: ^[a-z]+(_[a-z]+)*$
+    - key: maxLength
+      payload:
+        type: NUMBER
+        default: 64
+  engine: POSTGRES
+- type: NAMING_TABLE
+  category: NAMING
+  componentList:
+    - key: format
+      payload:
+        type: STRING
+        default: ^[a-z]+(_[a-z]+)*$
+    - key: maxLength
+      payload:
+        type: NUMBER
+        default: 64
+  engine: ORACLE
+- type: NAMING_TABLE
+  category: NAMING
+  componentList:
+    - key: format
+      payload:
+        type: STRING
+        default: ^[a-z]+(_[a-z]+)*$
+    - key: maxLength
+      payload:
+        type: NUMBER
+        default: 64
+  engine: OCEANBASE
+- type: NAMING_TABLE
+  category: NAMING
+  componentList:
+    - key: format
+      payload:
+        type: STRING
+        default: ^[a-z]+(_[a-z]+)*$
+    - key: maxLength
+      payload:
+        type: NUMBER
+        default: 64
+  engine: SNOWFLAKE
+- type: NAMING_TABLE
+  category: NAMING
+  componentList:
+    - key: format
+      payload:
+        type: STRING
+        default: ^[a-z]+(_[a-z]+)*$
+    - key: maxLength
+      payload:
+        type: NUMBER
+        default: 64
+  engine: MSSQL
+- type: NAMING_TABLE
+  category: NAMING
+  componentList:
+    - key: format
+      payload:
+        type: STRING
+        default: ^[a-z]+(_[a-z]+)*$
+    - key: maxLength
+      payload:
+        type: NUMBER
+        default: 64
+  engine: MARIADB
+- type: NAMING_COLUMN
+  category: NAMING
+  componentList:
+    - key: format
+      payload:
+        type: STRING
+        default: ^[a-z]+(_[a-z]+)*$
+    - key: maxLength
+      payload:
+        type: NUMBER
+        default: 64
+  engine: MYSQL
+- type: NAMING_COLUMN
+  category: NAMING
+  componentList:
+    - key: format
+      payload:
+        type: STRING
+        default: ^[a-z]+(_[a-z]+)*$
+    - key: maxLength
+      payload:
+        type: NUMBER
+        default: 64
+  engine: TIDB
+- type: NAMING_COLUMN
+  category: NAMING
+  componentList:
+    - key: format
+      payload:
+        type: STRING
+        default: ^[a-z]+(_[a-z]+)*$
+    - key: maxLength
+      payload:
+        type: NUMBER
+        default: 64
+  engine: POSTGRES
+- type: NAMING_COLUMN
+  category: NAMING
+  componentList:
+    - key: format
+      payload:
+        type: STRING
+        default: ^[a-z]+(_[a-z]+)*$
+    - key: maxLength
+      payload:
+        type: NUMBER
+        default: 64
+  engine: OCEANBASE
+- type: NAMING_COLUMN
+  category: NAMING
+  componentList:
+    - key: format
+      payload:
+        type: STRING
+        default: ^[a-z]+(_[a-z]+)*$
+    - key: maxLength
+      payload:
+        type: NUMBER
+        default: 64
+  engine: MARIADB
+- type: NAMING_INDEX_UK
+  category: NAMING
+  componentList:
+    - key: format
+      payload:
+        type: TEMPLATE
+        default: ^uk_{{table}}_{{column_list}}$
+        templateList:
+          - table
+          - column_list
+    - key: maxLength
+      payload:
+        type: NUMBER
+        default: 64
+  engine: MYSQL
+- type: NAMING_INDEX_UK
+  category: NAMING
+  componentList:
+    - key: format
+      payload:
+        type: TEMPLATE
+        default: ^uk_{{table}}_{{column_list}}$
+        templateList:
+          - table
+          - column_list
+    - key: maxLength
+      payload:
+        type: NUMBER
+        default: 64
+  engine: TIDB
+- type: NAMING_INDEX_UK
+  category: NAMING
+  componentList:
+    - key: format
+      payload:
+        type: TEMPLATE
+        default: ^uk_{{table}}_{{column_list}}$
+        templateList:
+          - table
+          - column_list
+    - key: maxLength
+      payload:
+        type: NUMBER
+        default: 64
+  engine: POSTGRES
+- type: NAMING_INDEX_UK
+  category: NAMING
+  componentList:
+    - key: format
+      payload:
+        type: TEMPLATE
+        default: ^uk_{{table}}_{{column_list}}$
+        templateList:
+          - table
+          - column_list
+    - key: maxLength
+      payload:
+        type: NUMBER
+        default: 64
+  engine: OCEANBASE
+- type: NAMING_INDEX_UK
+  category: NAMING
+  componentList:
+    - key: format
+      payload:
+        type: TEMPLATE
+        default: ^uk_{{table}}_{{column_list}}$
+        templateList:
+          - table
+          - column_list
+    - key: maxLength
+      payload:
+        type: NUMBER
+        default: 64
+  engine: MARIADB
+- type: NAMING_INDEX_IDX
+  category: NAMING
+  componentList:
+    - key: format
+      payload:
+        type: TEMPLATE
+        default: ^idx_{{table}}_{{column_list}}$
+        templateList:
+          - table
+          - column_list
+    - key: maxLength
+      payload:
+        type: NUMBER
+        default: 64
+  engine: MYSQL
+- type: NAMING_INDEX_IDX
+  category: NAMING
+  componentList:
+    - key: format
+      payload:
+        type: TEMPLATE
+        default: ^idx_{{table}}_{{column_list}}$
+        templateList:
+          - table
+          - column_list
+    - key: maxLength
+      payload:
+        type: NUMBER
+        default: 64
+  engine: TIDB
+- type: NAMING_INDEX_IDX
+  category: NAMING
+  componentList:
+    - key: format
+      payload:
+        type: TEMPLATE
+        default: ^idx_{{table}}_{{column_list}}$
+        templateList:
+          - table
+          - column_list
+    - key: maxLength
+      payload:
+        type: NUMBER
+        default: 64
+  engine: POSTGRES
+- type: NAMING_INDEX_IDX
+  category: NAMING
+  componentList:
+    - key: format
+      payload:
+        type: TEMPLATE
+        default: ^idx_{{table}}_{{column_list}}$
+        templateList:
+          - table
+          - column_list
+    - key: maxLength
+      payload:
+        type: NUMBER
+        default: 64
+  engine: OCEANBASE
+- type: NAMING_INDEX_IDX
+  category: NAMING
+  componentList:
+    - key: format
+      payload:
+        type: TEMPLATE
+        default: ^idx_{{table}}_{{column_list}}$
+        templateList:
+          - table
+          - column_list
+    - key: maxLength
+      payload:
+        type: NUMBER
+        default: 64
+  engine: MARIADB
+- type: NAMING_INDEX_FK
+  category: NAMING
+  componentList:
+    - key: format
+      payload:
+        type: TEMPLATE
+        default: ^fk_{{referencing_table}}_{{referencing_column}}_{{referenced_table}}_{{referenced_column}}$
+        templateList:
+          - referencing_table
+          - referencing_column
+          - referenced_table
+          - referenced_column
+    - key: maxLength
+      payload:
+        type: NUMBER
+        default: 64
+  engine: MYSQL
+- type: NAMING_INDEX_FK
+  category: NAMING
+  componentList:
+    - key: format
+      payload:
+        type: TEMPLATE
+        default: ^fk_{{referencing_table}}_{{referencing_column}}_{{referenced_table}}_{{referenced_column}}$
+        templateList:
+          - referencing_table
+          - referencing_column
+          - referenced_table
+          - referenced_column
+    - key: maxLength
+      payload:
+        type: NUMBER
+        default: 64
+  engine: TIDB
+- type: NAMING_INDEX_FK
+  category: NAMING
+  componentList:
+    - key: format
+      payload:
+        type: TEMPLATE
+        default: ^fk_{{referencing_table}}_{{referencing_column}}_{{referenced_table}}_{{referenced_column}}$
+        templateList:
+          - referencing_table
+          - referencing_column
+          - referenced_table
+          - referenced_column
+    - key: maxLength
+      payload:
+        type: NUMBER
+        default: 64
+  engine: POSTGRES
+- type: NAMING_INDEX_FK
+  category: NAMING
+  componentList:
+    - key: format
+      payload:
+        type: TEMPLATE
+        default: ^fk_{{referencing_table}}_{{referencing_column}}_{{referenced_table}}_{{referenced_column}}$
+        templateList:
+          - referencing_table
+          - referencing_column
+          - referenced_table
+          - referenced_column
+    - key: maxLength
+      payload:
+        type: NUMBER
+        default: 64
+  engine: OCEANBASE
+- type: NAMING_INDEX_FK
+  category: NAMING
+  componentList:
+    - key: format
+      payload:
+        type: TEMPLATE
+        default: ^fk_{{referencing_table}}_{{referencing_column}}_{{referenced_table}}_{{referenced_column}}$
+        templateList:
+          - referencing_table
+          - referencing_column
+          - referenced_table
+          - referenced_column
+    - key: maxLength
+      payload:
+        type: NUMBER
+        default: 64
+  engine: MARIADB
+- type: NAMING_INDEX_PK
+  category: NAMING
+  componentList:
+    - key: format
+      payload:
+        type: TEMPLATE
+        default: ^pk_{{table}}_{{column_list}}$
+        templateList:
+          - table
+          - column_list
+    - key: maxLength
+      payload:
+        type: NUMBER
+        default: 63
+  engine: POSTGRES
+- type: NAMING_COLUMN_AUTO_INCREMENT
+  category: NAMING
+  componentList:
+    - key: format
+      payload:
+        type: STRING
+        default: ^id$
+    - key: maxLength
+      payload:
+        type: NUMBER
+        default: 64
+  engine: MYSQL
+- type: NAMING_COLUMN_AUTO_INCREMENT
+  category: NAMING
+  componentList:
+    - key: format
+      payload:
+        type: STRING
+        default: ^id$
+    - key: maxLength
+      payload:
+        type: NUMBER
+        default: 64
+  engine: TIDB
+- type: NAMING_COLUMN_AUTO_INCREMENT
+  category: NAMING
+  componentList:
+    - key: format
+      payload:
+        type: STRING
+        default: ^id$
+    - key: maxLength
+      payload:
+        type: NUMBER
+        default: 64
+  engine: OCEANBASE
+- type: NAMING_COLUMN_AUTO_INCREMENT
+  category: NAMING
+  componentList:
+    - key: format
+      payload:
+        type: STRING
+        default: ^id$
+    - key: maxLength
+      payload:
+        type: NUMBER
+        default: 64
+  engine: MARIADB
+- type: NAMING_TABLE_NO_KEYWORD
+  category: NAMING
+  engine: ORACLE
+- type: NAMING_TABLE_NO_KEYWORD
+  category: NAMING
+  engine: SNOWFLAKE
+- type: NAMING_TABLE_NO_KEYWORD
+  category: NAMING
+  engine: MSSQL
+- type: NAMING_IDENTIFIER_NO_KEYWORD
+  category: NAMING
+  engine: ORACLE
+- type: NAMING_IDENTIFIER_NO_KEYWORD
+  category: NAMING
+  engine: SNOWFLAKE
+- type: NAMING_IDENTIFIER_NO_KEYWORD
+  category: NAMING
+  engine: MSSQL
+- type: NAMING_IDENTIFIER_NO_KEYWORD
+  category: NAMING
+  engine: MYSQL
+- type: NAMING_IDENTIFIER_CASE
+  category: NAMING
+  componentList:
+    - key: upper
+      payload:
+        type: BOOLEAN
+        default: true
+  engine: ORACLE
+- type: NAMING_IDENTIFIER_CASE
+  category: NAMING
+  componentList:
+    - key: upper
+      payload:
+        type: BOOLEAN
+        default: true
+  engine: SNOWFLAKE
+- type: COLUMN_REQUIRED
+  category: COLUMN
+  componentList:
+    - key: list
+      payload:
+        type: STRING_ARRAY
+        default:
+          - id
+          - created_ts
+          - updated_ts
+          - creator_id
+          - updater_id
+  engine: MYSQL
+- type: COLUMN_REQUIRED
+  category: COLUMN
+  componentList:
+    - key: list
+      payload:
+        type: STRING_ARRAY
+        default:
+          - id
+          - created_ts
+          - updated_ts
+          - creator_id
+          - updater_id
+  engine: TIDB
+- type: COLUMN_REQUIRED
+  category: COLUMN
+  componentList:
+    - key: list
+      payload:
+        type: STRING_ARRAY
+        default:
+          - id
+          - created_ts
+          - updated_ts
+          - creator_id
+          - updater_id
+  engine: POSTGRES
+- type: COLUMN_REQUIRED
+  category: COLUMN
+  componentList:
+    - key: list
+      payload:
+        type: STRING_ARRAY
+        default:
+          - ID
+          - CREATED_TS
+          - UPDATED_TS
+          - CREATOR_ID
+          - UPDATER_ID
+  engine: ORACLE
+- type: COLUMN_REQUIRED
+  category: COLUMN
+  componentList:
+    - key: list
+      payload:
+        type: STRING_ARRAY
+        default:
+          - id
+          - created_ts
+          - updated_ts
+          - creator_id
+          - updater_id
+  engine: OCEANBASE
+- type: COLUMN_REQUIRED
+  category: COLUMN
+  componentList:
+    - key: list
+      payload:
+        type: STRING_ARRAY
+        default:
+          - ID
+          - CREATED_TS
+          - UPDATED_TS
+          - CREATOR_ID
+          - UPDATER_ID
+  engine: SNOWFLAKE
+- type: COLUMN_REQUIRED
+  category: COLUMN
+  componentList:
+    - key: list
+      payload:
+        type: STRING_ARRAY
+        default:
+          - id
+          - created_ts
+          - updated_ts
+          - creator_id
+          - updater_id
+  engine: MSSQL
+- type: COLUMN_REQUIRED
+  category: COLUMN
+  componentList:
+    - key: list
+      payload:
+        type: STRING_ARRAY
+        default:
+          - id
+          - created_ts
+          - updated_ts
+          - creator_id
+          - updater_id
+  engine: MARIADB
+- type: COLUMN_NO_NULL
+  category: COLUMN
+  engine: MYSQL
+- type: COLUMN_NO_NULL
+  category: COLUMN
+  engine: TIDB
+- type: COLUMN_NO_NULL
+  category: COLUMN
+  engine: POSTGRES
+- type: COLUMN_NO_NULL
+  category: COLUMN
+  engine: ORACLE
+- type: COLUMN_NO_NULL
+  category: COLUMN
+  engine: OCEANBASE
+- type: COLUMN_NO_NULL
+  category: COLUMN
+  engine: SNOWFLAKE
+- type: COLUMN_NO_NULL
+  category: COLUMN
+  engine: MSSQL
+- type: COLUMN_NO_NULL
+  category: COLUMN
+  engine: MARIADB
+- type: COLUMN_DISALLOW_CHANGE_TYPE
+  category: COLUMN
+  engine: MYSQL
+- type: COLUMN_DISALLOW_CHANGE_TYPE
+  category: COLUMN
+  engine: TIDB
+- type: COLUMN_DISALLOW_CHANGE_TYPE
+  category: COLUMN
+  engine: POSTGRES
+- type: COLUMN_DISALLOW_CHANGE_TYPE
+  category: COLUMN
+  engine: OCEANBASE
+- type: COLUMN_DISALLOW_CHANGE_TYPE
+  category: COLUMN
+  engine: MARIADB
+- type: COLUMN_SET_DEFAULT_FOR_NOT_NULL
+  category: COLUMN
+  engine: MYSQL
+- type: COLUMN_SET_DEFAULT_FOR_NOT_NULL
+  category: COLUMN
+  engine: TIDB
+- type: COLUMN_SET_DEFAULT_FOR_NOT_NULL
+  category: COLUMN
+  engine: OCEANBASE
+- type: COLUMN_SET_DEFAULT_FOR_NOT_NULL
+  category: COLUMN
+  engine: MARIADB
+- type: COLUMN_DISALLOW_CHANGE
+  category: COLUMN
+  engine: MYSQL
+- type: COLUMN_DISALLOW_CHANGE
+  category: COLUMN
+  engine: TIDB
+- type: COLUMN_DISALLOW_CHANGE
+  category: COLUMN
+  engine: OCEANBASE
+- type: COLUMN_DISALLOW_CHANGE
+  category: COLUMN
+  engine: MARIADB
+- type: COLUMN_DISALLOW_CHANGING_ORDER
+  category: COLUMN
+  engine: MYSQL
+- type: COLUMN_DISALLOW_CHANGING_ORDER
+  category: COLUMN
+  engine: TIDB
+- type: COLUMN_DISALLOW_CHANGING_ORDER
+  category: COLUMN
+  engine: OCEANBASE
+- type: COLUMN_DISALLOW_CHANGING_ORDER
+  category: COLUMN
+  engine: MARIADB
+- type: COLUMN_DISALLOW_DROP
+  category: COLUMN
+  engine: OCEANBASE
+- type: COLUMN_DISALLOW_DROP_IN_INDEX
+  category: COLUMN
+  engine: MYSQL
+- type: COLUMN_DISALLOW_DROP_IN_INDEX
+  category: COLUMN
+  engine: TIDB
+- type: COLUMN_DISALLOW_DROP_IN_INDEX
+  category: COLUMN
+  engine: OCEANBASE
+- type: COLUMN_DISALLOW_DROP_IN_INDEX
+  category: COLUMN
+  engine: MARIADB
+- type: COLUMN_COMMENT
+  category: COLUMN
+  componentList:
+    - key: required
+      payload:
+        type: BOOLEAN
+        default: false
+    - key: maxLength
+      payload:
+        type: NUMBER
+        default: 64
+  engine: MYSQL
+- type: COLUMN_COMMENT
+  category: COLUMN
+  componentList:
+    - key: required
+      payload:
+        type: BOOLEAN
+        default: false
+    - key: maxLength
+      payload:
+        type: NUMBER
+        default: 64
+  engine: TIDB
+- type: COLUMN_COMMENT
+  category: COLUMN
+  componentList:
+    - key: required
+      payload:
+        type: BOOLEAN
+        default: false
+    - key: maxLength
+      payload:
+        type: NUMBER
+        default: 64
+  engine: OCEANBASE
+- type: COLUMN_COMMENT
+  category: COLUMN
+  componentList:
+    - key: required
+      payload:
+        type: BOOLEAN
+        default: false
+    - key: maxLength
+      payload:
+        type: NUMBER
+        default: 64
+  engine: POSTGRES
+- type: COLUMN_COMMENT
+  category: COLUMN
+  componentList:
+    - key: required
+      payload:
+        type: BOOLEAN
+        default: false
+    - key: maxLength
+      payload:
+        type: NUMBER
+        default: 64
+  engine: ORACLE
+- type: COLUMN_AUTO_INCREMENT_MUST_INTEGER
+  category: COLUMN
+  engine: MYSQL
+- type: COLUMN_AUTO_INCREMENT_MUST_INTEGER
+  category: COLUMN
+  engine: TIDB
+- type: COLUMN_AUTO_INCREMENT_MUST_INTEGER
+  category: COLUMN
+  engine: OCEANBASE
+- type: COLUMN_AUTO_INCREMENT_MUST_INTEGER
+  category: COLUMN
+  engine: MARIADB
+- type: COLUMN_TYPE_DISALLOW_LIST
+  category: COLUMN
+  componentList:
+    - key: list
+      payload:
+        type: STRING_ARRAY
+        default: []
+  engine: MYSQL
+- type: COLUMN_TYPE_DISALLOW_LIST
+  category: COLUMN
+  componentList:
+    - key: list
+      payload:
+        type: STRING_ARRAY
+        default: []
+  engine: TIDB
+- type: COLUMN_TYPE_DISALLOW_LIST
+  category: COLUMN
+  componentList:
+    - key: list
+      payload:
+        type: STRING_ARRAY
+        default: []
+  engine: POSTGRES
+- type: COLUMN_TYPE_DISALLOW_LIST
+  category: COLUMN
+  componentList:
+    - key: list
+      payload:
+        type: STRING_ARRAY
+        default: []
+  engine: ORACLE
+- type: COLUMN_TYPE_DISALLOW_LIST
+  category: COLUMN
+  componentList:
+    - key: list
+      payload:
+        type: STRING_ARRAY
+        default: []
+  engine: OCEANBASE
+- type: COLUMN_TYPE_DISALLOW_LIST
+  category: COLUMN
+  componentList:
+    - key: list
+      payload:
+        type: STRING_ARRAY
+        default: []
+  engine: MARIADB
+- type: COLUMN_TYPE_DISALLOW_LIST
+  category: COLUMN
+  componentList:
+    - key: list
+      payload:
+        type: STRING_ARRAY
+        default: []
+  engine: MSSQL
+- type: COLUMN_DISALLOW_SET_CHARSET
+  category: COLUMN
+  engine: MYSQL
+- type: COLUMN_DISALLOW_SET_CHARSET
+  category: COLUMN
+  engine: TIDB
+- type: COLUMN_DISALLOW_SET_CHARSET
+  category: COLUMN
+  engine: OCEANBASE
+- type: COLUMN_DISALLOW_SET_CHARSET
+  category: COLUMN
+  engine: MARIADB
+- type: COLUMN_MAXIMUM_CHARACTER_LENGTH
+  category: COLUMN
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 20
+  engine: MYSQL
+- type: COLUMN_MAXIMUM_CHARACTER_LENGTH
+  category: COLUMN
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 20
+  engine: TIDB
+- type: COLUMN_MAXIMUM_CHARACTER_LENGTH
+  category: COLUMN
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 20
+  engine: POSTGRES
+- type: COLUMN_MAXIMUM_CHARACTER_LENGTH
+  category: COLUMN
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 20
+  engine: ORACLE
+- type: COLUMN_MAXIMUM_CHARACTER_LENGTH
+  category: COLUMN
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 20
+  engine: OCEANBASE
+- type: COLUMN_MAXIMUM_CHARACTER_LENGTH
+  category: COLUMN
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 20
+  engine: MARIADB
+- type: COLUMN_MAXIMUM_VARCHAR_LENGTH
+  category: COLUMN
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 2560
+  engine: MYSQL
+- type: COLUMN_MAXIMUM_VARCHAR_LENGTH
+  category: COLUMN
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 2560
+  engine: OCEANBASE
+- type: COLUMN_MAXIMUM_VARCHAR_LENGTH
+  category: COLUMN
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 2560
+  engine: MARIADB
+- type: COLUMN_MAXIMUM_VARCHAR_LENGTH
+  category: COLUMN
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 2560
+  engine: ORACLE
+- type: COLUMN_MAXIMUM_VARCHAR_LENGTH
+  category: COLUMN
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 2560
+  engine: SNOWFLAKE
+- type: COLUMN_MAXIMUM_VARCHAR_LENGTH
+  category: COLUMN
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 2560
+  engine: MSSQL
+- type: COLUMN_AUTO_INCREMENT_INITIAL_VALUE
+  category: COLUMN
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 1
+  engine: MYSQL
+- type: COLUMN_AUTO_INCREMENT_INITIAL_VALUE
+  category: COLUMN
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 1
+  engine: TIDB
+- type: COLUMN_AUTO_INCREMENT_INITIAL_VALUE
+  category: COLUMN
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 1
+  engine: OCEANBASE
+- type: COLUMN_AUTO_INCREMENT_INITIAL_VALUE
+  category: COLUMN
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 1
+  engine: MARIADB
+- type: COLUMN_AUTO_INCREMENT_MUST_UNSIGNED
+  category: COLUMN
+  engine: MYSQL
+- type: COLUMN_AUTO_INCREMENT_MUST_UNSIGNED
+  category: COLUMN
+  engine: TIDB
+- type: COLUMN_AUTO_INCREMENT_MUST_UNSIGNED
+  category: COLUMN
+  engine: OCEANBASE
+- type: COLUMN_AUTO_INCREMENT_MUST_UNSIGNED
+  category: COLUMN
+  engine: MARIADB
+- type: COLUMN_CURRENT_TIME_COUNT_LIMIT
+  category: COLUMN
+  engine: MYSQL
+- type: COLUMN_CURRENT_TIME_COUNT_LIMIT
+  category: COLUMN
+  engine: TIDB
+- type: COLUMN_CURRENT_TIME_COUNT_LIMIT
+  category: COLUMN
+  engine: OCEANBASE
+- type: COLUMN_CURRENT_TIME_COUNT_LIMIT
+  category: COLUMN
+  engine: MARIADB
+- type: COLUMN_REQUIRE_DEFAULT
+  category: COLUMN
+  engine: MYSQL
+- type: COLUMN_REQUIRE_DEFAULT
+  category: COLUMN
+  engine: TIDB
+- type: COLUMN_REQUIRE_DEFAULT
+  category: COLUMN
+  engine: POSTGRES
+- type: COLUMN_REQUIRE_DEFAULT
+  category: COLUMN
+  engine: ORACLE
+- type: COLUMN_REQUIRE_DEFAULT
+  category: COLUMN
+  engine: OCEANBASE
+- type: COLUMN_REQUIRE_DEFAULT
+  category: COLUMN
+  engine: MARIADB
+- type: COLUMN_DEFAULT_DISALLOW_VOLATILE
+  category: COLUMN
+  engine: POSTGRES
+- type: COLUMN_REQUIRE_CHARSET
+  category: COLUMN
+  engine: MYSQL
+- type: COLUMN_REQUIRE_COLLATION
+  category: COLUMN
+  engine: MYSQL
+- type: SCHEMA_BACKWARD_COMPATIBILITY
+  category: SCHEMA
+  engine: MYSQL
+- type: SCHEMA_BACKWARD_COMPATIBILITY
+  category: SCHEMA
+  engine: TIDB
+- type: SCHEMA_BACKWARD_COMPATIBILITY
+  category: SCHEMA
+  engine: POSTGRES
+- type: SCHEMA_BACKWARD_COMPATIBILITY
+  category: SCHEMA
+  engine: OCEANBASE
+- type: SCHEMA_BACKWARD_COMPATIBILITY
+  category: SCHEMA
+  engine: SNOWFLAKE
+- type: SCHEMA_BACKWARD_COMPATIBILITY
+  category: SCHEMA
+  engine: MSSQL
+- type: SCHEMA_BACKWARD_COMPATIBILITY
+  category: SCHEMA
+  engine: MARIADB
+- type: DATABASE_DROP_EMPTY_DATABASE
+  category: DATABASE
+  engine: MYSQL
+- type: DATABASE_DROP_EMPTY_DATABASE
+  category: DATABASE
+  engine: TIDB
+- type: DATABASE_DROP_EMPTY_DATABASE
+  category: DATABASE
+  engine: OCEANBASE
+- type: DATABASE_DROP_EMPTY_DATABASE
+  category: DATABASE
+  engine: MARIADB
+- type: INDEX_NO_DUPLICATE_COLUMN
+  category: INDEX
+  engine: MYSQL
+- type: INDEX_NO_DUPLICATE_COLUMN
+  category: INDEX
+  engine: TIDB
+- type: INDEX_NO_DUPLICATE_COLUMN
+  category: INDEX
+  engine: POSTGRES
+- type: INDEX_NO_DUPLICATE_COLUMN
+  category: INDEX
+  engine: OCEANBASE
+- type: INDEX_NO_DUPLICATE_COLUMN
+  category: INDEX
+  engine: MARIADB
+- type: INDEX_KEY_NUMBER_LIMIT
+  category: INDEX
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 5
+  engine: MYSQL
+- type: INDEX_KEY_NUMBER_LIMIT
+  category: INDEX
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 5
+  engine: TIDB
+- type: INDEX_KEY_NUMBER_LIMIT
+  category: INDEX
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 5
+  engine: POSTGRES
+- type: INDEX_KEY_NUMBER_LIMIT
+  category: INDEX
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 5
+  engine: ORACLE
+- type: INDEX_KEY_NUMBER_LIMIT
+  category: INDEX
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 5
+  engine: OCEANBASE
+- type: INDEX_KEY_NUMBER_LIMIT
+  category: INDEX
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 5
+  engine: MARIADB
+- type: INDEX_PK_TYPE_LIMIT
+  category: INDEX
+  engine: MYSQL
+- type: INDEX_PK_TYPE_LIMIT
+  category: INDEX
+  engine: TIDB
+- type: INDEX_PK_TYPE_LIMIT
+  category: INDEX
+  engine: OCEANBASE
+- type: INDEX_PK_TYPE_LIMIT
+  category: INDEX
+  engine: MARIADB
+- type: INDEX_TYPE_NO_BLOB
+  category: INDEX
+  engine: MYSQL
+- type: INDEX_TYPE_NO_BLOB
+  category: INDEX
+  engine: TIDB
+- type: INDEX_TYPE_NO_BLOB
+  category: INDEX
+  engine: OCEANBASE
+- type: INDEX_TYPE_NO_BLOB
+  category: INDEX
+  engine: MARIADB
+- type: INDEX_TOTAL_NUMBER_LIMIT
+  category: INDEX
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 5
+  engine: MYSQL
+- type: INDEX_TOTAL_NUMBER_LIMIT
+  category: INDEX
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 5
+  engine: TIDB
+- type: INDEX_TOTAL_NUMBER_LIMIT
+  category: INDEX
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 5
+  engine: POSTGRES
+- type: INDEX_TOTAL_NUMBER_LIMIT
+  category: INDEX
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 5
+  engine: OCEANBASE
+- type: INDEX_TOTAL_NUMBER_LIMIT
+  category: INDEX
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 5
+  engine: MARIADB
+- type: INDEX_PRIMARY_KEY_TYPE_ALLOWLIST
+  category: INDEX
+  componentList:
+    - key: list
+      payload:
+        type: STRING_ARRAY
+        default: []
+  engine: MYSQL
+- type: INDEX_PRIMARY_KEY_TYPE_ALLOWLIST
+  category: INDEX
+  componentList:
+    - key: list
+      payload:
+        type: STRING_ARRAY
+        default: []
+  engine: TIDB
+- type: INDEX_PRIMARY_KEY_TYPE_ALLOWLIST
+  category: INDEX
+  componentList:
+    - key: list
+      payload:
+        type: STRING_ARRAY
+        default: []
+  engine: POSTGRES
+- type: INDEX_PRIMARY_KEY_TYPE_ALLOWLIST
+  category: INDEX
+  componentList:
+    - key: list
+      payload:
+        type: STRING_ARRAY
+        default: []
+  engine: OCEANBASE
+- type: INDEX_CREATE_CONCURRENTLY
+  category: INDEX
+  engine: POSTGRES
+- type: INDEX_TYPE_ALLOW_LIST
+  category: INDEX
+  componentList:
+    - key: list
+      payload:
+        type: STRING_ARRAY
+        default: []
+  engine: MYSQL
+- type: INDEX_NOT_REDUNDANT
+  category: INDEX
+  engine: MSSQL
+- type: SYSTEM_CHARSET_ALLOWLIST
+  category: SYSTEM
+  componentList:
+    - key: list
+      payload:
+        type: STRING_ARRAY
+        default: []
+  engine: MYSQL
+- type: SYSTEM_CHARSET_ALLOWLIST
+  category: SYSTEM
+  componentList:
+    - key: list
+      payload:
+        type: STRING_ARRAY
+        default: []
+  engine: TIDB
+- type: SYSTEM_CHARSET_ALLOWLIST
+  category: SYSTEM
+  componentList:
+    - key: list
+      payload:
+        type: STRING_ARRAY
+        default: []
+  engine: POSTGRES
+- type: SYSTEM_CHARSET_ALLOWLIST
+  category: SYSTEM
+  componentList:
+    - key: list
+      payload:
+        type: STRING_ARRAY
+        default: []
+  engine: OCEANBASE
+- type: SYSTEM_CHARSET_ALLOWLIST
+  category: SYSTEM
+  componentList:
+    - key: list
+      payload:
+        type: STRING_ARRAY
+        default: []
+  engine: MARIADB
+- type: SYSTEM_COLLATION_ALLOWLIST
+  category: SYSTEM
+  componentList:
+    - key: list
+      payload:
+        type: STRING_ARRAY
+        default: []
+  engine: MYSQL
+- type: SYSTEM_COLLATION_ALLOWLIST
+  category: SYSTEM
+  componentList:
+    - key: list
+      payload:
+        type: STRING_ARRAY
+        default: []
+  engine: TIDB
+- type: SYSTEM_COLLATION_ALLOWLIST
+  category: SYSTEM
+  componentList:
+    - key: list
+      payload:
+        type: STRING_ARRAY
+        default: []
+  engine: POSTGRES
+- type: SYSTEM_COLLATION_ALLOWLIST
+  category: SYSTEM
+  componentList:
+    - key: list
+      payload:
+        type: STRING_ARRAY
+        default: []
+  engine: OCEANBASE
+- type: SYSTEM_COLLATION_ALLOWLIST
+  category: SYSTEM
+  componentList:
+    - key: list
+      payload:
+        type: STRING_ARRAY
+        default: []
+  engine: MARIADB
+- type: SYSTEM_COMMENT_LENGTH
+  category: SYSTEM
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 64
+  engine: POSTGRES
+- type: SYSTEM_PROCEDURE_DISALLOW_CREATE
+  category: SYSTEM
+  engine: MYSQL
+- type: SYSTEM_PROCEDURE_DISALLOW_CREATE
+  category: SYSTEM
+  engine: MSSQL
+- type: SYSTEM_EVENT_DISALLOW_CREATE
+  category: SYSTEM
+  engine: MYSQL
+- type: SYSTEM_VIEW_DISALLOW_CREATE
+  category: SYSTEM
+  engine: MYSQL
+- type: SYSTEM_FUNCTION_DISALLOW_CREATE
+  category: SYSTEM
+  engine: MYSQL
+- type: SYSTEM_FUNCTION_DISALLOW_CREATE
+  category: SYSTEM
+  engine: MSSQL
+- type: SYSTEM_FUNCTION_DISALLOWED_LIST
+  category: SYSTEM
+  componentList:
+    - key: list
+      payload:
+        type: STRING_ARRAY
+        default: []
+  engine: MYSQL
+- type: ADVICE_ONLINE_MIGRATION
+  category: ADVICE
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 100000000
+  engine: MYSQL
+- type: ADVICE_ONLINE_MIGRATION
+  category: ADVICE
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 100000000
+  engine: MARIADB
+- type: STATEMENT_ADD_FOREIGN_KEY_NOT_VALID
+  category: STATEMENT
+  engine: POSTGRES
+- type: STATEMENT_NON_TRANSACTIONAL
+  category: STATEMENT
+  engine: POSTGRES
+- type: STATEMENT_OBJECT_OWNER_CHECK
+  category: STATEMENT
+  engine: POSTGRES
+- type: BUILTIN_STATEMENT_MAXIMUM_SQL_SIZE
+  category: BUILTIN
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 2
+        unit: MB
+        factor: 1048576
+  engine: MYSQL
+- type: BUILTIN_STATEMENT_MAXIMUM_SQL_SIZE
+  category: BUILTIN
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 2
+        unit: MB
+        factor: 1048576
+  engine: TIDB
+- type: BUILTIN_STATEMENT_MAXIMUM_SQL_SIZE
+  category: BUILTIN
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 2
+        unit: MB
+        factor: 1048576
+  engine: POSTGRES
+- type: BUILTIN_STATEMENT_MAXIMUM_SQL_SIZE
+  category: BUILTIN
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 2
+        unit: MB
+        factor: 1048576
+  engine: ORACLE
+- type: BUILTIN_STATEMENT_MAXIMUM_SQL_SIZE
+  category: BUILTIN
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 2
+        unit: MB
+        factor: 1048576
+  engine: OCEANBASE
+- type: BUILTIN_STATEMENT_MAXIMUM_SQL_SIZE
+  category: BUILTIN
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 2
+        unit: MB
+        factor: 1048576
+  engine: SNOWFLAKE
+- type: BUILTIN_STATEMENT_MAXIMUM_SQL_SIZE
+  category: BUILTIN
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 2
+        unit: MB
+        factor: 1048576
+  engine: MSSQL
+- type: BUILTIN_STATEMENT_MAXIMUM_SQL_SIZE
+  category: BUILTIN
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 2
+        unit: MB
+        factor: 1048576
+  engine: REDSHIFT
+- type: BUILTIN_STATEMENT_MAXIMUM_SQL_SIZE
+  category: BUILTIN
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 2
+        unit: MB
+        factor: 1048576
+  engine: MARIADB
+- type: BUILTIN_STATEMENT_MAXIMUM_SQL_SIZE
+  category: BUILTIN
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 2
+        unit: MB
+        factor: 1048576
+  engine: CLICKHOUSE
+- type: BUILTIN_STATEMENT_MAXIMUM_SQL_SIZE
+  category: BUILTIN
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 2
+        unit: MB
+        factor: 1048576
+  engine: MONGODB
+- type: BUILTIN_STATEMENT_MAXIMUM_SQL_SIZE
+  category: BUILTIN
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 2
+        unit: MB
+        factor: 1048576
+  engine: REDIS
+- type: BUILTIN_STATEMENT_MAXIMUM_SQL_SIZE
+  category: BUILTIN
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 2
+        unit: MB
+        factor: 1048576
+  engine: SPANNER
+- type: BUILTIN_STATEMENT_MAXIMUM_SQL_SIZE
+  category: BUILTIN
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 2
+        unit: MB
+        factor: 1048576
+  engine: STARROCKS
+- type: BUILTIN_STATEMENT_MAXIMUM_SQL_SIZE
+  category: BUILTIN
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 2
+        unit: MB
+        factor: 1048576
+  engine: HIVE
+- type: BUILTIN_STATEMENT_MAXIMUM_SQL_SIZE
+  category: BUILTIN
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 2
+        unit: MB
+        factor: 1048576
+  engine: ELASTICSEARCH
+- type: BUILTIN_STATEMENT_MAXIMUM_SQL_SIZE
+  category: BUILTIN
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 2
+        unit: MB
+        factor: 1048576
+  engine: BIGQUERY
+- type: BUILTIN_STATEMENT_MAXIMUM_SQL_SIZE
+  category: BUILTIN
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 2
+        unit: MB
+        factor: 1048576
+  engine: DYNAMODB
+- type: BUILTIN_STATEMENT_MAXIMUM_SQL_SIZE
+  category: BUILTIN
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 2
+        unit: MB
+        factor: 1048576
+  engine: DATABRICKS
+- type: BUILTIN_STATEMENT_MAXIMUM_SQL_SIZE
+  category: BUILTIN
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 2
+        unit: MB
+        factor: 1048576
+  engine: COCKROACHDB
+- type: BUILTIN_STATEMENT_MAXIMUM_SQL_SIZE
+  category: BUILTIN
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 2
+        unit: MB
+        factor: 1048576
+  engine: COSMOSDB
+- type: BUILTIN_STATEMENT_MAXIMUM_SQL_SIZE
+  category: BUILTIN
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 2
+        unit: MB
+        factor: 1048576
+  engine: CASSANDRA
+- type: BUILTIN_STATEMENT_MAXIMUM_SQL_SIZE
+  category: BUILTIN
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 2
+        unit: MB
+        factor: 1048576
+  engine: TRINO
+- type: BUILTIN_STATEMENT_MAXIMUM_SQL_SIZE
+  category: BUILTIN
+  componentList:
+    - key: number
+      payload:
+        type: NUMBER
+        default: 2
+        unit: MB
+        factor: 1048576
+  engine: DORIS
+- type: BUILTIN_PRIOR_BACKUP_CHECK
+  category: BUILTIN
+  engine: MYSQL
+- type: BUILTIN_PRIOR_BACKUP_CHECK
+  category: BUILTIN
+  engine: POSTGRES
+- type: BUILTIN_PRIOR_BACKUP_CHECK
+  category: BUILTIN
+  engine: TIDB
+- type: BUILTIN_PRIOR_BACKUP_CHECK
+  category: BUILTIN
+  engine: MSSQL
+- type: BUILTIN_PRIOR_BACKUP_CHECK
+  category: BUILTIN
+  engine: ORACLE
+- type: BUILTIN_PRIOR_BACKUP_CHECK
+  category: BUILTIN
+  engine: MARIADB
+- type: BUILTIN_WALK_THROUGH_CHECK
+  category: BUILTIN
+  engine: MYSQL
+- type: BUILTIN_WALK_THROUGH_CHECK
+  category: BUILTIN
+  engine: MARIADB
+- type: BUILTIN_WALK_THROUGH_CHECK
+  category: BUILTIN
+  engine: TIDB
+- type: BUILTIN_WALK_THROUGH_CHECK
+  category: BUILTIN
+  engine: POSTGRES
+- type: BUILTIN_WALK_THROUGH_CHECK
+  category: BUILTIN
+  engine: OCEANBASE

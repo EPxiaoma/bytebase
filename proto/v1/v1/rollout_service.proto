@@ -1,0 +1,880 @@
+syntax = "proto3";
+
+package bytebase.v1;
+
+import "buf/validate/validate.proto";
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/timestamp.proto";
+import "v1/annotation.proto";
+import "v1/common.proto";
+
+option go_package = "github.com/bytebase/bytebase/backend/generated-go/v1";
+
+// RolloutService manages the execution of deployment plans.
+service RolloutService {
+  // Retrieves a rollout by its plan name.
+  // Permissions required: bb.rollouts.get
+  rpc GetRollout(GetRolloutRequest) returns (Rollout) {
+    option (google.api.http) = {get: "/v1/{name=projects/*/plans/*/rollout}"};
+    option (google.api.method_signature) = "name";
+    option (bytebase.v1.permission) = "bb.rollouts.get";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.mcp_method_class) = READ;
+  }
+
+  // Lists rollouts in a project.
+  // Permissions required: bb.rollouts.list
+  rpc ListRollouts(ListRolloutsRequest) returns (ListRolloutsResponse) {
+    option (google.api.http) = {get: "/v1/{parent=projects/*}/rollouts"};
+    option (google.api.method_signature) = "parent";
+    option (bytebase.v1.permission) = "bb.rollouts.list";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.mcp_method_class) = READ;
+  }
+
+  // Creates a new rollout for a plan.
+  // Permissions required: bb.rollouts.create
+  rpc CreateRollout(CreateRolloutRequest) returns (Rollout) {
+    option (google.api.http) = {
+      post: "/v1/{parent=projects/*/plans/*}/rollout"
+      body: "*"
+    };
+    option (google.api.method_signature) = "parent";
+    option (bytebase.v1.auth_method) = CUSTOM;
+    option (bytebase.v1.audit) = true;
+    // WRITE, and it stays WRITE: executing an approved change is what a
+    // read-write session is for. Two ways a change reaches execution without
+    // an approval ride this method, and they get OPPOSITE answers, because
+    // only one of them is fixable at the MCP layer.
+    //
+    // 1. A plan with no linked issue, in a project that requires issue
+    //    approval: refused to MCP sessions on this method and BatchRunTasks by
+    //    rejectMCPOriginatedIssuelessRollout (rollout_service.go), which
+    //    states why.
+    //
+    // 2. An approval binds the plan's specs and its approval_input_version,
+    //    not the set of databases a group target resolves to. This method
+    //    re-resolves the group live (rollout_service_task.go), and nothing in
+    //    UpdateDatabaseGroup, UpdateDatabase or background schema sync bumps
+    //    that version, so databases that join the group after approval execute
+    //    under it, and under plan checks that never ran against them. No MCP
+    //    rule closes this: approving an issue enqueues rollout creation on the
+    //    auto path with no CreateRollout call at all, and schema sync enlarges
+    //    the set with no API call. The only fix is binding approval to a
+    //    digest of the resolved set — a product decision, since live expansion
+    //    was introduced deliberately (#18589). BOT-72.
+    option (bytebase.v1.mcp_method_class) = WRITE;
+  }
+
+  // Lists task run executions for a task.
+  // Permissions required: bb.taskRuns.list
+  rpc ListTaskRuns(ListTaskRunsRequest) returns (ListTaskRunsResponse) {
+    option (google.api.http) = {get: "/v1/{parent=projects/*/plans/*/rollout/stages/*/tasks/*}/taskRuns"};
+    option (google.api.method_signature) = "parent";
+    option (bytebase.v1.permission) = "bb.taskRuns.list";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.mcp_method_class) = READ;
+  }
+
+  // Retrieves a task run by name.
+  // Permissions required: bb.taskRuns.list
+  rpc GetTaskRun(GetTaskRunRequest) returns (TaskRun) {
+    option (google.api.http) = {get: "/v1/{name=projects/*/plans/*/rollout/stages/*/tasks/*/taskRuns/*}"};
+    option (google.api.method_signature) = "name";
+    option (bytebase.v1.permission) = "bb.taskRuns.list";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.mcp_method_class) = READ;
+  }
+
+  // Retrieves execution logs for a task run.
+  // Permissions required: bb.taskRuns.list
+  rpc GetTaskRunLog(GetTaskRunLogRequest) returns (TaskRunLog) {
+    option (google.api.http) = {get: "/v1/{parent=projects/*/plans/*/rollout/stages/*/tasks/*/taskRuns/*}/log"};
+    option (google.api.method_signature) = "parent";
+    option (bytebase.v1.permission) = "bb.taskRuns.list";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.mcp_method_class) = READ;
+  }
+
+  // Retrieves database session information for a running task.
+  // Permissions required: bb.taskRuns.list
+  rpc GetTaskRunSession(GetTaskRunSessionRequest) returns (TaskRunSession) {
+    option (google.api.http) = {get: "/v1/{parent=projects/*/plans/*/rollout/stages/*/tasks/*/taskRuns/*}/session"};
+    option (google.api.method_signature) = "parent";
+    option (bytebase.v1.permission) = "bb.taskRuns.list";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.mcp_method_class) = EXCLUDED;
+    option (bytebase.v1.mcp_denial_reason) = OPENS_AN_ADMIN_CONNECTION;
+  }
+
+  // Executes multiple tasks in a rollout stage.
+  // Permissions required: bb.taskRuns.create (or user with rollout policy role for the environment)
+  rpc BatchRunTasks(BatchRunTasksRequest) returns (BatchRunTasksResponse) {
+    option (google.api.http) = {
+      post: "/v1/{parent=projects/*/plans/*/rollout/stages/*}/tasks:batchRun"
+      body: "*"
+    };
+    option (google.api.method_signature) = "parent";
+    option (bytebase.v1.auth_method) = CUSTOM;
+    option (bytebase.v1.audit) = true;
+    // WRITE, and the same two cases as CreateRollout reach it — this is the
+    // method that actually starts execution. Its approval check carries the
+    // identical linked-issue guard, so rejectMCPOriginatedIssuelessRollout
+    // (rollout_service.go) refuses here too; and it runs whatever tasks the
+    // live group resolution produced, which no MCP rule can constrain. Both
+    // stated on CreateRollout.
+    option (bytebase.v1.mcp_method_class) = WRITE;
+  }
+
+  // Skips multiple tasks in a rollout stage.
+  // Permissions required: bb.taskRuns.create (or user with rollout policy role for the environment)
+  rpc BatchSkipTasks(BatchSkipTasksRequest) returns (BatchSkipTasksResponse) {
+    option (google.api.http) = {
+      post: "/v1/{parent=projects/*/plans/*/rollout/stages/*}/tasks:batchSkip"
+      body: "*"
+    };
+    option (google.api.method_signature) = "parent";
+    option (bytebase.v1.auth_method) = CUSTOM;
+    option (bytebase.v1.audit) = true;
+    option (bytebase.v1.mcp_method_class) = WRITE;
+  }
+
+  // Cancels multiple task runs.
+  // PENDING and AVAILABLE task runs are moved to CANCELED synchronously. RUNNING task runs receive
+  // a best-effort cancellation request and may continue running if the request is missed or the
+  // executor does not stop. The response does not report which task runs were actually canceled.
+  // Permissions required: bb.taskRuns.create (or user with rollout policy role for the environment)
+  rpc BatchCancelTaskRuns(BatchCancelTaskRunsRequest) returns (BatchCancelTaskRunsResponse) {
+    option (google.api.http) = {
+      post: "/v1/{parent=projects/*/plans/*/rollout/stages/*/tasks/*}/taskRuns:batchCancel"
+      body: "*"
+    };
+    option (google.api.method_signature) = "parent";
+    option (bytebase.v1.auth_method) = CUSTOM;
+    option (bytebase.v1.audit) = true;
+    option (bytebase.v1.mcp_method_class) = WRITE;
+  }
+
+  // Generates rollback SQL for a completed task run.
+  // Permissions required: bb.taskRuns.list
+  rpc PreviewTaskRunRollback(PreviewTaskRunRollbackRequest) returns (PreviewTaskRunRollbackResponse) {
+    option (google.api.http) = {
+      post: "/v1/{name=projects/*/plans/*/rollout/stages/*/tasks/*/taskRuns/*}:previewRollback"
+      body: "*"
+    };
+    option (google.api.method_signature) = "name";
+    option (bytebase.v1.permission) = "bb.taskRuns.list";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.mcp_method_class) = READ;
+  }
+}
+
+message BatchRunTasksRequest {
+  // The stage name for the tasks.
+  // Format: projects/{project}/plans/{plan}/rollout/stages/{stage}
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/Stage"}
+  ];
+  // The tasks to run.
+  // Format: projects/{project}/plans/{plan}/rollout/stages/{stage}/tasks/{task}
+  repeated string tasks = 2;
+
+  // The task run should run after run_time.
+  optional google.protobuf.Timestamp run_time = 3;
+
+  // If true, skip prior backup for this run even if the task has prior backup enabled.
+  bool skip_prior_backup = 4;
+}
+
+message BatchRunTasksResponse {}
+
+message BatchSkipTasksRequest {
+  // The stage name for the tasks.
+  // Format: projects/{project}/plans/{plan}/rollout/stages/{stage}
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/Stage"}
+  ];
+  // The tasks to skip.
+  // Format: projects/{project}/plans/{plan}/rollout/stages/{stage}/tasks/{task}
+  repeated string tasks = 2;
+
+  // The reason for skipping the tasks.
+  string reason = 3 [(buf.validate.field).string.max_len = 1000];
+}
+
+message BatchSkipTasksResponse {}
+
+message BatchCancelTaskRunsRequest {
+  // The task name for the taskRuns.
+  // Format: projects/{project}/plans/{plan}/rollout/stages/{stage}/tasks/{task}
+  // Use `projects/{project}/plans/{plan}/rollout/stages/{stage}/tasks/-` to cancel task runs under the same stage.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/Task"}
+  ];
+  // The taskRuns to cancel.
+  // Format: projects/{project}/plans/{plan}/rollout/stages/{stage}/tasks/{task}/taskRuns/{taskRun}
+  repeated string task_runs = 2;
+}
+
+message BatchCancelTaskRunsResponse {}
+
+message GetRolloutRequest {
+  // The name of the rollout to retrieve.
+  // This is the rollout resource name, which is the plan name plus /rollout suffix.
+  // Format: projects/{project}/plans/{plan}/rollout
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/Rollout"}
+  ];
+}
+
+message ListRolloutsRequest {
+  // The parent, which owns this collection of rollouts.
+  // Format: projects/{project}
+  // Use "projects/-" to list all rollouts from all projects.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/Project"}
+  ];
+
+  // The maximum number of rollouts to return. The service may return fewer than
+  // this value.
+  // If unspecified, at most 10 rollouts will be returned.
+  // The maximum value is 1000; values above 1000 will be coerced to 1000.
+  int32 page_size = 2;
+
+  // A page token, received from a previous `ListRollouts` call.
+  // Provide this to retrieve the subsequent page.
+  //
+  // When paginating, all other parameters provided to `ListRollouts` must match
+  // the call that provided the page token.
+  string page_token = 3;
+
+  // Filter is used to filter rollouts returned in the list.
+  // The syntax and semantics of CEL are documented at https://github.com/google/cel-spec
+  //
+  // Supported filters:
+  // - update_time: rollout update time in "2006-01-02T15:04:05Z07:00" format, support ">=" or "<=" operator.
+  // - task_type: the task type, support "in" operator, check the Task.Type enum for the values.
+  //
+  // For example:
+  // update_time >= "2025-01-02T15:04:05Z07:00"
+  // task_type in ["DATABASE_MIGRATE", "DATABASE_CREATE"]
+  string filter = 4;
+}
+
+message ListRolloutsResponse {
+  // The rollouts from the specified request.
+  repeated Rollout rollouts = 1;
+
+  // A token, which can be sent as `page_token` to retrieve the next page.
+  // If this field is omitted, there are no subsequent pages.
+  string next_page_token = 2;
+}
+
+message CreateRolloutRequest {
+  reserved 2;
+  // The parent plan for which this rollout will be created.
+  // Format: projects/{project}/plans/{plan}
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/Plan"}
+  ];
+
+  // Create the rollout only for the specified target.
+  // Format: environments/{environment}
+  // If unspecified, all stages are created.
+  // If set to "", no stages are created.
+  optional string target = 3;
+}
+
+message ListTaskRunsRequest {
+  // The parent, which owns this collection of taskRuns.
+  // Format: projects/{project}/plans/{plan}/rollout/stages/{stage}/tasks/{task}
+  // Use "projects/{project}/plans/{plan}/rollout/stages/-/tasks/-" to list all taskRuns from a rollout.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/Task"}
+  ];
+
+  // The maximum number of task runs to return. The service may return fewer
+  // than this value.
+  // If unspecified, at most 1000 task runs will be returned.
+  // The maximum value is 1000; values above 1000 will be coerced to 1000.
+  int32 page_size = 2;
+
+  // A page token, received from a previous `ListTaskRuns` call.
+  // Provide this to retrieve the subsequent page.
+  //
+  // When paginating, all other parameters provided to `ListTaskRuns` must match
+  // the call that provided the page token.
+  string page_token = 3;
+}
+
+message ListTaskRunsResponse {
+  // The taskRuns from the specified request.
+  repeated TaskRun task_runs = 1;
+
+  // A token, which can be sent as `page_token` to retrieve the next page.
+  // If this field is omitted, there are no subsequent pages.
+  string next_page_token = 2;
+}
+
+message GetTaskRunRequest {
+  // Format: projects/{project}/plans/{plan}/rollout/stages/{stage}/tasks/{task}/taskRuns/{taskRun}
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/TaskRun"}
+  ];
+}
+
+message GetTaskRunLogRequest {
+  // Format: projects/{project}/plans/{plan}/rollout/stages/{stage}/tasks/{task}/taskRuns/{taskRun}
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/TaskRun"}
+  ];
+}
+
+message Rollout {
+  reserved 2, 5;
+  option (google.api.resource) = {
+    type: "bytebase.com/Rollout"
+    pattern: "projects/{project}/plans/{plan}/rollout"
+  };
+
+  // The resource name of the rollout.
+  // Format: projects/{project}/plans/{plan}/rollout
+  string name = 1;
+
+  // The title of the rollout, inherited from the associated plan.
+  // This field is output only and cannot be directly set.
+  string title = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Stages and thus tasks of the rollout.
+  repeated Stage stages = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  google.protobuf.Timestamp create_time = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  google.protobuf.Timestamp update_time = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+message Stage {
+  option (google.api.resource) = {
+    type: "bytebase.com/Stage"
+    pattern: "projects/{project}/plans/{plan}/rollout/stages/{stage}"
+  };
+
+  // Format: projects/{project}/plans/{plan}/rollout/stages/{stage}
+  // Use "-" for {stage} when the stage has no environment or deleted environment.
+  string name = 1;
+
+  // id is the environment id of the stage.
+  // e.g., "prod".
+  // Use "-" when the stage has no environment or deleted environment.
+  string id = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // environment is the environment of the stage.
+  // Format: environments/{environment} for valid environments, or "environments/-" for stages without environment or with deleted environments.
+  string environment = 3;
+
+  // The tasks within this stage.
+  repeated Task tasks = 4;
+}
+
+message Task {
+  reserved 9;
+  option (google.api.resource) = {
+    type: "bytebase.com/Task"
+    pattern: "projects/{project}/plans/{plan}/rollout/stages/{stage}/tasks/{task}"
+  };
+
+  // Format: projects/{project}/plans/{plan}/rollout/stages/{stage}/tasks/{task}
+  string name = 1;
+
+  // A UUID4 string that uniquely identifies the Spec.
+  string spec_id = 2;
+
+  enum Status {
+    // Unspecified status.
+    STATUS_UNSPECIFIED = 0;
+    // Task has not started and is awaiting its turn in the deployment sequence.
+    NOT_STARTED = 1;
+    // Task is ready to run and waiting for approval or scheduled time.
+    PENDING = 2;
+    // Task is currently executing.
+    RUNNING = 3;
+    // Task completed successfully.
+    DONE = 4;
+    // Task execution failed with errors.
+    FAILED = 5;
+    // Task execution was canceled by a user.
+    CANCELED = 6;
+    // Task was skipped and will not be executed.
+    SKIPPED = 7;
+  }
+  // Status is the status of the task.
+  Status status = 3;
+  // The reason why the task was skipped.
+  string skipped_reason = 4;
+
+  enum Type {
+    // Unspecified task type.
+    TYPE_UNSPECIFIED = 0;
+    // General task for miscellaneous operations.
+    GENERAL = 1;
+    // Database creation task that creates a new database.
+    // Use payload DatabaseCreate.
+    DATABASE_CREATE = 2;
+    // Database migration task that applies versioned schema changes.
+    // Use payload DatabaseUpdate.
+    DATABASE_MIGRATE = 3;
+  }
+  Type type = 5;
+
+  // Format: instances/{instance} or projects/{project}/instances/{instance} if the task is DatabaseCreate.
+  // Format: instances/{instance}/databases/{database} or projects/{project}/instances/{instance}/databases/{database}
+  string target = 6;
+
+  oneof payload {
+    DatabaseCreate database_create = 7;
+    DatabaseUpdate database_update = 8;
+  }
+
+  // The update_time is the update time of latest task run.
+  // If there are no task runs, it will be empty.
+  optional google.protobuf.Timestamp update_time = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The run_time is the scheduled run time of latest task run.
+  // If there are no task runs or the task run is not scheduled, it will be empty.
+  optional google.protobuf.Timestamp run_time = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The user who skipped the task.
+  // Format: users/hello@world.com
+  string skipper = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the task was skipped.
+  google.protobuf.Timestamp skip_time = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Payload for creating a new database.
+  message DatabaseCreate {
+    reserved 1 to 3;
+    // Format: projects/{project}/sheets/{sheet}
+    string sheet = 4;
+  }
+
+  // Payload for updating a database schema.
+  message DatabaseUpdate {
+    reserved 2 to 3;
+    // The source can be either a sheet or a release.
+    oneof source {
+      // Format: projects/{project}/sheets/{sheet}
+      string sheet = 1;
+      // Format: projects/{project}/releases/{release}
+      string release = 4;
+    }
+
+    // The release's file state on the target database when the rollout was
+    // created. Set only for a versioned release. The run reads the database's
+    // revisions again when it starts.
+    ReleaseState release_state = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+  }
+
+  message ReleaseState {
+    // The release's files the task will apply, as half-open ranges of
+    // positions in the release's `files`, ascending. Every other file's
+    // version had a live revision on the database.
+    repeated Range pending_ranges = 1;
+    // The number of files the task will apply: the ranges' total length.
+    int32 pending_count = 4;
+    // The number of the release's versions already applied.
+    int32 applied_count = 2;
+    // When the state was computed.
+    google.protobuf.Timestamp compute_time = 3;
+    // The versions to apply that had a deleted revision, in release order.
+    repeated DeletedRevision deleted_revisions = 5;
+
+    message Range {
+      int32 start = 1;
+      int32 end = 2;
+    }
+
+    message DeletedRevision {
+      string version = 1;
+      // When the newest revision of this version was deleted.
+      google.protobuf.Timestamp delete_time = 2;
+      // The user who deleted it.
+      // Format: users/hello@world.com
+      string deleter = 3;
+    }
+  }
+}
+
+message TaskRun {
+  reserved 7 to 8, 10, 13;
+  option (google.api.resource) = {
+    type: "bytebase.com/TaskRun"
+    pattern: "projects/{project}/plans/{plan}/rollout/stages/{stage}/tasks/{task}/taskRuns/{taskRun}"
+  };
+
+  // Format: projects/{project}/plans/{plan}/rollout/stages/{stage}/tasks/{task}/taskRuns/{taskRun}
+  string name = 1;
+
+  // Format: users/hello@world.com
+  string creator = 2;
+  google.protobuf.Timestamp create_time = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+  google.protobuf.Timestamp update_time = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  enum Status {
+    // Unspecified status.
+    STATUS_UNSPECIFIED = 0;
+    // Task run is queued and waiting to start execution.
+    PENDING = 1;
+    // Task run is currently executing.
+    RUNNING = 2;
+    // Task run completed successfully.
+    DONE = 3;
+    // Task run execution failed with errors.
+    FAILED = 4;
+    // Task run execution was canceled by a user.
+    CANCELED = 5;
+    // Task run is ready for immediate execution.
+    AVAILABLE = 6;
+  }
+  // The current execution status of the task run.
+  Status status = 5;
+
+  // Below are the results of a task run.
+  // Detailed information about the task run result.
+  string detail = 6;
+
+  // The time when the task run started execution.
+  google.protobuf.Timestamp start_time = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Indicates whether a prior backup was created for this task run.
+  // When true, rollback SQL can be generated via PreviewTaskRunRollback.
+  // Backup details are available in the task run logs.
+  bool has_prior_backup = 11;
+
+  // Information about task run scheduling.
+  message SchedulerInfo {
+    // The time when the scheduling info was reported.
+    google.protobuf.Timestamp report_time = 1;
+
+    // Information about why a task run is waiting.
+    message WaitingCause {
+      reserved 1 to 2;
+      // The reason the task run is waiting.
+      oneof cause {
+        // Waiting due to parallel tasks limit.
+        bool parallel_tasks_limit = 3;
+      }
+    }
+    // The cause for the task run waiting.
+    WaitingCause waiting_cause = 2;
+  }
+  // Scheduling information about the task run.
+  SchedulerInfo scheduler_info = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The task run should run after run_time.
+  // This can only be set when creating the task run calling BatchRunTasks.
+  optional google.protobuf.Timestamp run_time = 14 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+message TaskRunLog {
+  option (google.api.resource) = {
+    type: "bytebase.com/TaskRunLog"
+    pattern: "projects/{project}/plans/{plan}/rollout/stages/{stage}/tasks/{task}/taskRuns/{taskRun}/log"
+  };
+
+  // Format: projects/{project}/plans/{plan}/rollout/stages/{stage}/tasks/{task}/taskRuns/{taskRun}/log
+  string name = 1;
+
+  // The log entries for this task run.
+  repeated TaskRunLogEntry entries = 2;
+}
+
+message TaskRunLogEntry {
+  reserved 7;
+  // The type of log entry.
+  enum Type {
+    reserved 4;
+    // Unspecified type.
+    TYPE_UNSPECIFIED = 0;
+    // Schema dump operation.
+    SCHEMA_DUMP = 1;
+    // Command execution.
+    COMMAND_EXECUTE = 2;
+    // Database synchronization.
+    DATABASE_SYNC = 3;
+    // Transaction control (BEGIN, COMMIT, ROLLBACK).
+    TRANSACTION_CONTROL = 5;
+    // Prior backup operation.
+    PRIOR_BACKUP = 6;
+    // Retry information.
+    RETRY_INFO = 7;
+    // Schema diff computation.
+    COMPUTE_DIFF = 8;
+    // Release file execution.
+    RELEASE_FILE_EXECUTE = 9;
+    // gh-ost online migration.
+    GHOST_MIGRATION = 10;
+  }
+  // The type of this log entry.
+  Type type = 1;
+  // The time when the log was recorded.
+  google.protobuf.Timestamp log_time = 2;
+  // The replica ID for this log entry.
+  string replica_id = 3;
+  // Schema dump details (if type is SCHEMA_DUMP).
+  SchemaDump schema_dump = 4;
+  // Command execution details (if type is COMMAND_EXECUTE).
+  CommandExecute command_execute = 5;
+  // Database sync details (if type is DATABASE_SYNC).
+  DatabaseSync database_sync = 6;
+  // Transaction control details (if type is TRANSACTION_CONTROL).
+  TransactionControl transaction_control = 8;
+  // Prior backup details (if type is PRIOR_BACKUP).
+  PriorBackup prior_backup = 9;
+  // Retry information details (if type is RETRY_INFO).
+  RetryInfo retry_info = 10;
+  // Compute diff details (if type is COMPUTE_DIFF).
+  ComputeDiff compute_diff = 11;
+  // Release file execution details (if type is RELEASE_FILE_EXECUTE).
+  ReleaseFileExecute release_file_execute = 12;
+  // gh-ost migration details (if type is GHOST_MIGRATION).
+  GhostMigration ghost_migration = 13;
+
+  // Schema dump operation details.
+  message SchemaDump {
+    // When the schema dump started.
+    google.protobuf.Timestamp start_time = 1;
+    // When the schema dump ended.
+    google.protobuf.Timestamp end_time = 2;
+    // Error message if the schema dump failed.
+    string error = 3;
+  }
+
+  // Command execution details.
+  message CommandExecute {
+    // When the command was logged.
+    google.protobuf.Timestamp log_time = 1;
+
+    // The byte offset range of the executed command in the sheet.
+    // Uses byte offsets (not character indices) for efficient slicing of sheet content bytes.
+    // Example: For "SELECT 你好;" in a UTF-8 sheet, range [0, 13) represents all 13 bytes.
+    Range range = 2;
+
+    // The executed statement.
+    string statement = 4;
+
+    // The response from executing the command.
+    CommandResponse response = 3;
+
+    // Command execution response.
+    message CommandResponse {
+      // When the response was logged.
+      google.protobuf.Timestamp log_time = 1;
+      // Error message if command execution failed.
+      string error = 2;
+      // Total affected rows.
+      int64 affected_rows = 3;
+      // `all_affected_rows` is the affected rows of each command.
+      // `all_affected_rows` may be unavailable if the database driver doesn't support it. Caller should fallback to `affected_rows` in that case.
+      repeated int64 all_affected_rows = 4;
+    }
+  }
+
+  // Database synchronization details.
+  message DatabaseSync {
+    // When the database sync started.
+    google.protobuf.Timestamp start_time = 1;
+    // When the database sync ended.
+    google.protobuf.Timestamp end_time = 2;
+    // Error message if sync failed.
+    string error = 3;
+  }
+
+  // Transaction control operation details.
+  message TransactionControl {
+    // Transaction control type.
+    enum Type {
+      // Unspecified type.
+      TYPE_UNSPECIFIED = 0;
+      // Begin transaction.
+      BEGIN = 1;
+      // Commit transaction.
+      COMMIT = 2;
+      // Rollback transaction.
+      ROLLBACK = 3;
+    }
+    // The type of transaction control.
+    Type type = 1;
+    // Error message if the operation failed.
+    string error = 2;
+  }
+
+  // Prior backup operation details.
+  message PriorBackup {
+    // Prior backup detail for rollback purposes.
+    message PriorBackupDetail {
+      // A single backup table mapping.
+      message Item {
+        // Table information.
+        message Table {
+          // The database information.
+          // Format: instances/{instance}/databases/{database} or projects/{project}/instances/{instance}/databases/{database}
+          string database = 1;
+          // The schema name.
+          string schema = 2;
+          // The table name.
+          string table = 3;
+        }
+
+        // The original table information.
+        Table source_table = 1;
+        // The target backup table information.
+        Table target_table = 2;
+        // The start position in the SQL statement.
+        Position start_position = 3;
+        // The end position in the SQL statement.
+        Position end_position = 4;
+      }
+
+      // The list of backed up tables.
+      repeated Item items = 1;
+    }
+
+    // When the backup started.
+    google.protobuf.Timestamp start_time = 1;
+    // When the backup ended.
+    google.protobuf.Timestamp end_time = 2;
+    // The backup details.
+    PriorBackupDetail prior_backup_detail = 3;
+    // Error message if the backup failed.
+    string error = 4;
+  }
+
+  // Retry information for failed operations.
+  message RetryInfo {
+    // The error that triggered the retry.
+    string error = 1;
+    // Current retry attempt number.
+    int32 retry_count = 2;
+    // Maximum number of retries allowed.
+    int32 maximum_retries = 3;
+  }
+
+  // Schema diff computation details.
+  message ComputeDiff {
+    // When diff computation started.
+    google.protobuf.Timestamp start_time = 1;
+    // When diff computation ended.
+    google.protobuf.Timestamp end_time = 2;
+    // Error message if computation failed.
+    string error = 3;
+  }
+
+  // gh-ost migration details.
+  message GhostMigration {
+    // When the gh-ost migration started.
+    google.protobuf.Timestamp start_time = 1;
+    // When the gh-ost migration ended.
+    google.protobuf.Timestamp end_time = 2;
+    // Error message if the gh-ost migration failed.
+    string error = 3;
+  }
+
+  // Release file execution details.
+  message ReleaseFileExecute {
+    // The version of the file being executed (e.g., "0001").
+    string version = 1;
+    // The file path within the release (e.g., "2.2/V0001_create_table.sql").
+    string file_path = 2;
+  }
+}
+
+message GetTaskRunSessionRequest {
+  // Format: projects/{project}/plans/{plan}/rollout/stages/{stage}/tasks/{task}/taskRuns/{taskRun}
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/TaskRun"}
+  ];
+}
+
+message TaskRunSession {
+  option (google.api.resource) = {
+    type: "bytebase.com/TaskRunSession"
+    pattern: "projects/{project}/plans/{plan}/rollout/stages/{stage}/tasks/{task}/taskRuns/{taskRun}/session"
+  };
+
+  // Format: projects/{project}/plans/{plan}/rollout/stages/{stage}/tasks/{task}/taskRuns/{taskRun}/session
+  string name = 1;
+
+  // Database-specific session information.
+  oneof session {
+    // PostgreSQL session information.
+    Postgres postgres = 2;
+  }
+
+  // PostgreSQL session information.
+  message Postgres {
+    // `session` is the session of the task run executing commands.
+    Session session = 1;
+    // `blocking_sessions` block `session`.
+    repeated Session blocking_sessions = 2;
+    // `blocked_sessions` are blocked by `session`.
+    repeated Session blocked_sessions = 3;
+
+    // PostgreSQL session information read from `pg_stat_activity`.
+    message Session {
+      // Process ID of the session.
+      string pid = 1;
+      // PIDs of sessions blocking this session.
+      repeated string blocked_by_pids = 2;
+      // Current query being executed.
+      string query = 3;
+      // Session state (active, idle, etc.).
+      optional string state = 4;
+      // Wait event type if session is waiting.
+      optional string wait_event_type = 5;
+      // Specific wait event if session is waiting.
+      optional string wait_event = 6;
+      // Database name.
+      optional string datname = 7;
+      // User name.
+      optional string usename = 8;
+      // Application name.
+      string application_name = 9;
+      // Client IP address.
+      optional string client_addr = 10;
+      // Client port number.
+      optional string client_port = 11;
+      // When the backend process started.
+      google.protobuf.Timestamp backend_start = 12;
+      // When the current transaction started.
+      optional google.protobuf.Timestamp xact_start = 13;
+      // When the current query started.
+      optional google.protobuf.Timestamp query_start = 14;
+    }
+  }
+}
+
+message PreviewTaskRunRollbackRequest {
+  // Format: projects/{project}/plans/{plan}/rollout/stages/{stage}/tasks/{task}/taskRuns/{taskRun}
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/TaskRun"}
+  ];
+}
+
+message PreviewTaskRunRollbackResponse {
+  // The rollback SQL statement that would undo the task run.
+  string statement = 1;
+}

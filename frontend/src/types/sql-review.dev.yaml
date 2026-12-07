@@ -1,0 +1,1333 @@
+id: bb.sql-review.dev
+ruleList:
+  - type: ENGINE_MYSQL_USE_INNODB
+    level: ERROR
+    engine: MYSQL
+  - type: ENGINE_MYSQL_USE_INNODB
+    level: ERROR
+    engine: MARIADB
+  - type: TABLE_REQUIRE_PK
+    level: ERROR
+    engine: MYSQL
+  - type: TABLE_REQUIRE_PK
+    level: ERROR
+    engine: TIDB
+  - type: TABLE_REQUIRE_PK
+    level: ERROR
+    engine: POSTGRES
+  - type: TABLE_REQUIRE_PK
+    level: ERROR
+    engine: ORACLE
+  - type: TABLE_REQUIRE_PK
+    level: ERROR
+    engine: OCEANBASE
+  - type: TABLE_REQUIRE_PK
+    level: ERROR
+    engine: SNOWFLAKE
+  - type: TABLE_REQUIRE_PK
+    level: ERROR
+    engine: MSSQL
+  - type: TABLE_REQUIRE_PK
+    level: ERROR
+    engine: MARIADB
+  - type: TABLE_NO_FOREIGN_KEY
+    level: WARNING
+    engine: MYSQL
+  - type: TABLE_NO_FOREIGN_KEY
+    level: WARNING
+    engine: TIDB
+  - type: TABLE_NO_FOREIGN_KEY
+    level: WARNING
+    engine: POSTGRES
+  - type: TABLE_NO_FOREIGN_KEY
+    level: WARNING
+    engine: ORACLE
+  - type: TABLE_NO_FOREIGN_KEY
+    level: WARNING
+    engine: OCEANBASE
+  - type: TABLE_NO_FOREIGN_KEY
+    level: WARNING
+    engine: SNOWFLAKE
+  - type: TABLE_NO_FOREIGN_KEY
+    level: WARNING
+    engine: MSSQL
+  - type: TABLE_NO_FOREIGN_KEY
+    level: WARNING
+    engine: MARIADB
+  - type: TABLE_DROP_NAMING_CONVENTION
+    level: ERROR
+    payload:
+      format: _del$
+    engine: MYSQL
+  - type: TABLE_DROP_NAMING_CONVENTION
+    level: ERROR
+    payload:
+      format: _del$
+    engine: TIDB
+  - type: TABLE_DROP_NAMING_CONVENTION
+    level: ERROR
+    payload:
+      format: _del$
+    engine: POSTGRES
+  - type: TABLE_DROP_NAMING_CONVENTION
+    level: ERROR
+    payload:
+      format: _del$
+    engine: OCEANBASE
+  - type: TABLE_DROP_NAMING_CONVENTION
+    level: ERROR
+    payload:
+      format: _del$
+    engine: SNOWFLAKE
+  - type: TABLE_DROP_NAMING_CONVENTION
+    level: ERROR
+    payload:
+      format: _del$
+    engine: MSSQL
+  - type: TABLE_DROP_NAMING_CONVENTION
+    level: ERROR
+    payload:
+      format: _del$
+    engine: MARIADB
+  - type: TABLE_DISALLOW_PARTITION
+    level: ERROR
+    engine: MYSQL
+  - type: TABLE_DISALLOW_PARTITION
+    level: ERROR
+    engine: TIDB
+  - type: TABLE_DISALLOW_PARTITION
+    level: ERROR
+    engine: POSTGRES
+  - type: TABLE_DISALLOW_PARTITION
+    level: ERROR
+    engine: OCEANBASE
+  - type: TABLE_DISALLOW_PARTITION
+    level: ERROR
+    engine: MARIADB
+  - type: TABLE_DISALLOW_TRIGGER
+    level: ERROR
+    engine: MYSQL
+  - type: TABLE_COMMENT
+    level: WARNING
+    payload:
+      required: true
+      maxLength: 64
+    engine: MYSQL
+  - type: TABLE_COMMENT
+    level: WARNING
+    payload:
+      required: true
+      maxLength: 64
+    engine: TIDB
+  - type: TABLE_COMMENT
+    level: WARNING
+    payload:
+      required: true
+      maxLength: 64
+    engine: OCEANBASE
+  - type: TABLE_COMMENT
+    level: WARNING
+    payload:
+      required: true
+      maxLength: 64
+    engine: MARIADB
+  - type: TABLE_NO_DUPLICATE_INDEX
+    level: WARNING
+    engine: MYSQL
+  - type: TABLE_TEXT_FIELDS_TOTAL_LENGTH
+    level: WARNING
+    payload:
+      number: 1000
+    engine: MYSQL
+  - type: TABLE_DISALLOW_SET_CHARSET
+    level: WARNING
+    engine: MYSQL
+  - type: STATEMENT_SELECT_NO_SELECT_ALL
+    level: WARNING
+    engine: MYSQL
+  - type: STATEMENT_SELECT_NO_SELECT_ALL
+    level: WARNING
+    engine: TIDB
+  - type: STATEMENT_SELECT_NO_SELECT_ALL
+    level: WARNING
+    engine: POSTGRES
+  - type: STATEMENT_SELECT_NO_SELECT_ALL
+    level: WARNING
+    engine: ORACLE
+  - type: STATEMENT_SELECT_NO_SELECT_ALL
+    level: WARNING
+    engine: OCEANBASE
+  - type: STATEMENT_SELECT_NO_SELECT_ALL
+    level: WARNING
+    engine: SNOWFLAKE
+  - type: STATEMENT_SELECT_NO_SELECT_ALL
+    level: WARNING
+    engine: MSSQL
+  - type: STATEMENT_SELECT_NO_SELECT_ALL
+    level: WARNING
+    engine: MARIADB
+  - type: STATEMENT_WHERE_REQUIRE_SELECT
+    level: WARNING
+    engine: MYSQL
+  - type: STATEMENT_WHERE_REQUIRE_SELECT
+    level: WARNING
+    engine: TIDB
+  - type: STATEMENT_WHERE_REQUIRE_SELECT
+    level: WARNING
+    engine: POSTGRES
+  - type: STATEMENT_WHERE_REQUIRE_SELECT
+    level: WARNING
+    engine: ORACLE
+  - type: STATEMENT_WHERE_REQUIRE_SELECT
+    level: WARNING
+    engine: OCEANBASE
+  - type: STATEMENT_WHERE_REQUIRE_SELECT
+    level: WARNING
+    engine: SNOWFLAKE
+  - type: STATEMENT_WHERE_REQUIRE_SELECT
+    level: WARNING
+    engine: MSSQL
+  - type: STATEMENT_WHERE_REQUIRE_SELECT
+    level: WARNING
+    engine: MARIADB
+  - type: STATEMENT_WHERE_REQUIRE_UPDATE_DELETE
+    level: WARNING
+    engine: MYSQL
+  - type: STATEMENT_WHERE_REQUIRE_UPDATE_DELETE
+    level: WARNING
+    engine: TIDB
+  - type: STATEMENT_WHERE_REQUIRE_UPDATE_DELETE
+    level: WARNING
+    engine: POSTGRES
+  - type: STATEMENT_WHERE_REQUIRE_UPDATE_DELETE
+    level: WARNING
+    engine: ORACLE
+  - type: STATEMENT_WHERE_REQUIRE_UPDATE_DELETE
+    level: WARNING
+    engine: OCEANBASE
+  - type: STATEMENT_WHERE_REQUIRE_UPDATE_DELETE
+    level: WARNING
+    engine: SNOWFLAKE
+  - type: STATEMENT_WHERE_REQUIRE_UPDATE_DELETE
+    level: WARNING
+    engine: MSSQL
+  - type: STATEMENT_WHERE_REQUIRE_UPDATE_DELETE
+    level: WARNING
+    engine: MARIADB
+  - type: STATEMENT_WHERE_REQUIRE_UPDATE_DELETE
+    level: WARNING
+    engine: BIGQUERY
+  - type: STATEMENT_WHERE_NO_LEADING_WILDCARD_LIKE
+    level: WARNING
+    engine: MYSQL
+  - type: STATEMENT_WHERE_NO_LEADING_WILDCARD_LIKE
+    level: WARNING
+    engine: TIDB
+  - type: STATEMENT_WHERE_NO_LEADING_WILDCARD_LIKE
+    level: WARNING
+    engine: POSTGRES
+  - type: STATEMENT_WHERE_NO_LEADING_WILDCARD_LIKE
+    level: WARNING
+    engine: ORACLE
+  - type: STATEMENT_WHERE_NO_LEADING_WILDCARD_LIKE
+    level: WARNING
+    engine: OCEANBASE
+  - type: STATEMENT_WHERE_NO_LEADING_WILDCARD_LIKE
+    level: WARNING
+    engine: MARIADB
+  - type: STATEMENT_DISALLOW_COMMIT
+    level: WARNING
+    engine: MYSQL
+  - type: STATEMENT_DISALLOW_COMMIT
+    level: WARNING
+    engine: TIDB
+  - type: STATEMENT_DISALLOW_COMMIT
+    level: WARNING
+    engine: POSTGRES
+  - type: STATEMENT_DISALLOW_COMMIT
+    level: WARNING
+    engine: OCEANBASE
+  - type: STATEMENT_DISALLOW_COMMIT
+    level: WARNING
+    engine: MARIADB
+  - type: STATEMENT_DISALLOW_ON_DEL_CASCADE
+    level: ERROR
+    engine: POSTGRES
+  - type: STATEMENT_DISALLOW_RM_TBL_CASCADE
+    level: ERROR
+    engine: POSTGRES
+  - type: STATEMENT_DISALLOW_TRUNCATE
+    level: WARNING
+    engine: MYSQL
+  - type: STATEMENT_DISALLOW_TRUNCATE
+    level: WARNING
+    engine: MARIADB
+  - type: STATEMENT_DISALLOW_TRUNCATE
+    level: WARNING
+    engine: OCEANBASE
+  - type: STATEMENT_DISALLOW_TRUNCATE
+    level: WARNING
+    engine: POSTGRES
+  - type: STATEMENT_DISALLOW_TRUNCATE
+    level: WARNING
+    engine: ORACLE
+  - type: STATEMENT_DISALLOW_TRUNCATE
+    level: WARNING
+    engine: MSSQL
+  - type: STATEMENT_DISALLOW_LIMIT
+    level: WARNING
+    engine: MYSQL
+  - type: STATEMENT_DISALLOW_LIMIT
+    level: WARNING
+    engine: TIDB
+  - type: STATEMENT_DISALLOW_LIMIT
+    level: WARNING
+    engine: OCEANBASE
+  - type: STATEMENT_DISALLOW_LIMIT
+    level: WARNING
+    engine: MARIADB
+  - type: STATEMENT_DISALLOW_ORDER_BY
+    level: WARNING
+    engine: MYSQL
+  - type: STATEMENT_DISALLOW_ORDER_BY
+    level: WARNING
+    engine: TIDB
+  - type: STATEMENT_DISALLOW_ORDER_BY
+    level: WARNING
+    engine: OCEANBASE
+  - type: STATEMENT_DISALLOW_ORDER_BY
+    level: WARNING
+    engine: MARIADB
+  - type: STATEMENT_MERGE_ALTER_TABLE
+    level: WARNING
+    engine: MYSQL
+  - type: STATEMENT_MERGE_ALTER_TABLE
+    level: WARNING
+    engine: TIDB
+  - type: STATEMENT_MERGE_ALTER_TABLE
+    level: WARNING
+    engine: POSTGRES
+  - type: STATEMENT_MERGE_ALTER_TABLE
+    level: WARNING
+    engine: OCEANBASE
+  - type: STATEMENT_MERGE_ALTER_TABLE
+    level: WARNING
+    engine: MARIADB
+  - type: STATEMENT_INSERT_MUST_SPECIFY_COLUMN
+    level: WARNING
+    engine: MYSQL
+  - type: STATEMENT_INSERT_MUST_SPECIFY_COLUMN
+    level: WARNING
+    engine: TIDB
+  - type: STATEMENT_INSERT_MUST_SPECIFY_COLUMN
+    level: WARNING
+    engine: POSTGRES
+  - type: STATEMENT_INSERT_MUST_SPECIFY_COLUMN
+    level: WARNING
+    engine: ORACLE
+  - type: STATEMENT_INSERT_MUST_SPECIFY_COLUMN
+    level: WARNING
+    engine: OCEANBASE
+  - type: STATEMENT_INSERT_MUST_SPECIFY_COLUMN
+    level: WARNING
+    engine: MARIADB
+  - type: STATEMENT_INSERT_DISALLOW_ORDER_BY_RAND
+    level: WARNING
+    engine: MYSQL
+  - type: STATEMENT_INSERT_DISALLOW_ORDER_BY_RAND
+    level: WARNING
+    engine: TIDB
+  - type: STATEMENT_INSERT_DISALLOW_ORDER_BY_RAND
+    level: WARNING
+    engine: POSTGRES
+  - type: STATEMENT_INSERT_DISALLOW_ORDER_BY_RAND
+    level: WARNING
+    engine: OCEANBASE
+  - type: STATEMENT_INSERT_DISALLOW_ORDER_BY_RAND
+    level: WARNING
+    engine: MARIADB
+  - type: STATEMENT_INSERT_ROW_LIMIT
+    level: WARNING
+    payload:
+      number: 1000
+    engine: MYSQL
+  - type: STATEMENT_INSERT_ROW_LIMIT
+    level: WARNING
+    payload:
+      number: 1000
+    engine: POSTGRES
+  - type: STATEMENT_INSERT_ROW_LIMIT
+    level: WARNING
+    payload:
+      number: 1000
+    engine: OCEANBASE
+  - type: STATEMENT_INSERT_ROW_LIMIT
+    level: WARNING
+    payload:
+      number: 1000
+    engine: MARIADB
+  - type: STATEMENT_AFFECTED_ROW_LIMIT
+    level: WARNING
+    payload:
+      number: 1000
+    engine: MYSQL
+  - type: STATEMENT_AFFECTED_ROW_LIMIT
+    level: WARNING
+    payload:
+      number: 1000
+    engine: POSTGRES
+  - type: STATEMENT_AFFECTED_ROW_LIMIT
+    level: WARNING
+    payload:
+      number: 1000
+    engine: OCEANBASE
+  - type: STATEMENT_AFFECTED_ROW_LIMIT
+    level: WARNING
+    payload:
+      number: 1000
+    engine: MARIADB
+  - type: STATEMENT_DML_DRY_RUN
+    level: ERROR
+    engine: MYSQL
+  - type: STATEMENT_DML_DRY_RUN
+    level: ERROR
+    engine: POSTGRES
+  - type: STATEMENT_DML_DRY_RUN
+    level: ERROR
+    engine: OCEANBASE
+  - type: STATEMENT_DML_DRY_RUN
+    level: ERROR
+    engine: MARIADB
+  - type: STATEMENT_DML_DRY_RUN
+    level: ERROR
+    engine: TIDB
+  - type: STATEMENT_DML_DRY_RUN
+    level: ERROR
+    engine: ORACLE
+  - type: STATEMENT_DISALLOW_ADD_COLUMN_WITH_DEFAULT
+    level: WARNING
+    engine: POSTGRES
+  - type: STATEMENT_ADD_CHECK_NOT_VALID
+    level: WARNING
+    engine: POSTGRES
+  - type: STATEMENT_DISALLOW_ADD_NOT_NULL
+    level: WARNING
+    engine: POSTGRES
+  - type: STATEMENT_CREATE_SPECIFY_SCHEMA
+    level: WARNING
+    engine: POSTGRES
+  - type: STATEMENT_CHECK_SET_ROLE_VARIABLE
+    level: WARNING
+    engine: POSTGRES
+  - type: STATEMENT_WHERE_NO_EQUAL_NULL
+    level: WARNING
+    engine: MYSQL
+  - type: STATEMENT_WHERE_MAXIMUM_LOGICAL_OPERATOR_COUNT
+    level: WARNING
+    payload:
+      number: 10
+    engine: MYSQL
+  - type: STATEMENT_MAXIMUM_STATEMENTS_IN_TRANSACTION
+    level: WARNING
+    payload:
+      number: 10
+    engine: MYSQL
+  - type: STATEMENT_DISALLOW_CROSS_DB_QUERIES
+    level: WARNING
+    engine: MSSQL
+  - type: NAMING_FULLY_QUALIFIED
+    level: WARNING
+    engine: POSTGRES
+  - type: NAMING_TABLE
+    level: WARNING
+    payload:
+      format: ^[a-z]+(_[a-z]+)*$
+      maxLength: 63
+    engine: MYSQL
+  - type: NAMING_TABLE
+    level: WARNING
+    payload:
+      format: ^[a-z]+(_[a-z]+)*$
+      maxLength: 63
+    engine: TIDB
+  - type: NAMING_TABLE
+    level: WARNING
+    payload:
+      format: ^[a-z]+(_[a-z]+)*$
+      maxLength: 63
+    engine: POSTGRES
+  - type: NAMING_TABLE
+    level: WARNING
+    payload:
+      format: ^[a-z]+(_[a-z]+)*$
+      maxLength: 63
+    engine: ORACLE
+  - type: NAMING_TABLE
+    level: WARNING
+    payload:
+      format: ^[a-z]+(_[a-z]+)*$
+      maxLength: 63
+    engine: OCEANBASE
+  - type: NAMING_TABLE
+    level: WARNING
+    payload:
+      format: ^[a-z]+(_[a-z]+)*$
+      maxLength: 63
+    engine: SNOWFLAKE
+  - type: NAMING_TABLE
+    level: WARNING
+    payload:
+      format: ^[a-z]+(_[a-z]+)*$
+      maxLength: 63
+    engine: MSSQL
+  - type: NAMING_TABLE
+    level: WARNING
+    payload:
+      format: ^[a-z]+(_[a-z]+)*$
+      maxLength: 63
+    engine: MARIADB
+  - type: NAMING_TABLE_NO_KEYWORD
+    level: WARNING
+    engine: ORACLE
+  - type: NAMING_TABLE_NO_KEYWORD
+    level: WARNING
+    engine: SNOWFLAKE
+  - type: NAMING_TABLE_NO_KEYWORD
+    level: WARNING
+    engine: MSSQL
+  - type: NAMING_COLUMN
+    level: WARNING
+    payload:
+      format: ^[a-z]+(_[a-z]+)*$
+      maxLength: 63
+    engine: MYSQL
+  - type: NAMING_COLUMN
+    level: WARNING
+    payload:
+      format: ^[a-z]+(_[a-z]+)*$
+      maxLength: 63
+    engine: TIDB
+  - type: NAMING_COLUMN
+    level: WARNING
+    payload:
+      format: ^[a-z]+(_[a-z]+)*$
+      maxLength: 63
+    engine: POSTGRES
+  - type: NAMING_COLUMN
+    level: WARNING
+    payload:
+      format: ^[a-z]+(_[a-z]+)*$
+      maxLength: 63
+    engine: OCEANBASE
+  - type: NAMING_COLUMN
+    level: WARNING
+    payload:
+      format: ^[a-z]+(_[a-z]+)*$
+      maxLength: 63
+    engine: MARIADB
+  - type: NAMING_INDEX_UK
+    level: WARNING
+    payload:
+      format: ^$|^uk_{{table}}_{{column_list}}$
+      maxLength: 63
+    engine: MYSQL
+  - type: NAMING_INDEX_UK
+    level: WARNING
+    payload:
+      format: ^$|^uk_{{table}}_{{column_list}}$
+      maxLength: 63
+    engine: TIDB
+  - type: NAMING_INDEX_UK
+    level: WARNING
+    payload:
+      format: ^$|^uk_{{table}}_{{column_list}}$
+      maxLength: 63
+    engine: POSTGRES
+  - type: NAMING_INDEX_UK
+    level: WARNING
+    payload:
+      format: ^$|^uk_{{table}}_{{column_list}}$
+      maxLength: 63
+    engine: OCEANBASE
+  - type: NAMING_INDEX_UK
+    level: WARNING
+    payload:
+      format: ^$|^uk_{{table}}_{{column_list}}$
+      maxLength: 63
+    engine: MARIADB
+  - type: NAMING_INDEX_PK
+    level: WARNING
+    payload:
+      format: ^$|^pk_{{table}}_{{column_list}}$
+      maxLength: 63
+    engine: POSTGRES
+  - type: NAMING_INDEX_IDX
+    level: WARNING
+    payload:
+      format: ^$|^idx_{{table}}_{{column_list}}$
+      maxLength: 63
+    engine: MYSQL
+  - type: NAMING_INDEX_IDX
+    level: WARNING
+    payload:
+      format: ^$|^idx_{{table}}_{{column_list}}$
+      maxLength: 63
+    engine: TIDB
+  - type: NAMING_INDEX_IDX
+    level: WARNING
+    payload:
+      format: ^$|^idx_{{table}}_{{column_list}}$
+      maxLength: 63
+    engine: POSTGRES
+  - type: NAMING_INDEX_IDX
+    level: WARNING
+    payload:
+      format: ^$|^idx_{{table}}_{{column_list}}$
+      maxLength: 63
+    engine: OCEANBASE
+  - type: NAMING_INDEX_IDX
+    level: WARNING
+    payload:
+      format: ^$|^idx_{{table}}_{{column_list}}$
+      maxLength: 63
+    engine: MARIADB
+  - type: NAMING_INDEX_FK
+    level: WARNING
+    payload:
+      format: ^$|^fk_{{referencing_table}}_{{referencing_column}}_{{referenced_table}}_{{referenced_column}}$
+      maxLength: 63
+    engine: MYSQL
+  - type: NAMING_INDEX_FK
+    level: WARNING
+    payload:
+      format: ^$|^fk_{{referencing_table}}_{{referencing_column}}_{{referenced_table}}_{{referenced_column}}$
+      maxLength: 63
+    engine: TIDB
+  - type: NAMING_INDEX_FK
+    level: WARNING
+    payload:
+      format: ^$|^fk_{{referencing_table}}_{{referencing_column}}_{{referenced_table}}_{{referenced_column}}$
+      maxLength: 63
+    engine: POSTGRES
+  - type: NAMING_INDEX_FK
+    level: WARNING
+    payload:
+      format: ^$|^fk_{{referencing_table}}_{{referencing_column}}_{{referenced_table}}_{{referenced_column}}$
+      maxLength: 63
+    engine: OCEANBASE
+  - type: NAMING_INDEX_FK
+    level: WARNING
+    payload:
+      format: ^$|^fk_{{referencing_table}}_{{referencing_column}}_{{referenced_table}}_{{referenced_column}}$
+      maxLength: 63
+    engine: MARIADB
+  - type: NAMING_COLUMN_AUTO_INCREMENT
+    level: WARNING
+    payload:
+      format: ^id$
+      maxLength: 63
+    engine: MYSQL
+  - type: NAMING_COLUMN_AUTO_INCREMENT
+    level: WARNING
+    payload:
+      format: ^id$
+      maxLength: 63
+    engine: TIDB
+  - type: NAMING_COLUMN_AUTO_INCREMENT
+    level: WARNING
+    payload:
+      format: ^id$
+      maxLength: 63
+    engine: OCEANBASE
+  - type: NAMING_COLUMN_AUTO_INCREMENT
+    level: WARNING
+    payload:
+      format: ^id$
+      maxLength: 63
+    engine: MARIADB
+  - type: NAMING_IDENTIFIER_NO_KEYWORD
+    level: WARNING
+    engine: ORACLE
+  - type: NAMING_IDENTIFIER_NO_KEYWORD
+    level: WARNING
+    engine: SNOWFLAKE
+  - type: NAMING_IDENTIFIER_NO_KEYWORD
+    level: WARNING
+    engine: MSSQL
+  - type: NAMING_IDENTIFIER_NO_KEYWORD
+    level: WARNING
+    engine: MYSQL
+  - type: NAMING_IDENTIFIER_CASE
+    level: WARNING
+    payload:
+      upper: true
+    engine: ORACLE
+  - type: NAMING_IDENTIFIER_CASE
+    level: WARNING
+    payload:
+      upper: true
+    engine: SNOWFLAKE
+  - type: COLUMN_REQUIRED
+    level: WARNING
+    payload:
+      list:
+        - id
+        - created_ts
+        - updated_ts
+        - creator_id
+        - updater_id
+    engine: MYSQL
+  - type: COLUMN_REQUIRED
+    level: WARNING
+    payload:
+      list:
+        - id
+        - created_ts
+        - updated_ts
+        - creator_id
+        - updater_id
+    engine: TIDB
+  - type: COLUMN_REQUIRED
+    level: WARNING
+    payload:
+      list:
+        - id
+        - created_ts
+        - updated_ts
+        - creator_id
+        - updater_id
+    engine: POSTGRES
+  - type: COLUMN_REQUIRED
+    level: WARNING
+    payload:
+      list:
+        - id
+        - created_ts
+        - updated_ts
+        - creator_id
+        - updater_id
+    engine: ORACLE
+  - type: COLUMN_REQUIRED
+    level: WARNING
+    payload:
+      list:
+        - id
+        - created_ts
+        - updated_ts
+        - creator_id
+        - updater_id
+    engine: OCEANBASE
+  - type: COLUMN_REQUIRED
+    level: WARNING
+    payload:
+      list:
+        - id
+        - created_ts
+        - updated_ts
+        - creator_id
+        - updater_id
+    engine: SNOWFLAKE
+  - type: COLUMN_REQUIRED
+    level: WARNING
+    payload:
+      list:
+        - id
+        - created_ts
+        - updated_ts
+        - creator_id
+        - updater_id
+    engine: MSSQL
+  - type: COLUMN_REQUIRED
+    level: WARNING
+    payload:
+      list:
+        - id
+        - created_ts
+        - updated_ts
+        - creator_id
+        - updater_id
+    engine: MARIADB
+  - type: COLUMN_REQUIRED
+    level: WARNING
+    engine: SNOWFLAKE
+    payload:
+      list:
+        - ID
+  - type: COLUMN_REQUIRED
+    level: WARNING
+    engine: ORACLE
+    payload:
+      list:
+        - ID
+  - type: COLUMN_TYPE_DISALLOW_LIST
+    level: WARNING
+    payload:
+      list:
+        - JSON
+    engine: MYSQL
+  - type: COLUMN_TYPE_DISALLOW_LIST
+    level: WARNING
+    payload:
+      list:
+        - JSON
+    engine: TIDB
+  - type: COLUMN_TYPE_DISALLOW_LIST
+    level: WARNING
+    payload:
+      list:
+        - JSON
+    engine: POSTGRES
+  - type: COLUMN_TYPE_DISALLOW_LIST
+    level: WARNING
+    payload:
+      list:
+        - JSON
+    engine: ORACLE
+  - type: COLUMN_TYPE_DISALLOW_LIST
+    level: WARNING
+    payload:
+      list:
+        - JSON
+    engine: OCEANBASE
+  - type: COLUMN_TYPE_DISALLOW_LIST
+    level: WARNING
+    payload:
+      list:
+        - JSON
+    engine: MARIADB
+  - type: COLUMN_TYPE_DISALLOW_LIST
+    level: WARNING
+    payload:
+      list:
+        - JSON
+    engine: MSSQL
+  - type: COLUMN_NO_NULL
+    level: WARNING
+    engine: MYSQL
+  - type: COLUMN_NO_NULL
+    level: WARNING
+    engine: TIDB
+  - type: COLUMN_NO_NULL
+    level: WARNING
+    engine: POSTGRES
+  - type: COLUMN_NO_NULL
+    level: WARNING
+    engine: ORACLE
+  - type: COLUMN_NO_NULL
+    level: WARNING
+    engine: OCEANBASE
+  - type: COLUMN_NO_NULL
+    level: WARNING
+    engine: SNOWFLAKE
+  - type: COLUMN_NO_NULL
+    level: WARNING
+    engine: MSSQL
+  - type: COLUMN_NO_NULL
+    level: WARNING
+    engine: MARIADB
+  - type: COLUMN_DISALLOW_CHANGE_TYPE
+    level: ERROR
+    engine: MYSQL
+  - type: COLUMN_DISALLOW_CHANGE_TYPE
+    level: ERROR
+    engine: TIDB
+  - type: COLUMN_DISALLOW_CHANGE_TYPE
+    level: ERROR
+    engine: POSTGRES
+  - type: COLUMN_DISALLOW_CHANGE_TYPE
+    level: ERROR
+    engine: OCEANBASE
+  - type: COLUMN_DISALLOW_CHANGE_TYPE
+    level: ERROR
+    engine: MARIADB
+  - type: COLUMN_DISALLOW_DROP_IN_INDEX
+    level: ERROR
+    engine: MYSQL
+  - type: COLUMN_DISALLOW_DROP_IN_INDEX
+    level: ERROR
+    engine: TIDB
+  - type: COLUMN_DISALLOW_DROP_IN_INDEX
+    level: ERROR
+    engine: OCEANBASE
+  - type: COLUMN_DISALLOW_DROP_IN_INDEX
+    level: ERROR
+    engine: MARIADB
+  - type: COLUMN_SET_DEFAULT_FOR_NOT_NULL
+    level: ERROR
+    engine: MYSQL
+  - type: COLUMN_SET_DEFAULT_FOR_NOT_NULL
+    level: ERROR
+    engine: TIDB
+  - type: COLUMN_SET_DEFAULT_FOR_NOT_NULL
+    level: ERROR
+    engine: OCEANBASE
+  - type: COLUMN_SET_DEFAULT_FOR_NOT_NULL
+    level: ERROR
+    engine: MARIADB
+  - type: COLUMN_DISALLOW_CHANGE
+    level: ERROR
+    engine: MYSQL
+  - type: COLUMN_DISALLOW_CHANGE
+    level: ERROR
+    engine: TIDB
+  - type: COLUMN_DISALLOW_CHANGE
+    level: ERROR
+    engine: OCEANBASE
+  - type: COLUMN_DISALLOW_CHANGE
+    level: ERROR
+    engine: MARIADB
+  - type: COLUMN_DISALLOW_CHANGING_ORDER
+    level: ERROR
+    engine: MYSQL
+  - type: COLUMN_DISALLOW_CHANGING_ORDER
+    level: ERROR
+    engine: TIDB
+  - type: COLUMN_DISALLOW_CHANGING_ORDER
+    level: ERROR
+    engine: OCEANBASE
+  - type: COLUMN_DISALLOW_CHANGING_ORDER
+    level: ERROR
+    engine: MARIADB
+  - type: COLUMN_AUTO_INCREMENT_MUST_INTEGER
+    level: ERROR
+    engine: MYSQL
+  - type: COLUMN_AUTO_INCREMENT_MUST_INTEGER
+    level: ERROR
+    engine: TIDB
+  - type: COLUMN_AUTO_INCREMENT_MUST_INTEGER
+    level: ERROR
+    engine: OCEANBASE
+  - type: COLUMN_AUTO_INCREMENT_MUST_INTEGER
+    level: ERROR
+    engine: MARIADB
+  - type: COLUMN_DISALLOW_SET_CHARSET
+    level: ERROR
+    engine: MYSQL
+  - type: COLUMN_DISALLOW_SET_CHARSET
+    level: ERROR
+    engine: TIDB
+  - type: COLUMN_DISALLOW_SET_CHARSET
+    level: ERROR
+    engine: OCEANBASE
+  - type: COLUMN_DISALLOW_SET_CHARSET
+    level: ERROR
+    engine: MARIADB
+  - type: COLUMN_AUTO_INCREMENT_MUST_UNSIGNED
+    level: ERROR
+    engine: MYSQL
+  - type: COLUMN_AUTO_INCREMENT_MUST_UNSIGNED
+    level: ERROR
+    engine: TIDB
+  - type: COLUMN_AUTO_INCREMENT_MUST_UNSIGNED
+    level: ERROR
+    engine: OCEANBASE
+  - type: COLUMN_AUTO_INCREMENT_MUST_UNSIGNED
+    level: ERROR
+    engine: MARIADB
+  - type: COLUMN_COMMENT
+    level: WARNING
+    payload:
+      required: true
+      maxLength: 64
+    engine: MYSQL
+  - type: COLUMN_COMMENT
+    level: WARNING
+    payload:
+      required: true
+      maxLength: 64
+    engine: TIDB
+  - type: COLUMN_COMMENT
+    level: WARNING
+    payload:
+      required: true
+      maxLength: 64
+    engine: OCEANBASE
+  - type: COLUMN_COMMENT
+    level: WARNING
+    payload:
+      required: true
+      maxLength: 64
+    engine: MARIADB
+  - type: COLUMN_MAXIMUM_CHARACTER_LENGTH
+    level: WARNING
+    payload:
+      number: 20
+    engine: MYSQL
+  - type: COLUMN_MAXIMUM_CHARACTER_LENGTH
+    level: WARNING
+    payload:
+      number: 20
+    engine: TIDB
+  - type: COLUMN_MAXIMUM_CHARACTER_LENGTH
+    level: WARNING
+    payload:
+      number: 20
+    engine: POSTGRES
+  - type: COLUMN_MAXIMUM_CHARACTER_LENGTH
+    level: WARNING
+    payload:
+      number: 20
+    engine: ORACLE
+  - type: COLUMN_MAXIMUM_CHARACTER_LENGTH
+    level: WARNING
+    payload:
+      number: 20
+    engine: OCEANBASE
+  - type: COLUMN_MAXIMUM_CHARACTER_LENGTH
+    level: WARNING
+    payload:
+      number: 20
+    engine: MARIADB
+  - type: COLUMN_MAXIMUM_VARCHAR_LENGTH
+    level: WARNING
+    payload:
+      number: 2560
+    engine: MYSQL
+  - type: COLUMN_MAXIMUM_VARCHAR_LENGTH
+    level: WARNING
+    payload:
+      number: 2560
+    engine: OCEANBASE
+  - type: COLUMN_MAXIMUM_VARCHAR_LENGTH
+    level: WARNING
+    payload:
+      number: 2560
+    engine: MARIADB
+  - type: COLUMN_MAXIMUM_VARCHAR_LENGTH
+    level: WARNING
+    payload:
+      number: 2560
+    engine: ORACLE
+  - type: COLUMN_MAXIMUM_VARCHAR_LENGTH
+    level: WARNING
+    payload:
+      number: 2560
+    engine: SNOWFLAKE
+  - type: COLUMN_MAXIMUM_VARCHAR_LENGTH
+    level: WARNING
+    payload:
+      number: 2560
+    engine: MSSQL
+  - type: COLUMN_AUTO_INCREMENT_INITIAL_VALUE
+    level: WARNING
+    payload:
+      number: 1
+    engine: MYSQL
+  - type: COLUMN_AUTO_INCREMENT_INITIAL_VALUE
+    level: WARNING
+    payload:
+      number: 1
+    engine: TIDB
+  - type: COLUMN_AUTO_INCREMENT_INITIAL_VALUE
+    level: WARNING
+    payload:
+      number: 1
+    engine: OCEANBASE
+  - type: COLUMN_AUTO_INCREMENT_INITIAL_VALUE
+    level: WARNING
+    payload:
+      number: 1
+    engine: MARIADB
+  - type: COLUMN_CURRENT_TIME_COUNT_LIMIT
+    level: WARNING
+    engine: MYSQL
+  - type: COLUMN_CURRENT_TIME_COUNT_LIMIT
+    level: WARNING
+    engine: TIDB
+  - type: COLUMN_CURRENT_TIME_COUNT_LIMIT
+    level: WARNING
+    engine: OCEANBASE
+  - type: COLUMN_CURRENT_TIME_COUNT_LIMIT
+    level: WARNING
+    engine: MARIADB
+  - type: COLUMN_REQUIRE_DEFAULT
+    level: WARNING
+    engine: MYSQL
+  - type: COLUMN_REQUIRE_DEFAULT
+    level: WARNING
+    engine: TIDB
+  - type: COLUMN_REQUIRE_DEFAULT
+    level: WARNING
+    engine: POSTGRES
+  - type: COLUMN_REQUIRE_DEFAULT
+    level: WARNING
+    engine: ORACLE
+  - type: COLUMN_REQUIRE_DEFAULT
+    level: WARNING
+    engine: OCEANBASE
+  - type: COLUMN_REQUIRE_DEFAULT
+    level: WARNING
+    engine: MARIADB
+  - type: COLUMN_DEFAULT_DISALLOW_VOLATILE
+    level: WARNING
+    engine: POSTGRES
+  - type: SCHEMA_BACKWARD_COMPATIBILITY
+    level: WARNING
+    engine: MYSQL
+  - type: SCHEMA_BACKWARD_COMPATIBILITY
+    level: WARNING
+    engine: TIDB
+  - type: SCHEMA_BACKWARD_COMPATIBILITY
+    level: WARNING
+    engine: POSTGRES
+  - type: SCHEMA_BACKWARD_COMPATIBILITY
+    level: WARNING
+    engine: OCEANBASE
+  - type: SCHEMA_BACKWARD_COMPATIBILITY
+    level: WARNING
+    engine: SNOWFLAKE
+  - type: SCHEMA_BACKWARD_COMPATIBILITY
+    level: WARNING
+    engine: MSSQL
+  - type: SCHEMA_BACKWARD_COMPATIBILITY
+    level: WARNING
+    engine: MARIADB
+  - type: DATABASE_DROP_EMPTY_DATABASE
+    level: ERROR
+    engine: MYSQL
+  - type: DATABASE_DROP_EMPTY_DATABASE
+    level: ERROR
+    engine: TIDB
+  - type: DATABASE_DROP_EMPTY_DATABASE
+    level: ERROR
+    engine: OCEANBASE
+  - type: DATABASE_DROP_EMPTY_DATABASE
+    level: ERROR
+    engine: MARIADB
+  - type: INDEX_NO_DUPLICATE_COLUMN
+    level: ERROR
+    engine: MYSQL
+  - type: INDEX_NO_DUPLICATE_COLUMN
+    level: ERROR
+    engine: TIDB
+  - type: INDEX_NO_DUPLICATE_COLUMN
+    level: ERROR
+    engine: POSTGRES
+  - type: INDEX_NO_DUPLICATE_COLUMN
+    level: ERROR
+    engine: OCEANBASE
+  - type: INDEX_NO_DUPLICATE_COLUMN
+    level: ERROR
+    engine: MARIADB
+  - type: INDEX_TYPE_NO_BLOB
+    level: ERROR
+    engine: MYSQL
+  - type: INDEX_TYPE_NO_BLOB
+    level: ERROR
+    engine: TIDB
+  - type: INDEX_TYPE_NO_BLOB
+    level: ERROR
+    engine: OCEANBASE
+  - type: INDEX_TYPE_NO_BLOB
+    level: ERROR
+    engine: MARIADB
+  - type: INDEX_PK_TYPE_LIMIT
+    level: WARNING
+    engine: MYSQL
+  - type: INDEX_PK_TYPE_LIMIT
+    level: WARNING
+    engine: TIDB
+  - type: INDEX_PK_TYPE_LIMIT
+    level: WARNING
+    engine: OCEANBASE
+  - type: INDEX_PK_TYPE_LIMIT
+    level: WARNING
+    engine: MARIADB
+  - type: INDEX_KEY_NUMBER_LIMIT
+    level: WARNING
+    payload:
+      number: 5
+    engine: MYSQL
+  - type: INDEX_KEY_NUMBER_LIMIT
+    level: WARNING
+    payload:
+      number: 5
+    engine: TIDB
+  - type: INDEX_KEY_NUMBER_LIMIT
+    level: WARNING
+    payload:
+      number: 5
+    engine: POSTGRES
+  - type: INDEX_KEY_NUMBER_LIMIT
+    level: WARNING
+    payload:
+      number: 5
+    engine: ORACLE
+  - type: INDEX_KEY_NUMBER_LIMIT
+    level: WARNING
+    payload:
+      number: 5
+    engine: OCEANBASE
+  - type: INDEX_KEY_NUMBER_LIMIT
+    level: WARNING
+    payload:
+      number: 5
+    engine: MARIADB
+  - type: INDEX_TOTAL_NUMBER_LIMIT
+    level: WARNING
+    payload:
+      number: 5
+    engine: MYSQL
+  - type: INDEX_TOTAL_NUMBER_LIMIT
+    level: WARNING
+    payload:
+      number: 5
+    engine: TIDB
+  - type: INDEX_TOTAL_NUMBER_LIMIT
+    level: WARNING
+    payload:
+      number: 5
+    engine: POSTGRES
+  - type: INDEX_TOTAL_NUMBER_LIMIT
+    level: WARNING
+    payload:
+      number: 5
+    engine: OCEANBASE
+  - type: INDEX_TOTAL_NUMBER_LIMIT
+    level: WARNING
+    payload:
+      number: 5
+    engine: MARIADB
+  - type: INDEX_PRIMARY_KEY_TYPE_ALLOWLIST
+    level: ERROR
+    payload:
+      list:
+        - SERIAL
+        - BIGSERIAL
+        - INT
+        - BIGINT
+    engine: MYSQL
+  - type: INDEX_PRIMARY_KEY_TYPE_ALLOWLIST
+    level: ERROR
+    payload:
+      list:
+        - SERIAL
+        - BIGSERIAL
+        - INT
+        - BIGINT
+    engine: TIDB
+  - type: INDEX_PRIMARY_KEY_TYPE_ALLOWLIST
+    level: ERROR
+    payload:
+      list:
+        - SERIAL
+        - BIGSERIAL
+        - INT
+        - BIGINT
+    engine: POSTGRES
+  - type: INDEX_PRIMARY_KEY_TYPE_ALLOWLIST
+    level: ERROR
+    payload:
+      list:
+        - SERIAL
+        - BIGSERIAL
+        - INT
+        - BIGINT
+    engine: OCEANBASE
+  - type: INDEX_CREATE_CONCURRENTLY
+    level: WARNING
+    engine: POSTGRES
+  - type: INDEX_TYPE_ALLOW_LIST
+    level: WARNING
+    payload:
+      list:
+        - BTREE
+        - HASH
+    engine: MYSQL
+  - type: INDEX_NOT_REDUNDANT
+    level: WARNING
+    engine: MSSQL
+  - type: SYSTEM_CHARSET_ALLOWLIST
+    level: WARNING
+    payload:
+      list:
+        - utf8mb4
+    engine: MYSQL
+  - type: SYSTEM_CHARSET_ALLOWLIST
+    level: WARNING
+    payload:
+      list:
+        - utf8mb4
+    engine: TIDB
+  - type: SYSTEM_CHARSET_ALLOWLIST
+    level: WARNING
+    payload:
+      list:
+        - utf8mb4
+    engine: POSTGRES
+  - type: SYSTEM_CHARSET_ALLOWLIST
+    level: WARNING
+    payload:
+      list:
+        - utf8mb4
+    engine: OCEANBASE
+  - type: SYSTEM_CHARSET_ALLOWLIST
+    level: WARNING
+    payload:
+      list:
+        - utf8mb4
+    engine: MARIADB
+  - type: SYSTEM_COLLATION_ALLOWLIST
+    level: WARNING
+    payload:
+      list:
+        - utf8mb4_0900_ai_ci
+    engine: MYSQL
+  - type: SYSTEM_COLLATION_ALLOWLIST
+    level: WARNING
+    payload:
+      list:
+        - utf8mb4_0900_ai_ci
+    engine: TIDB
+  - type: SYSTEM_COLLATION_ALLOWLIST
+    level: WARNING
+    payload:
+      list:
+        - utf8mb4_0900_ai_ci
+    engine: POSTGRES
+  - type: SYSTEM_COLLATION_ALLOWLIST
+    level: WARNING
+    payload:
+      list:
+        - utf8mb4_0900_ai_ci
+    engine: OCEANBASE
+  - type: SYSTEM_COLLATION_ALLOWLIST
+    level: WARNING
+    payload:
+      list:
+        - utf8mb4_0900_ai_ci
+    engine: MARIADB
+  - type: SYSTEM_COMMENT_LENGTH
+    level: WARNING
+    payload:
+      number: 64
+    engine: POSTGRES
+  - type: SYSTEM_PROCEDURE_DISALLOW_CREATE
+    level: WARNING
+    engine: MYSQL
+  - type: SYSTEM_PROCEDURE_DISALLOW_CREATE
+    level: WARNING
+    engine: MSSQL
+  - type: SYSTEM_EVENT_DISALLOW_CREATE
+    level: WARNING
+    engine: MYSQL
+  - type: SYSTEM_VIEW_DISALLOW_CREATE
+    level: WARNING
+    engine: MYSQL
+  - type: SYSTEM_FUNCTION_DISALLOW_CREATE
+    level: WARNING
+    engine: MYSQL
+  - type: SYSTEM_FUNCTION_DISALLOW_CREATE
+    level: WARNING
+    engine: MSSQL
+  - type: SYSTEM_FUNCTION_DISALLOWED_LIST
+    level: WARNING
+    payload:
+      list:
+        - RAND
+        - UUID
+        - SLEEP
+    engine: MYSQL
+  - type: STATEMENT_OBJECT_OWNER_CHECK
+    level: WARNING
+    engine: POSTGRES

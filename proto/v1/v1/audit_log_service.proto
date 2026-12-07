@@ -1,0 +1,282 @@
+syntax = "proto3";
+
+package bytebase.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/any.proto";
+import "google/protobuf/duration.proto";
+import "google/protobuf/timestamp.proto";
+import "google/rpc/status.proto";
+import "v1/annotation.proto";
+import "v1/common.proto";
+import "v1/iam_policy.proto";
+
+option go_package = "github.com/bytebase/bytebase/backend/generated-go/v1";
+
+// AuditLogService manages audit logs for system activities and API calls.
+service AuditLogService {
+  // Searches audit logs with optional filtering and pagination.
+  // Permissions required: bb.auditLogs.search
+  rpc SearchAuditLogs(SearchAuditLogsRequest) returns (SearchAuditLogsResponse) {
+    option (google.api.http) = {
+      post: "/v1/{parent=projects/*}/auditLogs:search"
+      body: "*"
+      additional_bindings: {
+        post: "/v1/auditLogs:search"
+        body: "*"
+      }
+    };
+    option (bytebase.v1.permission) = "bb.auditLogs.search";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.audit) = true;
+    option (bytebase.v1.mcp_method_class) = EXCLUDED;
+    option (bytebase.v1.mcp_denial_reason) = ADMINISTERS_THE_WORKSPACE;
+  }
+
+  // Exports audit logs in a specified format for external analysis.
+  // Permissions required: bb.auditLogs.export
+  rpc ExportAuditLogs(ExportAuditLogsRequest) returns (ExportAuditLogsResponse) {
+    option (google.api.http) = {
+      post: "/v1/{parent=projects/*}/auditLogs:export"
+      body: "*"
+      additional_bindings: {
+        post: "/v1/auditLogs:export"
+        body: "*"
+      }
+    };
+    option (bytebase.v1.permission) = "bb.auditLogs.export";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.audit) = true;
+    option (bytebase.v1.mcp_method_class) = EXCLUDED;
+    option (bytebase.v1.mcp_denial_reason) = ADMINISTERS_THE_WORKSPACE;
+  }
+}
+
+// Request message for searching audit logs.
+message SearchAuditLogsRequest {
+  string parent = 5 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {child_type: "bytebase.com/AuditLog"}
+  ];
+
+  // The filter of the log. It should be a valid CEL expression.
+  // The syntax and semantics of CEL are documented at https://github.com/google/cel-spec
+  //
+  // Supported filter:
+  // - method: the API name, can be found in the docs. Usually "/bytebase.v1.…", for example "/bytebase.v1.UserService/CreateUser"; entries written outside the v1 API carry their own prefix, such as "/bytebase.mcp.Session/Authorize" or "/bytebase.cli.Recovery/ResetUserPassword". Support "==" operator.
+  // - resource: the resource the entry is about, support "==" operator.
+  // - severity: support "==" operator, check Severity enum in AuditLog message for values.
+  // - actor: the actor, in users/{email}, serviceAccounts/{email}, or
+  //   workloadIdentities/{email} format. Support "==" operator.
+  // - create_time: support ">=" and "<=" operator.
+  // - mcp: true selects the entries MCP produced, false the rest. A boolean, not a string. Support "==" operator.
+  // - mcp_correlation_id: the MCP session an entry belongs to, taken from an entry's mcp_delegation.correlation_id. Support "==" operator. Entries MCP produced outside a session — a refused connection or consent — carry none and match no value here.
+  // - federated_subject: the external subject behind a workload identity, taken from an entry's federated_identity.subject. Support "==" operator.
+  //
+  // For example:
+  //  - filter = "method == '/bytebase.v1.SQLService/Query'"
+  //  - filter = "method == '/bytebase.v1.SQLService/Query' && severity == 'ERROR'"
+  //  - filter = "method == '/bytebase.v1.SQLService/Query' && severity == 'ERROR' && actor == 'users/bb@bytebase.com'"
+  //  - filter = "method == '/bytebase.v1.SQLService/Query' && severity == 'ERROR' && create_time <= '2021-01-01T00:00:00Z' && create_time >= '2020-01-01T00:00:00Z'"
+  //  - filter = "mcp == true"
+  //  - filter = "mcp_correlation_id == '0b7f1a3c-1d2e-4f56-8a90-1b2c3d4e5f60'"
+  //  - filter = "federated_subject == 'repo:my-org/app:ref:refs/heads/main'"
+  string filter = 1;
+
+  // The order by of the log.
+  // Only support order by create_time. The default sorting order is ascending.
+  // For example:
+  //  - order_by = "create_time asc"
+  //  - order_by = "create_time desc"
+  string order_by = 2;
+
+  // The maximum number of logs to return.
+  // The service may return fewer than this value.
+  // If unspecified, at most 10 log entries will be returned.
+  // The maximum value is 5000; values above 5000 will be coerced to 5000.
+  int32 page_size = 3;
+
+  // A page token, received from a previous `SearchLogs` call.
+  // Provide this to retrieve the subsequent page.
+  string page_token = 4;
+}
+
+// Response message for searching audit logs.
+message SearchAuditLogsResponse {
+  repeated AuditLog audit_logs = 1 [(bytebase.v1.audit_behavior) = OMIT];
+
+  // A token to retrieve next page of log entities.
+  // Pass this value in the page_token field in the subsequent call
+  // to retrieve the next page of log entities.
+  string next_page_token = 2;
+}
+
+// Request message for exporting audit logs.
+message ExportAuditLogsRequest {
+  string parent = 4 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {child_type: "bytebase.com/AuditLog"}
+  ];
+
+  // The filter of the log. It should be a valid CEL expression.
+  // Check the filter field in the SearchAuditLogsRequest message.
+  string filter = 1;
+
+  // The order by of the log.
+  // Only support order by create_time. The default sorting order is ascending.
+  // For example:
+  //  - order_by = "create_time asc"
+  //  - order_by = "create_time desc"
+  string order_by = 2;
+
+  // The export format.
+  ExportFormat format = 3;
+
+  // The maximum number of logs to return.
+  // The service may return fewer than this value.
+  // If unspecified, at most 10 log entries will be returned.
+  // The maximum value is 5000; values above 5000 will be coerced to 5000.
+  int32 page_size = 5;
+
+  // A page token, received from a previous `ExportAuditLogs` call.
+  // Provide this to retrieve the subsequent page.
+  string page_token = 6;
+}
+
+// Response message for exporting audit logs.
+message ExportAuditLogsResponse {
+  // The exported audit log content in the requested format.
+  bytes content = 1 [(bytebase.v1.audit_behavior) = OMIT];
+
+  // A token to retrieve next page of log entities.
+  // Pass this value in the page_token field in the subsequent call
+  // to retrieve the next page of log entities.
+  string next_page_token = 2;
+}
+
+// Audit log entry recording system activity or API call.
+message AuditLog {
+  // The name of the log.
+  // Formats:
+  // - projects/{project}/auditLogs/{uid}
+  // - workspaces/{workspace}/auditLogs/{uid}
+  string name = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The timestamp when the audit log was created.
+  google.protobuf.Timestamp create_time = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The principal who performed the action.
+  // Formats: users/{email}, serviceAccounts/{email}, or workloadIdentities/{email}
+  string actor = 3;
+
+  // The method or action being audited.
+  // For example: /bytebase.v1.SQLService/Query or bb.project.repository.push
+  string method = 4;
+
+  // The severity level of this audit log entry.
+  Severity severity = 5;
+
+  // The resource associated with this audit log.
+  string resource = 6;
+
+  // The request payload in JSON format.
+  string request = 7;
+
+  // The response payload in JSON format.
+  // Some fields may be omitted if they are too large or contain sensitive information.
+  string response = 8;
+
+  // The status of the operation.
+  google.rpc.Status status = 9;
+
+  // The duration of the operation.
+  google.protobuf.Duration latency = 10;
+
+  // Service-specific metadata about the request, response, and activities.
+  google.protobuf.Any service_data = 11 [(bytebase.v1.audit_behavior) = OMIT];
+
+  // Metadata about the request context.
+  RequestMetadata request_metadata = 12;
+
+  // MCP delegation provenance. Present exactly when the audited call arrived
+  // through the MCP server's delegated credential; never set for public API
+  // calls. Presence of this message is the MCP-origin marker.
+  MCPDelegation mcp_delegation = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The external workload behind a workload identity. Set on a successful
+  // token exchange and on every call made with the token it issued.
+  FederatedIdentity federated_identity = 14 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Severity level for audit log entries.
+  enum Severity {
+    // Unspecified severity level.
+    SEVERITY_UNSPECIFIED = 0;
+    // Debug-level information.
+    DEBUG = 1;
+    // Informational messages.
+    INFO = 2;
+    // Notable events.
+    NOTICE = 3;
+    // Warning conditions.
+    WARNING = 4;
+    // Error conditions.
+    ERROR = 5;
+    // Critical conditions.
+    CRITICAL = 6;
+    // Action must be taken immediately.
+    ALERT = 7;
+    // System is unusable.
+    EMERGENCY = 8;
+  }
+}
+
+// Additional audit data specific to certain operations.
+message AuditData {
+  // Changes to IAM policies.
+  PolicyDelta policy_delta = 1;
+}
+
+// Metadata about the incoming request.
+message RequestMetadata {
+  // The IP address of the request originator.
+  string caller_ip = 1;
+
+  // The user agent string provided by the caller.
+  // This is supplied by the client and is not authenticated.
+  string caller_supplied_user_agent = 2;
+}
+
+// Provenance of a call that reached the API through the MCP (Model Context
+// Protocol) server's delegated credential. The values are copied verbatim from
+// the verified credential's grant state; empty fields record that the grant
+// stored nothing (legacy sessions), never a resolved or synthesized value.
+message MCPDelegation {
+  // The OAuth2 grant's consented scope, e.g. "mcp:read-only".
+  // Empty when the grant recorded no scope.
+  string scope = 1;
+
+  // The grant's stored MCP resource URI.
+  // Empty for pre-grant legacy sessions.
+  string resource = 2;
+
+  // The OAuth2 client the grant was consented to.
+  // Empty for legacy web-session tokens at /mcp.
+  string client_id = 3;
+
+  // Correlates the audit rows an MCP session produces. Minted at the /mcp
+  // boundary and session-scoped: the MCP SDK hands tool handlers the
+  // initialize-time context, so one MCP session carries one correlation ID
+  // across all of its tool calls.
+  string correlation_id = 4;
+}
+
+// The verified OIDC identity a workload identity token was exchanged for.
+message FederatedIdentity {
+  // The token's "iss" claim, e.g. "https://token.actions.githubusercontent.com".
+  string issuer = 1;
+
+  // The token's "sub" claim, e.g. "repo:my-org/app:ref:refs/heads/main".
+  string subject = 2;
+}

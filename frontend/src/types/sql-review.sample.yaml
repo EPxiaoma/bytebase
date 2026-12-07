@@ -1,0 +1,73 @@
+id: bb.sql-review.sample
+ruleList:
+  - type: DATABASE_DROP_EMPTY_DATABASE
+    level: ERROR
+    engine: MYSQL
+  - type: DATABASE_DROP_EMPTY_DATABASE
+    level: ERROR
+    engine: TIDB
+  - type: DATABASE_DROP_EMPTY_DATABASE
+    level: ERROR
+    engine: OCEANBASE
+  - type: DATABASE_DROP_EMPTY_DATABASE
+    level: ERROR
+    engine: MARIADB
+  - type: TABLE_DROP_NAMING_CONVENTION
+    level: ERROR
+    payload:
+      format: _del$
+    engine: MYSQL
+  - type: TABLE_DROP_NAMING_CONVENTION
+    level: ERROR
+    payload:
+      format: _del$
+    engine: TIDB
+  - type: TABLE_DROP_NAMING_CONVENTION
+    level: ERROR
+    payload:
+      format: _del$
+    engine: POSTGRES
+  - type: TABLE_DROP_NAMING_CONVENTION
+    level: ERROR
+    payload:
+      format: _del$
+    engine: OCEANBASE
+  - type: TABLE_DROP_NAMING_CONVENTION
+    level: ERROR
+    payload:
+      format: _del$
+    engine: SNOWFLAKE
+  - type: TABLE_DROP_NAMING_CONVENTION
+    level: ERROR
+    payload:
+      format: _del$
+    engine: MSSQL
+  - type: TABLE_DROP_NAMING_CONVENTION
+    level: ERROR
+    payload:
+      format: _del$
+    engine: MARIADB
+  - type: COLUMN_NO_NULL
+    level: WARNING
+    engine: MYSQL
+  - type: COLUMN_NO_NULL
+    level: WARNING
+    engine: TIDB
+  - type: COLUMN_NO_NULL
+    level: WARNING
+    engine: POSTGRES
+  - type: COLUMN_NO_NULL
+    level: WARNING
+    engine: ORACLE
+  - type: COLUMN_NO_NULL
+    level: WARNING
+    engine: OCEANBASE
+  - type: COLUMN_NO_NULL
+    level: WARNING
+    engine: SNOWFLAKE
+  - type: COLUMN_NO_NULL
+    level: WARNING
+    engine: MSSQL
+  - type: COLUMN_NO_NULL
+    level: WARNING
+    engine: MARIADB

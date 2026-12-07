@@ -1,0 +1,68 @@
+syntax = "proto3";
+
+package bytebase.store;
+
+import "google/api/field_behavior.proto";
+
+option go_package = "generated-go/store";
+
+message PlanConfig {
+  repeated Spec specs = 1;
+
+  // Whether the plan has started the rollout.
+  bool has_rollout = 2;
+
+  // Internal monotonic version for plan inputs that affect approval generation.
+  // Starts at the proto default 0 for compatibility with existing plans.
+  int64 approval_input_version = 3;
+
+  message Spec {
+    reserved 3 to 4;
+    // A UUID4 string that uniquely identifies the Spec.
+    string id = 5;
+
+    oneof config {
+      CreateDatabaseConfig create_database_config = 1;
+      ChangeDatabaseConfig change_database_config = 2;
+    }
+  }
+
+  message CreateDatabaseConfig {
+    reserved 8;
+    // The resource name of the instance on which the database is created.
+    // Format: instances/{instance}
+    string target = 1 [(google.api.field_behavior) = REQUIRED];
+    // The name of the database to create.
+    string database = 2 [(google.api.field_behavior) = REQUIRED];
+    // table is the name of the table, if it is not empty, Bytebase should create a table after creating the database.
+    // For example, in MongoDB, it only creates the database when we first store data in that database.
+    string table = 3 [(google.api.field_behavior) = OPTIONAL];
+    // character_set is the character set of the database.
+    string character_set = 4 [(google.api.field_behavior) = OPTIONAL];
+    // collation is the collation of the database.
+    string collation = 5 [(google.api.field_behavior) = OPTIONAL];
+    // cluster is the cluster of the database. This is only applicable to ClickHouse for "ON CLUSTER <<cluster>>".
+    string cluster = 6 [(google.api.field_behavior) = OPTIONAL];
+    // owner is the owner of the database. This is only applicable to Postgres for "WITH OWNER <<owner>>".
+    string owner = 7 [(google.api.field_behavior) = OPTIONAL];
+    // The environment resource.
+    // Format: environments/prod where prod is the environment resource ID.
+    string environment = 9 [(google.api.field_behavior) = OPTIONAL];
+  }
+
+  message ChangeDatabaseConfig {
+    reserved 1, 3 to 7;
+    // The list of targets.
+    // Multi-database format: [instances/{instance-id}/databases/{database-name}].
+    // Single database group format: [projects/{project}/databaseGroups/{databaseGroup}].
+    repeated string targets = 10;
+    // The SHA256 hash of the sheet content (hex-encoded).
+    string sheet_sha256 = 2;
+    // The resource name of the release.
+    // Format: projects/{project}/releases/{release}
+    string release = 9;
+
+    // If set, a backup of the modified data will be created automatically before any changes are applied.
+    bool enable_prior_backup = 8;
+  }
+}

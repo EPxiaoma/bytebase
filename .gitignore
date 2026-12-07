@@ -1,0 +1,53 @@
+# Binaries for programs and plugins
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# MySQL packages
+mysql-*.tar*
+
+# Test binary, built with `go test -c`
+*.test
+
+# Output of the go coverage tool, specifically when used with LiteIDE
+*.out
+
+# Dependency directories (remove the comment below to include it)
+# vendor/
+
+# Frontend asset
+dist
+
+# build folder
+bytebase-build
+
+# IntelliJ (Goland, IDEA) folder
+.idea
+
+# Claude Code user-specific configuration
+.claude/settings.local.json
+.claude/scheduled_tasks.lock
+
+# Git worktrees
+.worktrees/
+
+.DS_Store
+
+# Azure Marketplace build artifacts
+scripts/azure-marketplace/.cnab/
+scripts/azure-marketplace/*.tgz
+scripts/azure-marketplace/*.backup
+/main
+
+# playwright-cli local session artifacts
+.playwright-cli/
+
+# playwright-mcp local session artifacts (chrome-devtools/playwright-mcp dumps)
+.playwright-mcp/
+
+# superpowers brainstorm sessions (visual companion mockups)
+.superpowers/
+.gocache/
+__pycache__/

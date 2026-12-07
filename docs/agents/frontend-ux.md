@@ -1,0 +1,717 @@
+# Frontend UX Guideline
+
+This is the canonical design and composition contract for Bytebase product UI.
+It applies to React code under `frontend/src/` and complements the code-style
+and ownership rules in `AGENTS.md` and `frontend/AGENTS.md`.
+
+The guideline is an incremental ratchet. New shared UI and every UI element
+modified by a change must follow it. Unrelated legacy violations may remain,
+but they are not examples to copy and must not increase. A checked-in scanner
+baseline records that debt; it is an allowance for untouched code, not a design
+alternative.
+
+## Requirement Language
+
+- **MUST** is required for new and directly modified UI.
+- **SHOULD** is the default. Deviate only when the workflow has a concrete need
+  and explain the reason in the change.
+- **MAY** identifies a supported option, not a preferred default.
+
+## Product Character
+
+Bytebase is an operational database-development tool. Product UI MUST optimize
+for repeated work, scanning, comparison, and safe action rather than marketing
+composition.
+
+- Keep information dense but organized.
+- Prefer predictable navigation and persistent context.
+- Make primary and destructive actions unambiguous.
+- Avoid decorative cards, oversized page headings, and visual effects that do
+  not communicate state or hierarchy.
+- Do not put cards inside cards, with one exception. A **group frame** MAY
+  hold the cards that belong to one parent entry in a list or timeline when
+  all of the following hold:
+  - The frame's first line names the parent and carries the control that
+    shows or hides the group.
+  - The frame is a border only: `border-block-border`, with the corners of the
+    cards it holds and with no shadow, no fill and no title bar. The cards
+    inside keep their own.
+  - Nesting stops there. A card inside a group frame MUST NOT contain another
+    framed box.
+  - Only a parent that has cards gets a frame. Hiding them folds the frame to
+    its first line. A parent with no cards is a plain line.
+
+  A page section is an unframed layout region; cards are for repeated items or
+  genuinely framed tools.
+
+## Implementation Ownership
+
+Use the following division of responsibility:
+
+| Concern | Owner | Rule |
+| --- | --- | --- |
+| Behavior and accessibility | Base UI wrappers in `frontend/src/components/ui/` | Use the shared primitive before native controls or feature-owned interaction code. |
+| Variants | CVA in the shared primitive | Add a named variant when consumers need the same visual state. |
+| Repeated measurements | `frontend/src/components/ui/styles.stylex.ts` | Put stable control, form, row, and layout measurements in StyleX. |
+| Contextual layout | Tailwind utilities | Use semantic, non-arbitrary utilities for local flow and responsive composition. |
+| Color and theming | Tokens in `frontend/src/assets/css/tailwind.css` | Use semantic tokens; do not use raw palette colors or manual `dark:` overrides. |
+| Page composition | Shared layouts and the recipes below | Do not rebuild page, form, sheet, or table frames per feature. |
+
+Do not add a second styling framework. StyleX, Tailwind, and CVA are
+complementary parts of the current system.
+
+## Foundations
+
+### Spacing
+
+The product spacing vocabulary is 4, 6, 8, 12, 16, 24, and 32px.
+
+| Relationship | Gap |
+| --- | ---: |
+| Icon and adjacent label | 4-6px, according to control size |
+| Sibling controls and buttons | 8px |
+| Field title and its direct description | 0px |
+| Section title and its direct description | 8px |
+| Form label/title and its control | 6px |
+| Controls within one field | 8px |
+| Related content within a section | 16px |
+| Fields in a form group | 24px |
+| Major page regions | 24-32px |
+
+- MUST use `gap-*`, `gap-x-*`, or `gap-y-*` for sibling spacing.
+- MUST NOT use `space-x-*` or `space-y-*`.
+- MUST NOT introduce arbitrary gap values such as `gap-[10px]`.
+- Page layouts use a 16px content rhythm. Use the padding variants provided by
+  `WorkspacePageLayout` and `ProjectPageLayout` rather than adding competing
+  outer wrappers.
+
+### Controls
+
+The `size` prop on shared controls selects the complete base contract.
+Consumers MUST NOT override base dimensions or resize a managed icon
+independently. A layout owner MAY use standard breakpoint-prefixed classes to
+apply a complete responsive size contract; do not override only the height.
+A specialized content-sized control MAY use `h-auto` when its height is
+intentionally derived from its content and padding. This includes inline text
+actions with no control padding and composite controls with an explicit padding
+and typography contract. Icon-only controls MUST retain a shared size contract.
+Do not replace the managed height with another fixed `h-*` or `size-*` value.
+
+| Size | Height | Inline padding | Text | Icon | Internal gap |
+| --- | ---: | ---: | --- | ---: | ---: |
+| `xs` | 24px | 6px | 12/16px | 14px | 6px |
+| `sm` | 28px | 8px | 12/16px | 16px | 6px |
+| `md` | 36px | 12px | 14/20px | 16px | 8px |
+| `lg` | 40px | 16px | 14/20px | 20px | 8px |
+
+- `md` is the default for ordinary forms and commands.
+- `sm` is for dense toolbars, table controls, and repeated row actions.
+- `xs` is for exceptional compact surfaces, not a way to fit too many actions.
+- `lg` is for prominent actions or spacious onboarding flows, not ordinary
+  dashboard pages.
+- Equal width and height MUST use `size-*` when a shared component does not own
+  the measurement.
+
+### Typography
+
+| Role | Size / line height | Weight |
+| --- | --- | --- |
+| Caption, error, secondary row text | 12/16px | Regular |
+| Body, label, control text | 14/20px | Regular or medium |
+| Field title | 16/24px | Semibold |
+| Dialog or sheet title | 18px | Semibold |
+| Page section title | 24/32px | Bold |
+
+- MUST use the role that matches the information hierarchy.
+- MUST NOT introduce arbitrary `text-[...]` or `leading-[...]` values.
+- MUST NOT scale font size with viewport width or use negative letter spacing.
+- Text MUST wrap, truncate, or be constrained deliberately. It must not overlap
+  adjacent controls or resize a fixed-format surface.
+
+### Color
+
+Use semantic utilities backed by CSS custom properties:
+
+| Meaning | Examples |
+| --- | --- |
+| Primary action and selected state | `accent`, `accent-hover`, `accent-text` |
+| Primary text | `main`, `main-hover`, `main-text` |
+| Controls and secondary text | `control`, `control-light`, `control-placeholder` |
+| Surfaces | `background`, `control-bg`, `control-bg-hover` |
+| Borders | `block-border`, `control-border` |
+| Status | `info`, `warning`, `error`, `success` and their hover tokens |
+| Scrims | `overlay` with an opacity modifier |
+
+- MUST NOT use raw palette utilities such as `text-gray-600`, `bg-blue-50`, or
+  `text-white` in new or modified product UI.
+- MUST NOT use literal hex, RGB, or HSL values for product UI when a semantic
+  token can express the role.
+- MUST NOT add manual `dark:` variants. Theme scopes redefine the semantic
+  tokens.
+- A genuinely new semantic role belongs in `tailwind.css`; a one-off palette
+  choice does not.
+
+### Borders, Corners, Focus, And Layers
+
+- Use `rounded-xs` for compact controls and textual labels, including status
+  badges, tags, and selected tokens. Use `rounded-sm` for ordinary framed
+  surfaces, and `rounded-full` only for circular controls, avatars, and
+  lifecycle status stamps that must remain distinct from adjacent actions.
+  A comment card, and a group frame that holds comment cards, use
+  `rounded-lg`, so the card reads as laid on the statement rather than as a
+  panel of it. The scanner allows `rounded-lg` only in the files that draw
+  them; every other surface keeps the scale.
+- Use `border-control-border` for controls and `border-block-border` for region
+  boundaries. The frame of a comment card is the one region boundary that
+  takes `border-control-border`, in the Changes section and in Activity, so
+  its edge shows on the gray statement without a shadow. A group frame keeps
+  `border-block-border`.
+- Interactive elements MUST have a visible keyboard focus state. Prefer the
+  focus behavior owned by the shared primitive.
+- Use the `overlay`, `agent`, and `critical` semantic layer families described
+  in `frontend/AGENTS.md`. Feature code MUST NOT establish global stacking with
+  raw z-index values or portal directly to `document.body`.
+
+## Alerts And Recovery Messages
+
+- Use one severity rule for the same condition across response, editor, and
+  dialog surfaces. Ordinary progress is informational; blocked local drafts
+  and recovery that needs verification are warnings; confirmed operation
+  failures are errors. Do not choose severity from placement alone.
+- Use the shared alert and its semantic icon rather than nested alerts or
+  custom colored callouts. Keep compact status bands compact; their warning
+  body copy still uses neutral text with a warning-colored icon.
+- Retry commands in response and recovery rows use the neutral `outline`
+  appearance. This does not change primary decisions in dialogs or forms.
+- Known stale or incompatible draft suggestions MUST disable their apply
+  action and explain that a new suggestion is needed. Temporary failures MAY
+  offer an enabled Retry command with matching recovery guidance; do not label
+  that command as a normal Apply action. Block only the rejected mode when a
+  suggestion has another valid application mode.
+- Keep recovery feedback scoped to its proposal across response remounts. A
+  freshly prepared proposal must not inherit an older proposal's failure.
+- Actions belonging to an alert or diagnostic result MUST appear below its
+  message and evidence, aligned with the leading edge of the copy. Use
+  `AlertActions` from `components/ui/alert.tsx` for the wrapping action row.
+- Framed alerts MUST keep their own actions inside the alert. Pass an
+  `AlertActions` row through the shared `Alert`'s `actions` prop for a
+  full-width footer aligned with the alert's inner padding, not its icon column.
+- Lightweight caption alerts in Agent responses MAY use a separate command row
+  below the caption, aligned with the containing response content. Do not move
+  a framed alert's actions outside its boundary to remove icon indentation.
+- Approval-reducing warnings, such as a draft that requires no approval, MUST
+  use the full warning alert with a clear title and description, not a caption.
+- An embedded warning does not own the surrounding response's draft, open, or
+  apply commands. Keep those commands in the response action row.
+- Use `AgentPrimaryAction` or `AgentPrimaryActionLink` for response commands.
+  They own the persistent accent-soft surface, wrapping labels, and trailing
+  icons. Response, alert, and recovery actions use the compact `sm` command
+  contract: 12/16px text, 16px icons, 8px inline padding, a 6px internal gap,
+  and a 28px minimum height that grows for wrapped labels.
+  Each Agent command row MUST have at most one filled or soft-background action.
+  Secondary response commands use the shared neutral `outline` appearance with
+  a transparent resting background, including inside alerts. Use
+  `emphasis="secondary"` on `AgentPrimaryAction` or `AgentPrimaryActionLink`;
+  the same compact sizing and wrapping rules apply to both priorities.
+  Native form, input, permission, dialog, and popover decisions retain their
+  established sizing. Compact icon toolbars, menus, and repeated table-row
+  help retain their contextual size contract.
+  Do not compensate for button padding with negative margins.
+- Contextual help and configuration actions in that row use a neutral surface
+  and subtle control border so their padded bounds read as aligned without
+  competing with the alert's severity color. Opt in through
+  `useAlertActionClassName`; other commands keep their existing appearances.
+- Warning body text MUST use neutral text colors rather than the warning
+  background/accent color. Let the shared `Alert` own its warning text and icon
+  treatment; custom warning previews use `text-main` for body copy.
+- This layout applies to contextual help and recovery controls, not dialog,
+  popover, approval, or form decision footers. Preserve those workflows' action
+  ordering and alignment. Table, comment, and section-header actions keep their
+  contextual placement.
+
+## Choosing A Workflow Surface
+
+| Need | Surface |
+| --- | --- |
+| Resource creation or editing with multiple fields while retaining list context | `Sheet` |
+| Multi-section settings or editing with a durable route | Full page form |
+| Reversible state transition affecting one existing row, with concise consequences | Anchored confirmation `Popover`, subject to the requirements below |
+| Other confirmation, destructive acknowledgment, single-field prompt, or read-only result | `Dialog` or `AlertDialog` |
+| Long or route-worthy multi-step workflow | Full page wizard |
+| Short multi-step workflow that benefits from parent context | Wide sheet wizard |
+
+Do not choose a dialog merely because the implementation is smaller. Choose the
+surface from task complexity, user context, and expected navigation.
+
+### Dialog Defaults
+
+- **Dialog sizing contract** — `DialogContent` and `AlertDialogContent` are padded (`p-6`) by default; don't add inner padding wrappers, and override with `p-*` on the content element when needed. `DialogContent` defaults to a wide content size (`max-w-[max(48rem,55vw)]`); pass `max-w-*` (and `w-*` if needed) for smaller dialogs. Keep component defaults free of responsive variants like `2xl:max-w-*` — tailwind-merge can't replace them with a caller's unprefixed utility, so they silently win on wide screens.
+
+## Form Workflows
+
+### Shared Form Anatomy
+
+Forms MUST use the shared form primitives when they support the required
+behavior:
+
+```tsx
+<FormSection title={...}>
+  <FormFieldGroup>
+    <FormField title={...} description={...}>
+      <Input ... />
+    </FormField>
+  </FormFieldGroup>
+</FormSection>
+```
+
+- A field has 6px between its label/title region and control.
+- A field title and its concise description have no added gap; the description
+  follows the title directly. With a description, the 6px field gap is between
+  the description and the control. Without one, it is between the title and
+  the control.
+- Controls belonging to one field have 8px between them.
+- A field group has 24px between fields.
+- A section has 24px vertical padding and 16px internal rhythm.
+- A section title and its description have 8px between them. When a section
+  header and content stack, they have 16px between them. The default section
+  layout puts them side by side on large screens, so that vertical separation
+  applies only while stacked; `single-column` always uses it.
+- `FormSection`, `FormFieldGroup`, and `FormField` own these measurements.
+  Consumers MUST NOT add `gap-*`, `space-*`, or margin spacers to change their
+  title/description/control rhythm. Use `FormField spacing="section"` for a
+  field whose substantial control region needs 16px separation, and
+  `FormFieldGroup density="compact"` for the documented 16px dense-form
+  rhythm.
+- On large screens, a section header uses 25% of the section width and content
+  uses the remainder. On smaller screens, they stack with 16px separation.
+- A page that reads as one column uses `FormSection layout="single-column"`: the
+  same section title, the header above the content at every width, and the
+  content's children 16px apart. `layout="stacked"` is the dense variant for
+  sections inside a dense form. `FormSection description` renders a short
+  introduction under the title in the header.
+- `FormLabel` MUST reference its control with `htmlFor`.
+- Validation MUST be adjacent to the affected field. Do not rely only on a
+  toast or a disabled button to explain invalid input.
+- Required fields, disabled state, pending state, and server errors MUST remain
+  understandable without color alone.
+
+### Choice Controls
+
+- Choose the control from the decision, not merely the number of options.
+  First ask whether users need to see the alternatives together to understand
+  or compare the choice. If they do, use a visible `RadioGroup`; if they do
+  not, use `Select` to keep the form compact. A small option count alone does
+  not make either control correct.
+- Use the shared `Switch` for one stateful binary setting, regardless of
+  whether the surrounding form saves it immediately or later. Its label names
+  the enabled behavior or state, such as "Use SSH tunnel", "Production
+  environment", or "Sync all databases". The off state MUST have a clear,
+  meaningful result.
+- Use `Checkbox` for selection or acknowledgement: selecting one or more
+  items, including an optional item in a submission, accepting terms, or
+  confirming a destructive action. A grouped set of independent requirements,
+  such as password-character requirements, MAY also use checkboxes. Do not use
+  a single checkbox for a standalone enabled or disabled setting.
+- Use `RadioGroup` for a small set of peer values where users need to compare
+  the alternatives, their descriptions, consequences, or availability. Use
+  choice-card styling when that supporting context matters, such as onboarding
+  goals, cancellation reasons, access scope, and security modes.
+- Do not replace a consequential first-step choice with a dropdown solely
+  because it has a small number of options. For example, identity-provider
+  types need visible descriptions and feature availability so users can choose
+  the integration model before they enter a configuration flow.
+- Use the shared `Select` dropdown for many, familiar, or low-context mutually
+  exclusive options where compactness is more useful than comparison, such as
+  themes, export formats, environments, and webhook destinations. It MAY also
+  be used for two peer values when space is constrained and comparison is
+  unnecessary.
+- Do not use `SegmentedControl` for ordinary form values. Reserve it for
+  compact view or mode controls outside forms.
+
+### Dense Horizontal Forms
+
+Multi-option connection forms MAY use horizontal fields through shared form
+primitives. Keep section headings above their fields rather than adding a
+third column for section titles.
+
+- Use a consistent label column and a flexible control column. Keep ordinary
+  controls at `md`; recover space through layout and progressive disclosure.
+- Stack labels based on available form width, independently of the navigation
+  sidebar breakpoint. Compound controls MAY wrap within the control column
+  before the field itself stacks.
+- Decide responsive breakpoints once at the form root. A dependent
+  configuration group inside a field's control area MUST inherit the parent
+  field's resolved layout instead of measuring its own container or
+  introducing another label column. Render it as a vertical group within its
+  fieldset boundary, with compact label typography.
+- Keep concise operational descriptions directly below the field title.
+  Longer secondary guidance that would make a dense form harder to
+  scan MAY use a focusable info tooltip beside the field title; validation and
+  essential status remain visible beside the control. Associate labels and
+  choice controls with accessible names in both layouts.
+- Put choices that determine subsequent fields first. Use one `Select` dropdown
+  combining authentication methods and password sources. Do not add a separate
+  password-source selector. Use a `Switch` for binary choices such as syncing
+  all databases; reveal the selected-database controls only when it is off.
+- Reveal the selected authentication method's fields below the selector.
+  External sources reveal their configuration there. Preserve separate drafts
+  while switching sources, and submit only the active source. Reveal dependent
+  TLS, SSH, IAM, and external-source configuration below its controlling
+  choice, using nested flow and at most one fieldset boundary rather than a
+  framed surface inside another frame.
+- Keep security modes visible; reveal their dependent fields when selected.
+  Switches, select triggers, and radio groups align to the start of their
+  control column. Keep ordinary connection rows on the 16px rhythm using
+  `FormFieldGroup density="compact"`, including across engine-specific field
+  groups. Empty conditional groups MUST NOT reserve space. Larger gaps need a
+  meaningful section boundary. Use explicit choices for modes such as syncing
+  all or selected databases.
+- Empty optional collections MAY start as an add action. Existing entries and
+  validation errors MUST remain discoverable.
+- A connection-creation footer MAY place Test Connection beside Create, with
+  Cancel on the left. Test feedback MUST remain visible and reachable.
+
+### Page Forms
+
+Use a page form when settings have multiple sections, need a stable URL, or are
+part of a broader detail page.
+
+```tsx
+<ProjectPageLayout>
+  <ProjectPageContent>
+    <FormSection ... />
+    <FormSection ... />
+  </ProjectPageContent>
+  {isDirty && (
+    <StickyActionFooter left={...} right={...} />
+  )}
+</ProjectPageLayout>
+```
+
+- MUST compose the applicable workspace or project page layout with
+  `FormSection` and `FormFieldGroup`.
+- MUST use `StickyActionFooter` when a multi-section form is dirty and actions
+  can scroll outside the viewport.
+- The footer appears when the form becomes dirty; it MUST NOT occupy permanent
+  space on an unchanged settings page.
+- Revert or cancel belongs on the left. The single primary save/update action
+  belongs on the right.
+- The primary action is disabled while invalid or saving. Update is also
+  disabled while unchanged.
+- Navigation with unsaved changes MUST warn the user when losing the changes
+  would be costly or surprising.
+- SHOULD NOT use a sticky footer for read-only, auto-save, or trivial
+  single-field pages.
+
+### Sheet Forms
+
+The required structure is:
+
+```tsx
+<SheetContent width="standard">
+  <SheetHeader>
+    <SheetTitle>{...}</SheetTitle>
+    <SheetDescription>{...}</SheetDescription>
+  </SheetHeader>
+  <SheetBody>
+    <FormFieldGroup>{...}</FormFieldGroup>
+  </SheetBody>
+  <SheetFooter>
+    <Button appearance="secondary">{...}</Button>
+    <Button>{...}</Button>
+  </SheetFooter>
+</SheetContent>
+```
+
+- `SheetHeader` and `SheetFooter` remain visible. Only `SheetBody` scrolls.
+- Header, body, and footer use 24px horizontal padding and 16px vertical
+  padding. Footer buttons use an 8px gap.
+- Every sheet has an accessible `SheetTitle`. Use a visually hidden title only
+  when another visible heading already communicates it.
+- Create is enabled when required fields are valid. Update additionally
+  requires dirty state.
+- An always-mounted edit sheet MUST use the stable-entity ref, keyed inner form,
+  and full-entity loading pattern below.
+- Nested selects, menus, and popovers MUST use their portal option or another
+  shared overlay primitive; do not raise them with an ad hoc z-index.
+
+#### Edit Sheet Lifecycle
+
+- **Edit sheets must populate from props reliably** — when a Sheet is always-mounted via `<Sheet open={open}>` (the standard pattern), `useState` initializers only run on first mount, which means switching the entity being edited (e.g. clicking Edit on a different row) won't repopulate fields. Use the **outer wrapper + inner form + stable-entity ref + key** pattern. The ref freezes the last-open entity so the inner form stays visually stable through the Sheet's close animation (which is ~200ms), while the `key` forces a fresh mount when a new entity is opened. Example from `CreateUserSheet`:
+  ```tsx
+  function CreateUserSheet(props: Props) {
+    const { open, user, onClose } = props;
+    // Freeze the entity while open=false so the inner form stays visually
+    // stable during the Sheet's close animation. Base UI's Dialog.Portal
+    // unmounts after the animation, at which point the form unmounts with it.
+    const openEntityRef = useRef(user);
+    if (open) {
+      openEntityRef.current = user;
+    }
+    const stableUser = openEntityRef.current;
+    return (
+      <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
+        <SheetContent width="standard">
+          <UserForm
+            key={stableUser?.name ?? "new"}
+            user={stableUser}
+            onClose={props.onClose}
+            onCreated={props.onCreated}
+            onUpdated={props.onUpdated}
+          />
+        </SheetContent>
+      </Sheet>
+    );
+  }
+  function UserForm({ user, ... }: InnerProps) {
+    // useState initializers read directly from `user` — always fresh
+    // because the inner component mounts fresh on every open.
+    const [title, setTitle] = useState(user?.title ?? "");
+    // ...
+  }
+  ```
+  Do **not** guard the inner form with `{open && ...}` — that would unmount it at the start of the close animation, leaving a blank sheet sliding off-screen for ~200ms. Base UI's Dialog.Portal already handles the mount/unmount lifecycle around the animation.
+- **Edit sheets must disable Update until dirty** — capture initial values at mount (inside the inner form component, so they reflect the just-mounted entity prop) and compute `isDirty` via `useMemo` comparing current state to captured initials. Gate the Update button on `isFormValid && isDirty`. Create mode is always "dirty" so Create is enabled as soon as required fields are valid.
+- **Fetch the full entity before opening an edit sheet** — list APIs often return partial objects. Synchronous cache lookups like `store.getX(id)` can return a stub with only name/email/title fields, leaving nested fields (e.g. `workloadIdentityConfig.subjectPattern`) undefined. Use the async `getOrFetchX` form in row-click handlers so the Sheet receives a fully-hydrated entity — otherwise parsed/derived fields will be empty on first edit.
+
+
+#### Sheet Widths
+
+New ordinary product flows MUST use a standard tier:
+
+| Tier | Width | Use |
+| --- | ---: | --- |
+| `narrow` | 384px | Picker, short two-to-three-field form, compact read-only details |
+| `standard` | 704px | Default create/edit flow with three-to-six fields |
+| `wide` | 832px | Nested table, expression builder, tabs, or short wizard |
+
+Specialized tiers exist for established workflows. New use requires a concrete
+reason in the change; do not select one only to avoid responsive design.
+
+| Tier | Width | Specialized use |
+| --- | ---: | --- |
+| `panel` | 500px | Compact utility or diagnostic panel |
+| `medium` | 640px | Established dense form between narrow and standard |
+| `large` | 1024px | Dual-region configuration or schema-oriented workflow |
+| `xlarge` | 1120px | Dense rule or table editor |
+| `huge` | 95vw | Maximized editor surface that retains a scrim anchor |
+| `workspace` | Responsive, capped at 960px | Workspace-like editor with phone and tablet behavior |
+
+Consumers MUST use the `width` variant. Do not apply `w-*`, `min-w-*`, or
+`max-w-*` to `SheetContent`. Add or change a tier only when the shared contract
+needs a new reusable size.
+
+### Dialogs And Destructive Actions
+
+- Use `Dialog` for short blocking work, not multi-section resource forms.
+- Use `AlertDialog` for irreversible or high-impact destructive confirmation
+  and destructive bulk acknowledgment.
+- Dialog content has 24px padding by default. Do not add an inner padding shell.
+- The primary action is last in reading order. A destructive action uses the
+  destructive variant and names the operation precisely.
+- Dialog and alert-dialog content MUST have an accessible title and a concise
+  description when consequences are not obvious.
+
+### Contextual Confirmation Popovers
+
+- A reversible state transition affecting one existing resource, such as
+  activating or revoking one access grant, MAY use a non-modal shared `Popover`.
+  This exception does not cover resource deletion, bulk operations, or actions
+  requiring high-risk acknowledgment; use a dialog for those.
+- The popover MUST name the action and its consequence, offer Cancel and an
+  explicitly named confirmation action, and use the destructive variant when
+  appropriate. It MUST have an accessible title and description.
+- Anchor to a persistent row control. When opened from a dropdown, close the
+  menu, transfer focus to the popover without returning it to the menu trigger,
+  and return focus to the persistent control when the popover closes. Use the
+  shared semantic overlay family so table clipping does not hide the popover.
+- Do not dim or block the page. Escape and clicking outside MUST cancel before
+  submission; dismissing a pending confirmation MUST NOT imply cancellation of
+  an operation already submitted.
+- Prevent duplicate submissions, show the pending state, and keep failures in
+  the popover with a retry path rather than silently closing it.
+
+### Wizards
+
+- Use the shared step indicator and stable footer actions.
+- Back is secondary; next/finish is primary. Do not move them between steps.
+- Preserve completed input when moving backward.
+- Validate the current step before advancing and place errors with fields.
+- A wizard with deep linking, long-running work, or substantial review content
+  SHOULD be a page. A short contextual flow MAY use a wide sheet.
+
+## Table And List Workflows
+
+### Anatomy
+
+A resource table is composed in this order:
+
+1. Page or section header.
+2. Toolbar containing search, filters, view controls, and the create action.
+3. Status region for errors or non-blocking notices when needed.
+4. Table or list content.
+5. Optional pagination footer.
+6. Selection action bar when rows are selected.
+
+- Toolbars MUST use shared controls at `sm` or `md` size and an 8px action gap.
+- Search and filters stay visually grouped; the create action stays at the end
+  of the toolbar.
+- Operational tables SHOULD use the available page width. Do not center them in
+  a marketing-style narrow column.
+- A border and `rounded-sm` container MAY frame a genuinely contained table.
+  Do not wrap the table in nested cards or make the surrounding page section a
+  floating card.
+
+### Table Measurements
+
+- Header rows are 40px high.
+- Default cells use 16px horizontal and 12px vertical padding.
+- Instance and database body cells use `TableCellContent` for a vertically
+  centered, 24px minimum content area: 48px with cell padding, plus row borders.
+  Expanded or multi-line content can increase the row height.
+- Interactive menu/list rows have a 32px compact or 36px default minimum
+  height, 14/20px primary text, and an 8px internal gap.
+- Numeric values align right. Selection and icon-only columns remain narrow.
+- Names and primary identifiers align left and receive remaining width.
+- Long single-line identifiers use truncation with a tooltip or another way to
+  inspect the complete value.
+- Multi-line content wraps intentionally. It must not change column geometry
+  unpredictably when a stable row height is required.
+
+### Loading, Empty, And Error States
+
+- Initial loading uses a stable table skeleton or loading region; it MUST NOT
+  briefly display the empty state.
+- Loading more preserves existing rows and disables only the continuation
+  action.
+- An empty unfiltered resource list explains the absence and presents the
+  appropriate create action when the user has permission.
+- An empty filtered result preserves the filters and offers a clear-filter
+  action; it does not present resource creation as the primary remedy.
+- A fetch error preserves useful context and offers retry where recovery is
+  possible.
+- Empty, error, and permission states use shared status components rather than
+  ad hoc centered cards.
+
+### Without Pagination
+
+- Render the toolbar and table without a footer.
+- Do not render disabled pagination controls or a rows-per-page selector that
+  cannot change the result.
+- Client-side sorting and filtering are acceptable only when the full bounded
+  result set is already loaded and the user is not given a false impression of
+  server-wide search.
+
+### With Pagination Or Load More
+
+- Use `usePagedData` and `PagedTableFooter` for the standard load-more contract.
+- Search, filters, sort, and page size MUST be inputs to the backend request.
+- Changing any of them resets rows, continuation state, and cached query
+  identity before loading the first page.
+- Loading more MUST reuse the same query inputs. It appends results and does not
+  clear already visible rows on failure.
+- Place `PagedTableFooter` in the page layout footer or the table's unframed
+  footer region. Do not duplicate its rows-per-page or load-more controls.
+- A table with no remaining page MAY retain the rows-per-page control but does
+  not show a disabled load-more button.
+
+### Selection And Row Actions
+
+- Use the shared `Checkbox` for row and select-all controls.
+- Select-all semantics MUST be explicit: visible page, loaded rows, or entire
+  filtered result. Do not imply selection beyond what the API can act on.
+- Use the shared selection action bar for bulk operations.
+- Keep the most frequent safe row action visible when space permits. Put
+  secondary and destructive actions in the shared dropdown menu.
+- Destructive bulk actions require confirmation and state the affected count.
+- On narrow screens, actions MAY move into overflow, but selection state and the
+  primary action must remain discoverable.
+
+### Responsive Tables
+
+- Preserve the columns required to identify a row and perform its primary task.
+- Hide or move secondary metadata before shrinking primary identifiers beyond
+  usefulness.
+- Use horizontal scrolling for genuinely tabular comparisons; do not turn an
+  operational data table into unrelated cards solely for mobile.
+- Sticky headers and columns MAY be used when they materially improve long or
+  wide comparisons. Their layers remain local to the table and below semantic
+  overlays.
+
+## Responsive And State Checklist
+
+Before considering a UI workflow complete, verify:
+
+- The longest localized label fits or wraps without overlapping adjacent UI.
+- Button groups wrap with both horizontal and vertical 8px gaps.
+- Fixed-format controls, boards, toolbars, and rows have stable dimensions.
+- A sheet remains usable on a phone and never exceeds the viewport width.
+- Page and sheet actions remain reachable while content scrolls.
+- Loading, empty, error, disabled, dirty, saving, and success states are defined
+  where the workflow can enter them.
+- Keyboard focus order follows the visual task order.
+- Permission-disabled actions are hidden or explained consistently with the
+  product's authorization pattern.
+
+## Enforcement And Exceptions
+
+Run the full frontend check after UI changes:
+
+```bash
+pnpm --dir frontend test
+```
+
+The UX ratchet can be run directly:
+
+```bash
+node frontend/scripts/check-ui-guideline.mjs
+```
+
+The scanner enforces raw and literal colors, manual dark variants, `space-*`,
+arbitrary and off-scale gaps, unsupported radii, native feature controls, raw
+feature tables, fixed shared `Button` height/size overrides, arbitrary
+typography, and ad hoc sheet widths. The committed
+`frontend/scripts/ui-guideline-legacy-debt.json` file records each temporary
+legacy exception by file, rule, token, and occurrence count.
+
+When a change removes legacy violations, shrink the baseline with:
+
+```bash
+node frontend/scripts/check-ui-guideline.mjs --write-baseline
+```
+
+The command refuses to record a new fingerprint or an increased count for an
+already enforced rule. When the scanner introduces a named rule, it may record
+that rule's existing feature debt once; shared primitives must still be fixed.
+Never edit the baseline to authorize new debt. Fix the UI or, if the rule itself
+is wrong, change the canonical guideline, scanner, and tests together with an
+explicit design rationale.
+
+The scanner cannot judge whether a sheet is the right surface, whether a table
+has good column priority, or whether a sticky footer is warranted. Reviewers and
+agents MUST apply the workflow recipes even when the automated check passes.
+
+## Evolution References
+
+The contract reflects the React and unification work from the beginning of the
+React product frontend, not only the most recent month:
+
+- [#19750](https://github.com/bytebase/bytebase/pull/19750) introduced the React
+  product frontend on 2026-03-30.
+- [#19758](https://github.com/bytebase/bytebase/pull/19758) established Base UI,
+  shadcn-style wrappers, Tailwind semantic tokens, and CVA patterns.
+- [#20012](https://github.com/bytebase/bytebase/pull/20012) and related overlay
+  work established shared interaction and layering behavior.
+- [#20500](https://github.com/bytebase/bytebase/pull/20500) and subsequent work
+  completed the React-only product direction.
+- [#20743](https://github.com/bytebase/bytebase/pull/20743) introduced StyleX for
+  typed shared measurements.
+- [#20750](https://github.com/bytebase/bytebase/pull/20750) continued UI
+  consistency work.
+- [#20942](https://github.com/bytebase/bytebase/pull/20942) established current
+  route ownership and frontend guardrails.
+- [#21056](https://github.com/bytebase/bytebase/pull/21056) unified step and
+  sticky-footer behavior.
+
+Historical plans preserve migration context, but this document and
+`frontend/AGENTS.md` are the current implementation authority.

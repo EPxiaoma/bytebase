@@ -1,0 +1,167 @@
+import { cva, type VariantProps } from "class-variance-authority";
+import {
+  AlertCircle,
+  AlertTriangle,
+  Info,
+  type LucideIcon,
+  X,
+} from "lucide-react";
+import {
+  type ComponentProps,
+  createContext,
+  type ReactNode,
+  useContext,
+} from "react";
+import { cn } from "@/lib/utils";
+
+const alertVariants = cva(
+  "relative flex w-full items-start gap-x-3 rounded-xs border px-4 py-3 text-sm leading-5 shadow-xs",
+  {
+    variants: {
+      variant: {
+        info: "border-info/40 bg-info/10 text-info",
+        warning: "border-warning/40 bg-warning/10 text-main",
+        error: "border-error/40 bg-error/10 text-error",
+      },
+      appearance: {
+        default: "",
+        caption:
+          "gap-x-1 rounded-none border-0 bg-transparent p-0 text-xs leading-4 shadow-none",
+      },
+    },
+    defaultVariants: {
+      variant: "info",
+      appearance: "default",
+    },
+  }
+);
+
+const alertIconVariants = cva("shrink-0", {
+  variants: {
+    variant: {
+      info: "text-info",
+      warning: "text-warning-hover",
+      error: "text-error",
+    },
+    appearance: {
+      default: "mt-0.5 size-5",
+      caption: "size-3.5",
+    },
+  },
+  defaultVariants: {
+    variant: "info",
+    appearance: "default",
+  },
+});
+
+const iconMap: Record<string, LucideIcon> = {
+  info: Info,
+  warning: AlertTriangle,
+  error: AlertCircle,
+};
+
+const AlertActionsContext = createContext(false);
+const alertActionVariants = cva(
+  "border border-control-border bg-background text-control hover:bg-control-bg-hover hover:text-control-hover"
+);
+
+function useAlertActionClassName() {
+  return useContext(AlertActionsContext) ? alertActionVariants() : undefined;
+}
+
+type AlertProps = Omit<ComponentProps<"div">, "title"> &
+  VariantProps<typeof alertVariants> & {
+    title?: ReactNode;
+    description?: ReactNode;
+    actions?: ReactNode;
+    showIcon?: boolean;
+    onDismiss?: () => void;
+  };
+
+function Alert({
+  appearance = "default",
+  className,
+  variant = "info",
+  showIcon = true,
+  title,
+  description,
+  actions,
+  onDismiss,
+  children,
+  ...props
+}: AlertProps) {
+  const Icon = iconMap[variant ?? "info"];
+  const hasStructuredContent = title !== undefined || description !== undefined;
+
+  return (
+    <div
+      role="alert"
+      className={cn(
+        alertVariants({ appearance, variant }),
+        actions && "flex-wrap",
+        className
+      )}
+      {...props}
+    >
+      {showIcon && (
+        <Icon className={alertIconVariants({ appearance, variant })} />
+      )}
+      <div className="min-w-0 flex-1">
+        {hasStructuredContent ? (
+          <>
+            {title !== undefined && (
+              <h5 className="font-semibold leading-5">{title}</h5>
+            )}
+            {description !== undefined && (
+              <div
+                className={cn(
+                  "text-sm leading-5",
+                  title !== undefined && "mt-1"
+                )}
+              >
+                {description}
+              </div>
+            )}
+            {children}
+          </>
+        ) : (
+          children
+        )}
+      </div>
+      {onDismiss && (
+        <button
+          type="button"
+          aria-label="Dismiss"
+          className="shrink-0 rounded-xs p-0.5 text-control-light hover:bg-overlay/5 hover:text-control"
+          onClick={onDismiss}
+        >
+          <X className="size-4" />
+        </button>
+      )}
+      {actions ? (
+        <div className="w-full min-w-0" data-slot="alert-footer">
+          {actions}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export type { AlertProps };
+
+function AlertActions({ className, ...props }: ComponentProps<"div">) {
+  return (
+    <AlertActionsContext.Provider value={true}>
+      <div
+        {...props}
+        data-slot="alert-actions"
+        className={cn(
+          "mt-3 flex w-full min-w-0 max-w-full flex-wrap items-center justify-start gap-2 empty:hidden",
+          className
+        )}
+      />
+    </AlertActionsContext.Provider>
+  );
+}
+
+export { Alert, AlertActions, alertVariants, useAlertActionClassName };

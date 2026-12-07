@@ -1,0 +1,34 @@
+name: Docker tag latest
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to tag as latest (e.g., 1.0.0)'
+        required: true
+        type: string
+  workflow_call:
+    inputs:
+      version:
+        description: 'Version to tag as latest (e.g., 1.0.0)'
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Login to DockerHub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Tag latest image in DockerHub
+        run: |
+          RELEASE_VERSION="${{ inputs.version }}"
+          echo version: ${RELEASE_VERSION}
+          docker buildx imagetools create -t bytebase/bytebase:latest bytebase/bytebase:${RELEASE_VERSION}
+          docker buildx imagetools create -t bytebase/bytebase-action:latest bytebase/bytebase-action:${RELEASE_VERSION}
+          docker buildx imagetools create -t bytebase/bytebase-action:latest-debian bytebase/bytebase-action:${RELEASE_VERSION}-debian

@@ -1,0 +1,135 @@
+syntax = "proto3";
+
+package bytebase.v1;
+
+import "google/api/annotations.proto";
+import "v1/annotation.proto";
+
+option go_package = "github.com/bytebase/bytebase/backend/generated-go/v1";
+
+// AIService provides AI chat capabilities for the page agent.
+service AIService {
+  // Chat sends a conversation with tool definitions to the configured AI provider
+  // and returns the AI response.
+  rpc Chat(AIChatRequest) returns (AIChatResponse) {
+    option (google.api.http) = {
+      post: "/v1/ai/chat"
+      body: "*"
+    };
+    option (bytebase.v1.auth_method) = CUSTOM;
+    option (bytebase.v1.mcp_method_class) = EXCLUDED;
+    option (bytebase.v1.mcp_denial_reason) = SENDS_DATA_TO_A_THIRD_PARTY;
+  }
+}
+
+// Role of a chat message.
+enum AIChatMessageRole {
+  // Unspecified role.
+  AI_CHAT_MESSAGE_ROLE_UNSPECIFIED = 0;
+  // System message providing instructions.
+  AI_CHAT_MESSAGE_ROLE_SYSTEM = 1;
+  // User message.
+  AI_CHAT_MESSAGE_ROLE_USER = 2;
+  // Assistant (AI) message.
+  AI_CHAT_MESSAGE_ROLE_ASSISTANT = 3;
+  // Tool result message.
+  AI_CHAT_MESSAGE_ROLE_TOOL = 4;
+}
+
+// A single message in the conversation.
+message AIChatMessage {
+  // The role of the message sender.
+  AIChatMessageRole role = 1;
+
+  // The text content of the message. Optional for assistant messages that only contain tool calls.
+  optional string content = 2;
+
+  // Tool calls made by the assistant. Only present in assistant messages.
+  repeated AIChatToolCall tool_calls = 3;
+
+  // The ID of the tool call this message is responding to. Only present in tool messages.
+  optional string tool_call_id = 4;
+}
+
+// A tool definition that the AI can invoke.
+message AIChatToolDefinition {
+  // The name of the tool.
+  string name = 1;
+
+  // A description of what the tool does.
+  string description = 2;
+
+  // The JSON Schema describing the tool's parameters.
+  string parameters_schema = 3;
+}
+
+// A tool call made by the AI.
+message AIChatToolCall {
+  // The unique ID of this tool call.
+  string id = 1;
+
+  // The name of the tool to call.
+  string name = 2;
+
+  // The JSON-encoded arguments to pass to the tool.
+  string arguments = 3;
+
+  // Opaque provider-specific metadata (e.g., Gemini thought_signature).
+  // Frontend must echo this back unchanged when sending tool results.
+  optional string metadata = 4;
+}
+
+// Request message for AIService.Chat.
+message AIChatRequest {
+  // The conversation messages.
+  repeated AIChatMessage messages = 1 [(bytebase.v1.audit_behavior) = OMIT];
+
+  // The tool definitions available to the AI.
+  repeated AIChatToolDefinition tool_definitions = 2 [(bytebase.v1.audit_behavior) = OMIT];
+}
+
+// Token usage for a single AI provider call.
+message AIChatUsage {
+  // Total tokens used by the provider call.
+  int32 total_tokens = 1;
+
+  // Input tokens used by the provider call, including cached input.
+  optional int32 input_tokens = 2;
+
+  // Output tokens used by the provider call, including reasoning tokens.
+  optional int32 output_tokens = 3;
+
+  // Input tokens read from cache. This is a subset of input_tokens.
+  optional int32 cached_input_tokens = 4;
+}
+
+// Response message for AIService.Chat.
+message AIChatResponse {
+  // Why the model stopped generating a response.
+  enum StopReason {
+    // The provider did not report why the model stopped.
+    STOP_REASON_UNSPECIFIED = 0;
+    // The model completed its turn with an answer or with tool calls.
+    TURN_COMPLETED = 1;
+    // The response was truncated at a token limit and is incomplete.
+    TOKEN_LIMIT = 2;
+    // The provider blocked the request or the response, or the model refused to answer.
+    BLOCKED = 3;
+    // The model generated a tool call that the provider could not parse.
+    MALFORMED_TOOL_CALL = 4;
+    // The model stopped for a reason that no other value names.
+    OTHER = 5;
+  }
+
+  // The text content of the AI response. Optional when the response only contains tool calls.
+  optional string content = 1;
+
+  // Tool calls the AI wants to make.
+  repeated AIChatToolCall tool_calls = 2;
+
+  // Token usage for this provider call, when available.
+  optional AIChatUsage usage = 3;
+
+  // Why the model stopped. A truncated or blocked response can still carry content.
+  StopReason stop_reason = 4;
+}

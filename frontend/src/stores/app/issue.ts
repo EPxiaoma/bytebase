@@ -1,0 +1,113 @@
+import { create as createProto } from "@bufbuild/protobuf";
+import { createContextValues } from "@connectrpc/connect";
+import { uniq } from "lodash-es";
+import { issueServiceClientConnect } from "@/api";
+import { silentContextKey } from "@/api/context-key";
+import type { IssueFilter } from "@/types";
+import {
+  ApprovalStatus,
+  IssueStatus,
+  RiskLevel,
+} from "@/types/proto-es/v1/common_pb";
+import {
+  GetIssueRequestSchema,
+  Issue_Type,
+  SearchIssuesRequestSchema,
+} from "@/types/proto-es/v1/issue_service_pb";
+import {
+  celString,
+  celStringList,
+  celTimestampString,
+} from "@/utils/v1/celLiteral";
+import type { AppSliceCreator, IssueSlice } from "./types";
+
+// Resource names are `projects/{project}/issues/{issue}` — yank the project
+// resource out of the head.
+function projectResourceFromIssueName(issueName: string): string {
+  const match = issueName.match(/^(projects\/[^/]+)\//);
+  return match?.[1] ?? "";
+}
+
+export const buildIssueFilter = (find: IssueFilter): string => {
+  const filter: string[] = [];
+  if (find.creator) {
+    filter.push(`creator == ${celString(find.creator)}`);
+  }
+  if (find.currentApprover) {
+    filter.push(`current_approver == ${celString(find.currentApprover)}`);
+  }
+  if (find.approvalStatus) {
+    filter.push(
+      `approval_status == ${celString(ApprovalStatus[find.approvalStatus])}`
+    );
+  }
+  if (find.statusList && find.statusList.length > 0) {
+    filter.push(
+      `status in ${celStringList(find.statusList.map((s) => IssueStatus[s]))}`
+    );
+  }
+  if (find.riskLevelList && find.riskLevelList.length > 0) {
+    filter.push(
+      `risk_level in ${celStringList(find.riskLevelList.map((r) => RiskLevel[r]))}`
+    );
+  }
+  if (find.createdTsAfter) {
+    filter.push(`create_time >= ${celTimestampString(find.createdTsAfter)}`);
+  }
+  if (find.createdTsBefore) {
+    filter.push(`create_time <= ${celTimestampString(find.createdTsBefore)}`);
+  }
+  if (find.typeList && find.typeList.length > 0) {
+    filter.push(
+      `type in ${celStringList(find.typeList.map((t) => Issue_Type[t]))}`
+    );
+  }
+  if (find.labels && find.labels.length > 0) {
+    filter.push(`labels in ${celStringList(find.labels)}`);
+  }
+  return filter.join(" && ");
+};
+
+/**
+ * Stateless fetches (no per-issue cache — callers consume the result once)
+ * that also prime the owning project(s) in the app store so downstream code
+ * that reads a project synchronously after the call sees it cached.
+ */
+export const createIssueSlice: AppSliceCreator<IssueSlice> = (_set, get) => ({
+  fetchIssueByName: async (name, silent = false) => {
+    const issue = await issueServiceClientConnect.getIssue(
+      createProto(GetIssueRequestSchema, { name }),
+      {
+        contextValues: createContextValues().set(silentContextKey, silent),
+      }
+    );
+    const projectName = projectResourceFromIssueName(issue.name);
+    if (projectName) {
+      await get().fetchProject(projectName);
+    }
+    return issue;
+  },
+
+  listIssues: async ({ find, pageSize, pageToken }) => {
+    const resp = await issueServiceClientConnect.searchIssues(
+      createProto(SearchIssuesRequestSchema, {
+        parent: find.project,
+        filter: buildIssueFilter(find),
+        query: find.query,
+        pageSize,
+        pageToken,
+        orderBy: find.orderBy,
+      })
+    );
+    const issues = resp.issues;
+    await get().batchFetchProjects(
+      uniq(
+        issues.map((issue) => projectResourceFromIssueName(issue.name))
+      ).filter(Boolean)
+    );
+    await get().batchGetOrFetchUsers(
+      uniq(issues.map((issue) => issue.creator))
+    );
+    return { nextPageToken: resp.nextPageToken, issues };
+  },
+});

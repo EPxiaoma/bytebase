@@ -1,0 +1,908 @@
+import type {
+  ButtonHTMLAttributes,
+  InputHTMLAttributes,
+  ReactNode,
+} from "react";
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+(
+  globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+).IS_REACT_ACT_ENVIRONMENT = true;
+
+const {
+  mockUseProductIntro,
+  mockPushNotification,
+  mockUpdateProjectIamPolicy,
+  maximumRoleExpirationSeconds,
+  maximumRequestExpirationSeconds,
+  accountSelectProps,
+  roleList,
+  memberBindingList,
+  conditionByExpression,
+} = vi.hoisted(() => ({
+  mockUseProductIntro: vi.fn(),
+  mockPushNotification: vi.fn(),
+  mockUpdateProjectIamPolicy: vi.fn(),
+  maximumRoleExpirationSeconds: { value: undefined as number | undefined },
+  maximumRequestExpirationSeconds: { value: undefined as number | undefined },
+  accountSelectProps: { value: undefined as { accountParents: string[] } | undefined },
+  roleList: {
+    value: [{ name: "roles/sqlEditorUser", permissions: [] }] as Array<{
+      name: string;
+      permissions: string[];
+    }>,
+  },
+  memberBindingList: { value: [] as unknown[] },
+  // What convertFromExpr reads from a binding's parsed condition, keyed by
+  // the condition's expression.
+  conditionByExpression: { value: {} as Record<string, unknown> },
+}));
+
+vi.mock("@/components/AccountMultiSelect", () => ({
+  AccountMultiSelect: ({
+    onChange,
+    accountParents,
+  }: {
+    onChange: (members: string[]) => void;
+    accountParents: string[];
+  }) => {
+    accountSelectProps.value = { accountParents };
+    return createElement(
+      "button",
+      {
+        "data-testid": "account-select",
+        onClick: () => onChange(["user:dev1@example.com"]),
+      },
+      "select account"
+    );
+  },
+}));
+
+vi.mock("@/components/DatabaseResourceSelector", () => ({
+  DatabaseResourceSelector: () =>
+    createElement("div", { "data-testid": "database-resource-selector" }),
+}));
+
+vi.mock("@/components/EnvironmentSelect", async () =>
+  (await import("@/test-utils/environmentSelectStub")).environmentSelectStub()
+);
+
+vi.mock("@/components/ExprEditor", () => ({
+  ExprEditor: () => createElement("div", { "data-testid": "expr-editor" }),
+}));
+
+vi.mock("@/components/FeatureBadge", () => ({
+  FeatureBadge: () => createElement("span", {}),
+}));
+
+vi.mock("@/components/LearnMoreLink", () => ({
+  LearnMoreLink: () => createElement("a", {}),
+}));
+
+vi.mock("@/components/PermissionGuard", () => ({
+  PermissionGuard: ({
+    children,
+  }: {
+    children: (args: { disabled: boolean }) => ReactNode;
+  }) => createElement("div", {}, children({ disabled: false })),
+}));
+
+vi.mock("@/components/RoleSelect", () => ({
+  RoleSelect: ({
+    value,
+    onChange,
+  }: {
+    value: string[];
+    onChange: (roles: string[]) => void;
+  }) =>
+    createElement("input", {
+      "data-testid": "role-select",
+      value: value[0] ?? "",
+      onChange: (e: React.ChangeEvent<HTMLInputElement>) =>
+        onChange(e.target.value ? [e.target.value] : []),
+    }),
+}));
+
+vi.mock("@/components/role-grant/DirectExecutionCallout", () => ({
+  DirectExecutionCallout: ({
+    lead,
+    scope,
+  }: {
+    lead: string;
+    scope: { type: string; environments?: string[] };
+  }) =>
+    createElement("div", {
+      "data-testid": "direct-execution-callout",
+      "data-lead": lead,
+      "data-scope": scope.type,
+      "data-envs": scope.environments?.join(",") ?? "",
+    }),
+}));
+
+vi.mock("@/lib/role", () => ({
+  displayRoleTitleFromList: (role: string) => role,
+  displayRoleDescriptionFromList: (role: string) => `DESC(${role})`,
+}));
+
+vi.mock("@/components/UserCell", () => ({
+  UserCell: () => createElement("span", {}),
+}));
+
+vi.mock("@/components/ui/alert", () => ({
+  Alert: ({
+    children,
+    description,
+    title,
+  }: {
+    children?: ReactNode;
+    description?: ReactNode;
+    title?: ReactNode;
+  }) => createElement("div", {}, title, description, children),
+}));
+
+vi.mock("@/components/ui/badge", () => ({
+  Badge: ({ children }: { children?: ReactNode }) =>
+    createElement("span", {}, children),
+}));
+
+vi.mock("@/components/ui/button", () => ({
+  Button: ({
+    children,
+    disabled,
+    onClick,
+    variant: _variant,
+    size: _size,
+    ...props
+  }: ButtonHTMLAttributes<HTMLButtonElement> & {
+    size?: string;
+    variant?: string;
+  }) => createElement("button", { ...props, disabled, onClick }, children),
+}));
+
+vi.mock("@/lib/productIntro", () => ({
+  GRANT_ACCESS_PRODUCT_INTRO: "grant-access",
+  useProductIntro: mockUseProductIntro,
+}));
+
+vi.mock("@/components/ui/checkbox", () => ({
+  Checkbox: () => createElement("input", { type: "checkbox" }),
+}));
+
+vi.mock("@/components/ui/input", () => ({
+  Input: (props: InputHTMLAttributes<HTMLInputElement>) =>
+    createElement("input", props),
+}));
+
+vi.mock("@/components/ui/search-input", () => ({
+  SearchInput: (props: InputHTMLAttributes<HTMLInputElement>) =>
+    createElement("input", props),
+}));
+
+vi.mock("@/components/ui/sheet", () => ({
+  Sheet: ({ children, open }: { children: ReactNode; open: boolean }) =>
+    open ? createElement("div", { "data-testid": "sheet" }, children) : null,
+  SheetBody: ({ children }: { children: ReactNode }) =>
+    createElement("div", {}, children),
+  SheetContent: ({ children }: { children: ReactNode }) =>
+    createElement("div", {}, children),
+  SheetFooter: ({ children }: { children: ReactNode }) =>
+    createElement("div", {}, children),
+  SheetHeader: ({ children }: { children: ReactNode }) =>
+    createElement("div", {}, children),
+  SheetTitle: ({ children }: { children: ReactNode }) =>
+    createElement("h2", {}, children),
+}));
+
+vi.mock("@/components/ui/table", () => ({
+  Table: ({ children }: { children: ReactNode }) =>
+    createElement("table", {}, children),
+  TableBody: ({ children }: { children: ReactNode }) =>
+    createElement("tbody", {}, children),
+  TableCell: ({ children }: { children: ReactNode }) =>
+    createElement("td", {}, children),
+  TableHead: ({ children }: { children: ReactNode }) =>
+    createElement("th", {}, children),
+  TableHeader: ({ children }: { children: ReactNode }) =>
+    createElement("thead", {}, children),
+  TableRow: ({ children }: { children: ReactNode }) =>
+    createElement("tr", {}, children),
+}));
+
+vi.mock("@/components/ui/tabs", () => ({
+  Tabs: ({ children }: { children: ReactNode }) =>
+    createElement("div", {}, children),
+  TabsList: ({ children }: { children: ReactNode }) =>
+    createElement("div", {}, children),
+  TabsPanel: ({ children }: { children: ReactNode }) =>
+    createElement("div", {}, children),
+  TabsTrigger: ({ children }: { children: ReactNode }) =>
+    createElement("button", {}, children),
+}));
+
+vi.mock("@/components/ui/tooltip", () => ({
+  Tooltip: ({ children }: { children: ReactNode }) =>
+    createElement("span", {}, children),
+  BlockTooltip: ({ children }: { children: ReactNode }) =>
+    createElement("span", {}, children),
+}));
+
+vi.mock("@/hooks/useEscapeKey", () => ({
+  useEscapeKey: () => {},
+}));
+
+vi.mock("@/lib/project-member/utils", () => ({
+  getRoleEnvironmentLimitationKind: vi.fn(() => undefined),
+  getRolesEnvironmentLimitationKind: vi.fn(() => undefined),
+  roleHasDatabaseLimitation: vi.fn((role: string) =>
+    role.includes("sqlEditor")
+  ),
+}));
+
+vi.mock("@/app/router", () => ({
+  useNavigate: () => vi.fn(),
+  WORKSPACE_ROUTE_GROUPS: "groups",
+}));
+
+vi.mock("@/modules/cel", () => ({
+  buildCELExpr: vi.fn(),
+  emptySimpleExpr: () => ({}),
+  validateSimpleExpr: () => true,
+  wrapAsGroup: (expr: unknown) => expr,
+}));
+
+vi.mock("@/types", () => ({
+  ALL_USERS_USER_EMAIL: "allUsers",
+  isDefaultProject: () => false,
+  PresetRoleType: { PROJECT_OWNER: "roles/projectOwner" },
+  userBindingPrefix: "user:",
+}));
+
+vi.mock("@/types/proto-es/google/type/expr_pb", () => ({
+  ExprSchema: {},
+}));
+
+vi.mock("@/types/proto-es/v1/common_pb", () => ({
+  State: { ACTIVE: 1, DELETED: 2 },
+}));
+
+vi.mock("@/types/proto-es/v1/iam_policy_pb", () => ({
+  BindingSchema: {},
+}));
+
+vi.mock("@/types/proto-es/v1/setting_service_pb", () => ({
+  Setting_SettingName: { EMAIL: 1 },
+}));
+
+vi.mock("@/types/proto-es/v1/subscription_service_pb", () => ({
+  PlanFeature: { FEATURE_REQUEST_ROLE_WORKFLOW: 1 },
+}));
+
+vi.mock("@/types/v1/user", () => ({
+  AccountType: { USER: "USER" },
+  getAccountTypeByEmail: () => "USER",
+}));
+
+vi.mock("@/utils", () => ({
+  batchConvertParsedExprToCELString: vi.fn(),
+  displayRoleTitle: (role: string) => role,
+  formatAbsoluteDateTime: () => "",
+  getDatabaseNameOptionConfig: () => ({ options: [] }),
+  hasProjectPermissionV2: () => true,
+  hasWorkspacePermissionV2: () => true,
+  isBindingPolicyExpired: () => false,
+  sortRoles: (roles: string[]) => roles,
+}));
+
+vi.mock("@/utils/cel-attributes", () => ({
+  CEL_ATTRIBUTE_RESOURCE_DATABASE: "resource.database",
+  CEL_ATTRIBUTE_RESOURCE_SCHEMA_NAME: "resource.schema_name",
+  CEL_ATTRIBUTE_RESOURCE_TABLE_NAME: "resource.table_name",
+}));
+
+vi.mock("@/utils/issue/cel", () => ({
+  buildConditionExpr: (args: Record<string, unknown>) => ({ ...args }),
+  convertFromExpr: (expr?: { expression?: string }) =>
+    conditionByExpression.value[expr?.expression ?? ""] ?? {},
+  readableCondition: (expr?: { expression?: string }) =>
+    conditionByExpression.value[expr?.expression ?? ""] ?? {},
+  stringifyConditionExpression: () => "",
+}));
+
+vi.mock("@/lib/memberBindings", () => ({
+  getMemberBindings: () => memberBindingList.value,
+  groupProjectRoleBindings: () => [],
+}));
+
+vi.mock("@bufbuild/protobuf", () => ({
+  create: (_schema: unknown, init?: Record<string, unknown>) => ({ ...init }),
+}));
+
+vi.mock("react-i18next", () => ({
+  initReactI18next: { type: "3rdParty", init: () => {} },
+  useTranslation: () => ({ t: (key: string) => key }),
+}));
+
+const projectIamPolicy = { bindings: [] as unknown[] };
+
+vi.mock("@/stores", () => ({
+  pushNotification: mockPushNotification,
+}));
+
+vi.mock("@/hooks/useAppState", () => ({
+  useCurrentUser: () => ({
+    email: "me@example.com",
+    name: "users/me@example.com",
+  }),
+  useEnvironmentList: () => [],
+  usePlanFeature: () => true,
+}));
+
+vi.mock("@/stores/app", () => {
+  const buildState = () => ({
+    batchGetOrFetchUsers: vi.fn(async () => []),
+    roleList: roleList.value,
+    workspacePolicy: { bindings: [] },
+    patchWorkspaceIamPolicy: vi.fn(),
+    findWorkspaceRolesByMember: () => [],
+    fetchWorkspaceIamPolicy: vi.fn(async () => undefined),
+    // MembersPage now subscribes to projectPoliciesByName directly so it
+    // re-renders when loadProjectIamPolicy() resolves. The getter form is
+    // still used inside async handlers.
+    projectPoliciesByName: { "projects/sample-project": projectIamPolicy },
+    getProjectIamPolicy: () => projectIamPolicy,
+    updateProjectIamPolicy: mockUpdateProjectIamPolicy,
+    loadProjectIamPolicy: vi.fn(async () => undefined),
+    projectsByName: {},
+    getProjectByName: (name: string) => ({
+      allowRequestRole: true,
+      name,
+      permissions: ["bb.projects.setIamPolicy"],
+      state: 1,
+    }),
+    isSaaSMode: () => false,
+    workspaceResourceName: () => "workspaces/default",
+    userCountInIam: () => 1,
+    userCountLimit: () => 10,
+    hasFeature: () => true,
+    settingsByName: {},
+    getOrFetchSettingByName: vi.fn(),
+    getSettingByName: () => undefined,
+    getWorkspaceProfile: () => ({
+      maximumRoleExpiration:
+        maximumRoleExpirationSeconds.value === undefined
+          ? undefined
+          : { seconds: BigInt(maximumRoleExpirationSeconds.value) },
+      maximumRequestExpiration:
+        maximumRequestExpirationSeconds.value === undefined
+          ? undefined
+          : { seconds: BigInt(maximumRequestExpirationSeconds.value) },
+    }),
+  });
+  const useAppStore = (selector?: (state: unknown) => unknown) =>
+    selector ? selector(buildState()) : buildState();
+  useAppStore.getState = () => buildState();
+  return { useAppStore };
+});
+
+vi.mock("./MemberDatabaseResourceName", () => ({
+  MemberDatabaseResourceName: () => null,
+}));
+
+vi.mock("@/components/HumanizeTs", () => ({
+  HumanizeTs: ({ tsMs }: { tsMs: number }) =>
+    createElement("time", {}, new Date(tsMs).toISOString()),
+}));
+
+vi.mock("@/modules/access-control/RequestRoleSheet", () => ({
+  RequestRoleSheet: () => null,
+}));
+
+import { buildCELExpr } from "@/modules/cel";
+import {
+  getRoleEnvironmentLimitationKind,
+  getRolesEnvironmentLimitationKind,
+} from "@/lib/project-member/utils";
+import { directExecutionDriver } from "@/test-utils/directExecutionDriver";
+import { nativeChange } from "@/test-utils/nativeChange";
+import { MembersPage } from "./MembersPage";
+
+let container: HTMLDivElement;
+let root: ReturnType<typeof createRoot>;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  maximumRoleExpirationSeconds.value = undefined;
+  maximumRequestExpirationSeconds.value = undefined;
+  accountSelectProps.value = undefined;
+  roleList.value = [{ name: "roles/sqlEditorUser", permissions: [] }];
+  memberBindingList.value = [];
+  conditionByExpression.value = {};
+  projectIamPolicy.bindings = [];
+  container = document.createElement("div");
+  document.body.appendChild(container);
+  root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => {
+    root.unmount();
+  });
+  document.body.removeChild(container);
+});
+
+async function renderPage(): Promise<void> {
+  await act(async () => {
+    root.render(createElement(MembersPage, { projectId: "sample-project" }));
+    await Promise.resolve();
+  });
+}
+
+async function renderWorkspacePage(): Promise<void> {
+  await act(async () => {
+    root.render(createElement(MembersPage));
+    await Promise.resolve();
+  });
+}
+
+async function flush(): Promise<void> {
+  await act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+}
+
+describe("MembersPage project role grant drawer", () => {
+  it("provides workspace and project parents to the account selector", async () => {
+    await renderPage();
+
+    const grantButton = [...container.querySelectorAll("button")].find(
+      (button) => button.textContent === "settings.members.grant-access"
+    ) as HTMLButtonElement;
+    await act(async () => {
+      grantButton.click();
+    });
+    await flush();
+
+    expect(accountSelectProps.value?.accountParents).toEqual([
+      "workspaces/default",
+      "projects/sample-project",
+    ]);
+  });
+
+  it("uses maximum role expiration instead of request expiration for direct role grants", async () => {
+    maximumRequestExpirationSeconds.value = 30 * 24 * 60 * 60;
+
+    await renderPage();
+
+    const grantButton = [...container.querySelectorAll("button")].find(
+      (button) => button.textContent === "settings.members.grant-access"
+    ) as HTMLButtonElement;
+    await act(async () => {
+      grantButton.click();
+    });
+    await flush();
+
+    const roleInput = container.querySelector(
+      "[data-testid='role-select']"
+    ) as HTMLInputElement;
+    await act(async () => {
+      nativeChange(roleInput, "roles/sqlEditorUser");
+    });
+    await flush();
+
+    expect(container.textContent).not.toContain(
+      "common.expiration-max-hint"
+    );
+
+    maximumRoleExpirationSeconds.value = 7 * 24 * 60 * 60;
+    maximumRequestExpirationSeconds.value = undefined;
+
+    await renderPage();
+    await act(async () => {
+      (
+        [...container.querySelectorAll("button")].find(
+          (button) => button.textContent === "settings.members.grant-access"
+        ) as HTMLButtonElement
+      ).click();
+    });
+    await flush();
+
+    const roleInputWithRoleCap = container.querySelector(
+      "[data-testid='role-select']"
+    ) as HTMLInputElement;
+    await act(async () => {
+      nativeChange(roleInputWithRoleCap, "roles/sqlEditorUser");
+    });
+    await flush();
+
+    expect(container.textContent).toContain(
+      "common.expiration-max-hint"
+    );
+  });
+
+  it("uses the graphical expression editor for database CEL scope", async () => {
+    await renderPage();
+
+    const grantButton = [...container.querySelectorAll("button")].find(
+      (button) => button.textContent === "settings.members.grant-access"
+    ) as HTMLButtonElement;
+    await act(async () => {
+      grantButton.click();
+    });
+    await flush();
+
+    const accountButton = container.querySelector(
+      "[data-testid='account-select']"
+    ) as HTMLButtonElement;
+    await act(async () => {
+      accountButton.click();
+    });
+
+    const roleInput = container.querySelector(
+      "[data-testid='role-select']"
+    ) as HTMLInputElement;
+    await act(async () => {
+      nativeChange(roleInput, "roles/sqlEditorUser");
+    });
+    await flush();
+
+    const expressionRadio = [
+      ...container.querySelectorAll<HTMLElement>('[role="radio"]'),
+    ].find(
+      (radio) => radio.parentElement?.textContent === "CEL Expression"
+    ) as HTMLElement;
+    await act(async () => {
+      expressionRadio.click();
+    });
+    await flush();
+
+    expect(
+      container.querySelector("[data-testid='expr-editor']")
+    ).not.toBeNull();
+    expect(
+      container.querySelector(
+        "textarea[placeholder='e.g. resource.database_name.startsWith(\"employee_\")']"
+      )
+    ).toBeNull();
+  });
+
+  it("shows an error when CEL expression parsing fails", async () => {
+    vi.mocked(buildCELExpr).mockRejectedValueOnce(new Error("parse failed"));
+
+    await renderPage();
+
+    const grantButton = [...container.querySelectorAll("button")].find(
+      (button) => button.textContent === "settings.members.grant-access"
+    ) as HTMLButtonElement;
+    await act(async () => {
+      grantButton.click();
+    });
+    await flush();
+
+    const accountButton = container.querySelector(
+      "[data-testid='account-select']"
+    ) as HTMLButtonElement;
+    await act(async () => {
+      accountButton.click();
+    });
+
+    const roleInput = container.querySelector(
+      "[data-testid='role-select']"
+    ) as HTMLInputElement;
+    await act(async () => {
+      nativeChange(roleInput, "roles/sqlEditorUser");
+    });
+    await flush();
+
+    const expressionRadio = [
+      ...container.querySelectorAll<HTMLElement>('[role="radio"]'),
+    ].find(
+      (radio) => radio.parentElement?.textContent === "CEL Expression"
+    ) as HTMLElement;
+    await act(async () => {
+      expressionRadio.click();
+    });
+    await flush();
+
+    const createButton = [...container.querySelectorAll("button")].find(
+      (button) => button.textContent === "common.create"
+    ) as HTMLButtonElement;
+    await act(async () => {
+      createButton.click();
+    });
+    await flush();
+
+    expect(mockPushNotification).toHaveBeenCalledWith({
+      module: "bytebase",
+      style: "CRITICAL",
+      title: "project.members.request-role.failed-to-build-expression",
+    });
+    expect(mockUpdateProjectIamPolicy).not.toHaveBeenCalled();
+  });
+});
+
+describe("MembersPage direct DDL/DML execution", () => {
+  const isDdlRole = (role: string) =>
+    role === "roles/sqlEditorUser" ? "DDL/DML" : undefined;
+  beforeEach(() => {
+    vi.mocked(getRoleEnvironmentLimitationKind).mockImplementation(isDdlRole);
+    vi.mocked(getRolesEnvironmentLimitationKind).mockImplementation(
+      (roles: string[]) =>
+        roles.map(isDdlRole).find((kind) => kind !== undefined)
+    );
+  });
+  afterEach(() => {
+    // Back to the module mock's `() => undefined`.
+    vi.mocked(getRoleEnvironmentLimitationKind).mockReset();
+    vi.mocked(getRolesEnvironmentLimitationKind).mockReset();
+  });
+  async function clickGrantAccess(): Promise<void> {
+    const grantButton = [...container.querySelectorAll("button")].find(
+      (button) => button.textContent === "settings.members.grant-access"
+    ) as HTMLButtonElement;
+    await act(async () => {
+      grantButton.click();
+    });
+    await flush();
+  }
+  async function openGrantDrawerWithRole(role: string): Promise<void> {
+    await renderPage();
+    await clickGrantAccess();
+    await act(async () => {
+      (
+        container.querySelector(
+          "[data-testid='account-select']"
+        ) as HTMLButtonElement
+      ).click();
+    });
+    await selectRole(role);
+  }
+  const field = directExecutionDriver(flush);
+  async function selectRole(role: string): Promise<void> {
+    await act(async () => {
+      nativeChange(
+        container.querySelector(
+          "[data-testid='role-select']"
+        ) as HTMLInputElement,
+        role
+      );
+    });
+    await flush();
+  }
+  function getCreateButton(): HTMLButtonElement {
+    return [...container.querySelectorAll("button")].find(
+      (button) => button.textContent === "common.create"
+    ) as HTMLButtonElement;
+  }
+  async function clickCreate(): Promise<void> {
+    await act(async () => {
+      getCreateButton().click();
+    });
+    await flush();
+  }
+  function savedEnvironments(): string[] | undefined {
+    expect(mockUpdateProjectIamPolicy).toHaveBeenCalledTimes(1);
+    const policy = mockUpdateProjectIamPolicy.mock.calls[0][1] as {
+      bindings: { condition: { environments?: string[] } }[];
+    };
+    return policy.bindings.at(-1)?.condition.environments;
+  }
+
+  it("shows the role's description under the select", async () => {
+    await openGrantDrawerWithRole("roles/sqlEditorUser");
+    expect(container.textContent).toContain("DESC(roles/sqlEditorUser)");
+  });
+
+  it("off by default hands the condition builder the empty list, as the old empty picker did", async () => {
+    await openGrantDrawerWithRole("roles/sqlEditorUser");
+    expect(field.getSwitch().getAttribute("aria-checked")).toBe("false");
+    expect(container.textContent).toContain(
+      "project.members.direct-execution.none"
+    );
+    expect(container.querySelector("[data-testid='env-multi-select']")).toBeNull();
+    await clickCreate();
+    expect(savedEnvironments()).toEqual([]);
+  });
+
+  it("on with nothing picked cannot be created", async () => {
+    await openGrantDrawerWithRole("roles/sqlEditorUser");
+    await field.toggle();
+    expect(container.textContent).toContain(
+      "project.members.direct-execution.environment-required"
+    );
+    expect(getCreateButton().disabled).toBe(true);
+  });
+
+  it("on with a pick writes the picked list and shows the grant lead", async () => {
+    await openGrantDrawerWithRole("roles/sqlEditorUser");
+    await field.toggle();
+    await field.pickStaging();
+    const callout = container.querySelector(
+      "[data-testid='direct-execution-callout']"
+    ) as HTMLElement;
+    expect(callout.getAttribute("data-lead")).toBe("grant");
+    expect(callout.getAttribute("data-envs")).toBe("environments/staging");
+    expect(getCreateButton().disabled).toBe(false);
+    await clickCreate();
+    expect(savedEnvironments()).toEqual(["environments/staging"]);
+  });
+
+  it("a role change turns the switch off", async () => {
+    await openGrantDrawerWithRole("roles/sqlEditorUser");
+    await field.toggle();
+    expect(field.getSwitch().getAttribute("aria-checked")).toBe("true");
+    await selectRole("roles/projectOwner");
+    expect(field.getSwitch()).toBeNull();
+    await selectRole("roles/sqlEditorUser");
+    expect(field.getSwitch().getAttribute("aria-checked")).toBe("false");
+    expect(container.textContent).not.toContain(
+      "project.members.direct-execution.environment-required"
+    );
+  });
+
+  it("the workspace sheet says an unscoped grant runs everywhere, for a role that carries the permission", async () => {
+    await renderWorkspacePage();
+    await clickGrantAccess();
+    const callout = () =>
+      container.querySelector("[data-testid='direct-execution-callout']");
+    expect(callout()).toBeNull();
+    await selectRole("roles/projectViewer");
+    expect(callout()).toBeNull();
+    await selectRole("roles/sqlEditorUser");
+    expect(callout()?.getAttribute("data-lead")).toBe("binding");
+    expect(callout()?.getAttribute("data-scope")).toBe("all");
+  });
+});
+
+describe("MembersPage onboarding intro", () => {
+  it("binds Grant Access only on the editable workspace page", async () => {
+    await renderWorkspacePage();
+
+    expect(mockUseProductIntro).toHaveBeenCalledWith({
+      id: "grant-access",
+      title: "workspace-setup-guide.intro.grant-access-title",
+      description: "workspace-setup-guide.intro.grant-access-description",
+      disabled: false,
+    });
+    const grantButton = [...container.querySelectorAll("button")].find(
+      (button) => button.textContent === "settings.members.grant-access"
+    );
+    expect(grantButton).toHaveAttribute(
+      "data-product-intro-target",
+      "grant-access"
+    );
+
+    mockUseProductIntro.mockClear();
+    await renderPage();
+    expect(mockUseProductIntro).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "grant-access", disabled: true })
+    );
+  });
+});
+
+describe("MembersPage workspace role grant drawer", () => {
+  it("shows the selected roles' permissions", async () => {
+    roleList.value = [
+      {
+        name: "roles/workspaceDBA",
+        permissions: ["bb.instances.get", "bb.instances.list"],
+      },
+    ];
+    await renderWorkspacePage();
+
+    const grantButton = [...container.querySelectorAll("button")].find(
+      (button) => button.textContent === "settings.members.grant-access"
+    ) as HTMLButtonElement;
+    await act(async () => {
+      grantButton.click();
+    });
+    await flush();
+
+    const roleInput = container.querySelector(
+      "[data-testid='role-select']"
+    ) as HTMLInputElement;
+    await act(async () => {
+      nativeChange(roleInput, "roles/workspaceDBA");
+    });
+    await flush();
+
+    expect(container.textContent).toContain("common.permissions");
+    expect(container.textContent).toContain("bb.instances.get");
+    expect(container.textContent).toContain("bb.instances.list");
+  });
+});
+
+describe("MembersPage member drawer", () => {
+  const member = "user:dev1@example.com";
+
+  async function openMemberDrawer(): Promise<void> {
+    memberBindingList.value = [
+      {
+        type: "users",
+        title: "Dev One",
+        binding: member,
+        user: { email: "dev1@example.com", name: "users/dev1@example.com" },
+        workspaceLevelRoles: new Set(),
+        projectRoleBindings: projectIamPolicy.bindings,
+      },
+    ];
+    await renderPage();
+    const editButton = container.querySelector(
+      "button[aria-label='common.edit']"
+    ) as HTMLButtonElement;
+    await act(async () => {
+      editButton.click();
+    });
+    await flush();
+  }
+
+  it("shows each binding's expiration once, in its card header, not as a column", async () => {
+    projectIamPolicy.bindings = [
+      { role: "roles/projectDeveloper", members: [member] },
+      {
+        role: "roles/sqlEditorUser",
+        members: [member],
+        parsedExpr: { expression: "scoped" },
+      },
+    ];
+    conditionByExpression.value = {
+      scoped: {
+        expiredTime: "2099-01-01T00:00:00.000Z",
+        databaseResources: [
+          { databaseFullName: "instances/prod/databases/hr", table: "a" },
+          { databaseFullName: "instances/prod/databases/hr", table: "b" },
+        ],
+      },
+    };
+    await openMemberDrawer();
+
+    const headers = [...container.querySelectorAll("th")].map(
+      (th) => th.textContent
+    );
+    expect(headers).not.toContain("common.expiration");
+    expect(container.textContent).toContain(
+      "common.expirationproject.members.never-expires"
+    );
+    expect(
+      container.textContent?.split("2099-01-01T00:00:00.000Z").length
+    ).toBe(2);
+  });
+
+  it("shows the full CEL for a pattern scope instead of an all-resource table", async () => {
+    const expression = 'resource.table_name.contains("archive")';
+    projectIamPolicy.bindings = [
+      {
+        role: "roles/sqlEditorUser",
+        members: [member],
+        condition: { expression },
+        parsedExpr: { expression: "pattern" },
+      },
+    ];
+    conditionByExpression.value = {
+      pattern: { expiredTime: "2099-01-01T00:00:00.000Z" },
+    };
+    await openMemberDrawer();
+
+    expect(container.querySelector("pre")?.textContent).toBe(expression);
+    expect(container.querySelector('[data-testid="sheet"] table')).toBeNull();
+    expect(container.textContent).toContain("2099-01-01T00:00:00.000Z");
+  });
+
+  it("drops every card of a revoked role, even when the policy holds the same binding twice", async () => {
+    const duplicate = { role: "roles/sqlEditorUser", members: [member] };
+    const kept = { role: "roles/projectDeveloper", members: [member] };
+    projectIamPolicy.bindings = [duplicate, { ...duplicate }, kept];
+    await openMemberDrawer();
+    const cardDeleteButtons = () =>
+      container.querySelectorAll("button[title='common.delete']");
+    expect(cardDeleteButtons()).toHaveLength(3);
+
+    projectIamPolicy.bindings = [kept];
+    await renderPage();
+    await flush();
+
+    expect(cardDeleteButtons()).toHaveLength(1);
+  });
+});

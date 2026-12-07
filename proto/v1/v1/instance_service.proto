@@ -1,0 +1,1174 @@
+syntax = "proto3";
+
+package bytebase.v1;
+
+import "buf/validate/validate.proto";
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/duration.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/field_mask.proto";
+import "google/protobuf/timestamp.proto";
+import "google/rpc/status.proto";
+import "v1/annotation.proto";
+import "v1/common.proto";
+import "v1/instance_role_service.proto";
+
+option go_package = "github.com/bytebase/bytebase/backend/generated-go/v1";
+
+// InstanceService manages database instances and their connections.
+service InstanceService {
+  // Gets a database instance by name.
+  // Permissions required: bb.instances.get
+  rpc GetInstance(GetInstanceRequest) returns (Instance) {
+    option (google.api.http) = {
+      get: "/v1/{name=instances/*}"
+      additional_bindings: {get: "/v1/{name=projects/*/instances/*}"}
+    };
+    option (google.api.method_signature) = "name";
+    option (bytebase.v1.permission) = "bb.instances.get";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.mcp_method_class) = READ;
+  }
+
+  // Lists database instances, optionally within a project.
+  // Permissions required: bb.instances.list
+  rpc ListInstances(ListInstancesRequest) returns (ListInstancesResponse) {
+    option (google.api.http) = {
+      get: "/v1/instances"
+      additional_bindings: {get: "/v1/{parent=projects/*}/instances"}
+    };
+    option (google.api.method_signature) = "";
+    option (bytebase.v1.permission) = "bb.instances.list";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.mcp_method_class) = READ;
+  }
+
+  // Creates a new database instance.
+  // Permissions required: bb.instances.create
+  rpc CreateInstance(CreateInstanceRequest) returns (Instance) {
+    option (google.api.http) = {
+      post: "/v1/instances"
+      body: "instance"
+      additional_bindings: {
+        post: "/v1/{parent=projects/*}/instances"
+        body: "instance"
+      }
+    };
+    option (google.api.method_signature) = "instance";
+    option (bytebase.v1.permission) = "bb.instances.create";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.audit) = true;
+    option (bytebase.v1.mcp_method_class) = WRITE;
+  }
+
+  // Discovers Neon branches without persisting the management API key.
+  // Permissions required: bb.instances.create
+  rpc DiscoverNeonBranches(DiscoverNeonBranchesRequest) returns (DiscoverNeonBranchesResponse) {
+    option (google.api.http) = {
+      post: "/v1/instances:discoverNeonBranches"
+      body: "*"
+      additional_bindings: {
+        post: "/v1/{parent=projects/*}/instances:discoverNeonBranches"
+        body: "*"
+      }
+    };
+    option (bytebase.v1.permission) = "bb.instances.create";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.audit) = true;
+    option (bytebase.v1.mcp_method_class) = EXCLUDED;
+    option (bytebase.v1.mcp_denial_reason) = ADMINISTERS_THE_WORKSPACE;
+  }
+
+  // Registers instances resolved from a vendor's control plane. Synchronous;
+  // entries succeed or fail independently and successes are not rolled back.
+  // Registration does not wait for instance synchronization.
+  // Permissions required: bb.instances.create
+  rpc ImportInstances(ImportInstancesRequest) returns (ImportInstancesResponse) {
+    option (google.api.http) = {
+      post: "/v1/instances:import"
+      body: "*"
+      additional_bindings: {
+        post: "/v1/{parent=projects/*}/instances:import"
+        body: "*"
+      }
+    };
+    option (bytebase.v1.permission) = "bb.instances.create";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.audit) = true;
+    option (bytebase.v1.mcp_method_class) = EXCLUDED;
+    option (bytebase.v1.mcp_denial_reason) = ADMINISTERS_THE_WORKSPACE;
+  }
+
+  // Prepares a Sample Project Instance for a project.
+  // Permissions required: bb.instances.create
+  rpc PrepareSampleProjectInstance(PrepareSampleProjectInstanceRequest) returns (Instance) {
+    option (google.api.http) = {
+      post: "/v1/{parent=projects/*}/instances:prepareSampleProjectInstance"
+      body: "*"
+    };
+    option (google.api.method_signature) = "parent";
+    option (bytebase.v1.permission) = "bb.instances.create";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.audit) = true;
+    option (bytebase.v1.mcp_method_class) = EXCLUDED;
+    option (bytebase.v1.mcp_denial_reason) = ADMINISTERS_THE_WORKSPACE;
+  }
+
+  // Updates a database instance.
+  // Permissions required: bb.instances.update
+  rpc UpdateInstance(UpdateInstanceRequest) returns (Instance) {
+    option (google.api.http) = {
+      patch: "/v1/{instance.name=instances/*}"
+      body: "instance"
+      additional_bindings: {
+        patch: "/v1/{instance.name=projects/*/instances/*}"
+        body: "instance"
+      }
+    };
+    option (google.api.method_signature) = "instance,update_mask";
+    option (bytebase.v1.permission) = "bb.instances.update";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.audit) = true;
+    option (bytebase.v1.mcp_method_class) = EXCLUDED;
+    option (bytebase.v1.mcp_denial_reason) = ADMINISTERS_THE_WORKSPACE;
+  }
+
+  // Deletes or soft-deletes a database instance.
+  // Soft-delete requests fail with FAILED_PRECONDITION while any task run
+  // targeting the instance is pending, available, or running.
+  // Permissions required: bb.instances.delete
+  rpc DeleteInstance(DeleteInstanceRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      delete: "/v1/{name=instances/*}"
+      additional_bindings: {delete: "/v1/{name=projects/*/instances/*}"}
+    };
+    option (google.api.method_signature) = "name";
+    option (bytebase.v1.permission) = "bb.instances.delete";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.audit) = true;
+    option (bytebase.v1.mcp_method_class) = EXCLUDED;
+    option (bytebase.v1.mcp_denial_reason) = ADMINISTERS_THE_WORKSPACE;
+  }
+
+  // Restores a soft-deleted database instance.
+  // Restore requests fail with FAILED_PRECONDITION while any task run targeting
+  // the instance is pending, available, or running.
+  // Permissions required: bb.instances.undelete
+  rpc UndeleteInstance(UndeleteInstanceRequest) returns (Instance) {
+    option (google.api.http) = {
+      post: "/v1/{name=instances/*}:undelete"
+      body: "*"
+      additional_bindings: {
+        post: "/v1/{name=projects/*/instances/*}:undelete"
+        body: "*"
+      }
+    };
+    option (bytebase.v1.permission) = "bb.instances.undelete";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.audit) = true;
+    option (bytebase.v1.mcp_method_class) = EXCLUDED;
+    option (bytebase.v1.mcp_denial_reason) = ADMINISTERS_THE_WORKSPACE;
+  }
+
+  // Syncs database schemas and metadata from an instance.
+  // Permissions required: bb.instances.sync
+  rpc SyncInstance(SyncInstanceRequest) returns (SyncInstanceResponse) {
+    option (google.api.http) = {
+      post: "/v1/{name=instances/*}:sync"
+      body: "*"
+      additional_bindings: {
+        post: "/v1/{name=projects/*/instances/*}:sync"
+        body: "*"
+      }
+    };
+    option (bytebase.v1.permission) = "bb.instances.sync";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.mcp_method_class) = WRITE;
+  }
+
+  // Lists all databases within an instance without creating them.
+  // Permissions required: bb.instances.get
+  rpc ListInstanceDatabase(ListInstanceDatabaseRequest) returns (ListInstanceDatabaseResponse) {
+    option (google.api.http) = {
+      post: "/v1/{name=instances/*}:databases"
+      body: "*"
+      additional_bindings: {
+        post: "/v1/{name=projects/*/instances/*}:databases"
+        body: "*"
+      }
+    };
+    option (bytebase.v1.permission) = "bb.instances.get";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.mcp_method_class) = EXCLUDED;
+    option (bytebase.v1.mcp_denial_reason) = ADMINISTERS_THE_WORKSPACE;
+  }
+
+  // Syncs multiple instances in a single request.
+  // Permissions required: bb.instances.sync
+  rpc BatchSyncInstances(BatchSyncInstancesRequest) returns (BatchSyncInstancesResponse) {
+    option (google.api.http) = {
+      post: "/v1/instances:batchSync"
+      body: "*"
+      additional_bindings: {
+        post: "/v1/{parent=projects/*}/instances:batchSync"
+        body: "*"
+      }
+    };
+    option (bytebase.v1.permission) = "bb.instances.sync";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.mcp_method_class) = WRITE;
+  }
+
+  // Updates multiple instances in a single request.
+  // Permissions required: bb.instances.update
+  rpc BatchUpdateInstances(BatchUpdateInstancesRequest) returns (BatchUpdateInstancesResponse) {
+    option (google.api.http) = {
+      post: "/v1/instances:batchUpdate"
+      body: "*"
+      additional_bindings: {
+        post: "/v1/{parent=projects/*}/instances:batchUpdate"
+        body: "*"
+      }
+    };
+    option (bytebase.v1.permission) = "bb.instances.update";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.audit) = true;
+    option (bytebase.v1.mcp_method_class) = EXCLUDED;
+    option (bytebase.v1.mcp_denial_reason) = ADMINISTERS_THE_WORKSPACE;
+  }
+
+  // Adds a read-only data source to an instance.
+  // Permissions required: bb.instances.update
+  rpc AddDataSource(AddDataSourceRequest) returns (Instance) {
+    option (google.api.http) = {
+      post: "/v1/{name=instances/*}:addDataSource"
+      body: "*"
+      additional_bindings: {
+        post: "/v1/{name=projects/*/instances/*}:addDataSource"
+        body: "*"
+      }
+    };
+    option (bytebase.v1.permission) = "bb.instances.update";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.audit) = true;
+    option (bytebase.v1.mcp_method_class) = EXCLUDED;
+    option (bytebase.v1.mcp_denial_reason) = ADMINISTERS_THE_WORKSPACE;
+  }
+
+  // Removes a read-only data source from an instance.
+  // Permissions required: bb.instances.update
+  rpc RemoveDataSource(RemoveDataSourceRequest) returns (Instance) {
+    option (google.api.http) = {
+      post: "/v1/{name=instances/*}:removeDataSource"
+      body: "*"
+      additional_bindings: {
+        post: "/v1/{name=projects/*/instances/*}:removeDataSource"
+        body: "*"
+      }
+    };
+    option (bytebase.v1.permission) = "bb.instances.update";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.audit) = true;
+    option (bytebase.v1.mcp_method_class) = EXCLUDED;
+    option (bytebase.v1.mcp_denial_reason) = ADMINISTERS_THE_WORKSPACE;
+  }
+
+  // Updates a data source configuration.
+  // Permissions required: bb.instances.update
+  rpc UpdateDataSource(UpdateDataSourceRequest) returns (Instance) {
+    option (google.api.http) = {
+      patch: "/v1/{name=instances/*}:updateDataSource"
+      body: "data_source"
+      additional_bindings: {
+        patch: "/v1/{name=projects/*/instances/*}:updateDataSource"
+        body: "data_source"
+      }
+    };
+    option (google.api.method_signature) = "data_source,update_mask";
+    option (bytebase.v1.permission) = "bb.instances.update";
+    option (bytebase.v1.auth_method) = IAM;
+    option (bytebase.v1.audit) = true;
+    option (bytebase.v1.mcp_method_class) = FORBIDDEN;
+    option (bytebase.v1.mcp_denial_reason) = MINTS_CREDENTIAL_FOR_OTHERS;
+  }
+}
+
+message GetInstanceRequest {
+  // The name of the instance to retrieve.
+  // Format: instances/{instance} or projects/{project}/instances/{instance}
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/Instance"}
+  ];
+}
+
+message ListInstancesRequest {
+  // The parent, which owns this collection of instances.
+  // Format: projects/{project}. If omitted, only workspace instances are
+  // returned. Wildcard project parents are not supported. When set, the
+  // `project` filter must be omitted or match this parent.
+  optional string parent = 6 [(google.api.resource_reference) = {child_type: "bytebase.com/Instance"}];
+
+  // The maximum number of instances to return. The service may return fewer than
+  // this value.
+  // If unspecified, at most 10 instances will be returned.
+  // The maximum value is 1000; values above 1000 will be coerced to 1000.
+  int32 page_size = 1;
+
+  // A page token, received from a previous `ListInstances` call.
+  // Provide this to retrieve the subsequent page.
+  //
+  // When paginating, all other parameters provided to `ListInstances` must match
+  // the call that provided the page token.
+  string page_token = 2;
+
+  // Show deleted instances if specified.
+  bool show_deleted = 3;
+
+  // Filter the instance.
+  // The syntax and semantics of CEL are documented at https://github.com/google/cel-spec
+  //
+  // Supported filters:
+  // - name: the instance name, support "==" and ".contains()" operator.
+  // - resource_id: the instance id, support "==" and ".contains()" operator.
+  // - environment: the environment full name in "environments/{id}" format, support "==" operator.
+  // - state: the instance state, check State enum for values, support "==" operator.
+  // - engine: the instance engine, check Engine enum for values. Support "==", "in [xx]", "!(in [xx])" operator.
+  // - host: the instance host, support "==" and ".contains()" operator.
+  // - port: the instance port, support "==" and ".contains()" operator.
+  // - project: the project full name in "projects/{id}" format, support "==" operator.
+  // - labels.{key}: the instance label, support "==" and "in" operators.
+  //
+  // For example:
+  // name == "sample instance"
+  // name.contains("sample")
+  // resource_id == "sample-instance"
+  // resource_id.contains("sample")
+  // state == "DELETED"
+  // environment == "environments/test"
+  // environment == "" (find instances which environment is not set)
+  // engine == "MYSQL"
+  // engine in ["MYSQL", "POSTGRES"]
+  // !(engine in ["MYSQL", "POSTGRES"])
+  // host == "127.0.0.1"
+  // host.contains("127.0")
+  // port == "54321"
+  // port.contains("543")
+  // labels.org_group == "infrastructure"
+  // labels.environment in ["prod", "production"]
+  // project == "projects/sample-project"
+  // You can combine filter conditions like:
+  // name.contains("sample") && environment == "environments/test"
+  // host == "127.0.0.1" && port == "54321"
+  string filter = 4;
+
+  // The order by of instances.
+  // Support title, environment. The default sorting order is ascending.
+  // For example:
+  // - order_by = "title"
+  // - order_by = "title desc"
+  // - order_by = "title desc, environment asc"
+  string order_by = 5;
+}
+
+message ListInstancesResponse {
+  // The instances from the specified request.
+  repeated Instance instances = 1;
+
+  // A token, which can be sent as `page_token` to retrieve the next page.
+  // If this field is omitted, there are no subsequent pages.
+  string next_page_token = 2;
+}
+
+message CreateInstanceRequest {
+  reserved 4;
+  reserved "initial_database_project";
+
+  // The parent, which owns this collection of instances.
+  // Format: projects/{project}. If omitted, the instance is created in the
+  // workspace collection.
+  optional string parent = 5 [(google.api.resource_reference) = {child_type: "bytebase.com/Instance"}];
+
+  // The instance to create.
+  Instance instance = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The ID to use for the instance, which will become the final component of
+  // the instance's resource name.
+  //
+  // This value should be 4-63 characters, and valid characters
+  // are /[a-z][0-9]-/.
+  string instance_id = 2;
+
+  // Validate only also tests the data source connection.
+  bool validate_only = 3;
+}
+
+message PrepareSampleProjectInstanceRequest {
+  // The project that owns the sample instance.
+  // Format: projects/{project}
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/Project"}
+  ];
+}
+
+message UpdateInstanceRequest {
+  // The instance to update.
+  //
+  // The instance's `name` field is used to identify the instance to update.
+  // Format: instances/{instance} or projects/{project}/instances/{instance}
+  Instance instance = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The list of fields to update.
+  google.protobuf.FieldMask update_mask = 2;
+
+  // If set to true, and the instance is not found, a new instance will be created.
+  // In this situation, `update_mask` is ignored. A project-nested name creates
+  // the instance only under its encoded active, non-default project; it never
+  // falls back to a workspace instance.
+  bool allow_missing = 3;
+}
+
+message DeleteInstanceRequest {
+  // The name of the instance to delete.
+  // Format: instances/{instance} or projects/{project}/instances/{instance}
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/Instance"}
+  ];
+
+  // If set to true, a workspace instance's databases are moved to the default
+  // project before the instance is soft-deleted. Project instances reject this
+  // option because their databases must remain in the owning project.
+  bool force = 2;
+
+  // If set to true, permanently purge the soft-deleted instance and all related resources.
+  // This operation is irreversible. Following AIP-165, this should only be used for
+  // administrative cleanup of old soft-deleted instances.
+  // The instance must already be soft-deleted for this to work.
+  bool purge = 3;
+}
+
+message UndeleteInstanceRequest {
+  // The name of the deleted instance.
+  // Format: instances/{instance} or projects/{project}/instances/{instance}
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/Instance"}
+  ];
+}
+
+message SyncInstanceRequest {
+  // The name of instance.
+  // Format: instances/{instance} or projects/{project}/instances/{instance}
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/Instance"}
+  ];
+
+  // When full sync is enabled, all databases in the instance will be synchronized. Otherwise, only
+  // the instance metadata (such as the database list) and any newly discovered databases will be synced.
+  bool enable_full_sync = 2;
+}
+
+message ListInstanceDatabaseRequest {
+  // The name of the instance.
+  // Format: instances/{instance} or projects/{project}/instances/{instance}
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/Instance"}
+  ];
+
+  // The target instance. We need to set this field if the target instance is not created yet.
+  optional Instance instance = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ListInstanceDatabaseResponse {
+  // All database name list in the instance.
+  repeated string databases = 1;
+}
+
+message SyncInstanceResponse {
+  // All database name list in the instance.
+  repeated string databases = 1;
+}
+
+message BatchSyncInstancesRequest {
+  // The parent, which owns this collection of instances.
+  // Format: projects/{project}. If omitted, all targets must be workspace
+  // instances; otherwise, every target must belong to this project collection.
+  optional string parent = 2 [(google.api.resource_reference) = {child_type: "bytebase.com/Instance"}];
+
+  // The request message specifying the instances to sync.
+  // A maximum of 1000 instances can be synced in a batch.
+  repeated SyncInstanceRequest requests = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message BatchSyncInstancesResponse {}
+
+message BatchUpdateInstancesRequest {
+  // The parent, which owns this collection of instances.
+  // Format: projects/{project}. If omitted, all targets must be workspace
+  // instances; otherwise, every target must belong to this project collection.
+  optional string parent = 2 [(google.api.resource_reference) = {child_type: "bytebase.com/Instance"}];
+
+  // The request message specifying the resources to update.
+  repeated UpdateInstanceRequest requests = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message BatchUpdateInstancesResponse {
+  repeated Instance instances = 1;
+}
+
+message AddDataSourceRequest {
+  // The name of the instance to add a data source to.
+  // Format: instances/{instance} or projects/{project}/instances/{instance}
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/Instance"}
+  ];
+
+  // Identified by data source ID.
+  // Only READ_ONLY data source can be added.
+  DataSource data_source = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // Validate only also tests the data source connection.
+  bool validate_only = 3;
+}
+
+message RemoveDataSourceRequest {
+  // The name of the instance to remove a data source from.
+  // Format: instances/{instance} or projects/{project}/instances/{instance}
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/Instance"}
+  ];
+
+  // Identified by data source ID.
+  // Only READ_ONLY data source can be removed.
+  DataSource data_source = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+message UpdateDataSourceRequest {
+  // The name of the instance to update a data source.
+  // Format: instances/{instance} or projects/{project}/instances/{instance}
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "bytebase.com/Instance"}
+  ];
+
+  // Identified by data source ID.
+  DataSource data_source = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // The list of fields to update.
+  google.protobuf.FieldMask update_mask = 3;
+
+  // Validate only also tests the data source connection.
+  bool validate_only = 4;
+
+  // If set to true, and the data source is not found, a new data source will be created.
+  // In this situation, `update_mask` is ignored.
+  bool allow_missing = 5;
+}
+
+message DiscoverNeonBranchesRequest {
+  // The parent, which owns this collection of instances.
+  // Format: projects/{project}. If omitted, branches are discovered for the
+  // workspace collection.
+  optional string parent = 1 [(google.api.resource_reference) = {child_type: "bytebase.com/Instance"}];
+  // Used only during this request and never persisted.
+  string api_key = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (bytebase.v1.audit_behavior) = SENSITIVE
+  ];
+  // Neon project filter. Required for project-scoped Neon keys.
+  string project_id = 3 [(google.api.field_behavior) = OPTIONAL];
+  // Defaults to 50. Values above 100 are capped; negative values are invalid.
+  int32 page_size = 4 [(google.api.field_behavior) = OPTIONAL];
+  // Opaque continuation token containing no credentials. The destination and
+  // project filter must match the original request; page size may change.
+  string page_token = 5 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message DiscoverNeonBranchesResponse {
+  repeated NeonBranch branches = 1;
+  // Only an empty token indicates completion; a page may contain zero branches.
+  string next_page_token = 2;
+  // Projects that could not be enumerated must not be interpreted as empty.
+  repeated NeonProjectDiscoveryFailure failures = 3;
+}
+
+message NeonBranch {
+  string project_id = 1;
+  string project_title = 2;
+  string branch_id = 3;
+  string branch_title = 4;
+  repeated NeonDatabase databases = 5;
+  repeated string roles = 6;
+  // Absent when inspection succeeded and a direct read-write endpoint exists.
+  // Successful discovery does not establish database access or privileges.
+  google.rpc.Status discovery_error = 7;
+}
+
+message NeonDatabase {
+  string name = 1;
+  string owner = 2;
+}
+
+message NeonProjectDiscoveryFailure {
+  string project_id = 1;
+  google.rpc.Status status = 2;
+}
+
+message ImportInstancesRequest {
+  // The parent, which owns this collection of instances.
+  // Format: projects/{project}. If omitted, every entry is created in the
+  // workspace collection; otherwise, every entry is created in this project
+  // collection.
+  optional string parent = 1 [(google.api.resource_reference) = {child_type: "bytebase.com/Instance"}];
+  // Control-plane credential. Required, used only during this request, and
+  // never persisted.
+  oneof credential {
+    NeonCredential neon_credential = 2;
+  }
+  // Between 1 and 20 entries. Every entry's source must belong to the
+  // credential. Duplicate target IDs or sources are rejected before any
+  // creation. Successful entries are not rolled back.
+  repeated InstanceImport imports = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+message NeonCredential {
+  string api_key = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (bytebase.v1.audit_behavior) = SENSITIVE
+  ];
+}
+
+message InstanceImport {
+  // Bytebase instance resource ID. Uniqueness does not provide idempotency.
+  string instance_id = 1 [(google.api.field_behavior) = REQUIRED];
+  // The instance to register, with the same meaning as in CreateInstance.
+  // The source determines engine, vendor, and data_sources, which must be
+  // unset. The workspace license determines activation, so a supplied value
+  // is ignored.
+  Instance instance = 2 [(google.api.field_behavior) = REQUIRED];
+  // Existing database user for the instance's ADMIN data source. The server
+  // derives the host and port from the source.
+  string username = 3 [(google.api.field_behavior) = REQUIRED];
+  // Initial connection target, independent of instance.sync_databases.
+  string connection_database = 4 [(google.api.field_behavior) = REQUIRED];
+  // Omit to let the vendor supply the password. A supplied empty value is invalid.
+  optional string password = 5 [
+    (google.api.field_behavior) = OPTIONAL,
+    (bytebase.v1.audit_behavior) = SENSITIVE
+  ];
+  // Required. The vendor resource this instance connects to.
+  oneof source {
+    NeonBranchSource neon_branch = 20;
+  }
+}
+
+message NeonBranchSource {
+  string project_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string branch_id = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ImportInstancesResponse {
+  // Exactly one result per entry, in request order.
+  repeated InstanceImportResult results = 1;
+}
+
+message InstanceImportResult {
+  oneof outcome {
+    // Confirms registration, not synchronization.
+    Instance imported = 1;
+    InstanceImportFailure failure = 2;
+  }
+}
+
+message InstanceImportFailure {
+  enum CreationOutcome {
+    CREATION_OUTCOME_UNSPECIFIED = 0;
+    NOT_CREATED = 1;
+    UNKNOWN = 2;
+  }
+  google.rpc.Status status = 1;
+  // Always populated. Unknown outcomes must be reconciled before retrying.
+  CreationOutcome creation_outcome = 2;
+}
+
+// Database service variant, independent of engine and registration method.
+enum Vendor {
+  VENDOR_UNSPECIFIED = 0;
+  NEON = 1;
+}
+
+message SyncDatabases {
+  repeated string databases = 1;
+}
+
+message Instance {
+  reserved 2, 13;
+  option (google.api.resource) = {
+    type: "bytebase.com/Instance"
+    pattern: "instances/{instance}"
+    pattern: "projects/{project}/instances/{instance}"
+  };
+
+  // The name of the instance.
+  // Format: instances/{instance} or projects/{project}/instances/{instance}
+  string name = 1;
+
+  // The lifecycle state of the instance.
+  State state = 3;
+
+  // The display title of the instance.
+  string title = 4 [(buf.validate.field).string.max_len = 200];
+
+  // The database engine type.
+  Engine engine = 5;
+
+  // The version of the database engine.
+  string engine_version = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // External URL to the database instance console.
+  string external_link = 7;
+
+  // Data source configurations for connecting to the instance.
+  repeated DataSource data_sources = 8;
+
+  // The environment resource.
+  // Format: environments/prod where prod is the environment resource ID.
+  optional string environment = 9 [(google.api.field_behavior) = OPTIONAL];
+
+  // Whether the instance is activated for use.
+  bool activation = 10;
+
+  // Database roles available in this instance.
+  repeated InstanceRole roles = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // How often the instance is synced.
+  google.protobuf.Duration sync_interval = 12;
+
+  // Enable sync for following databases.
+  // Not set means sync all schemas & databases.
+  SyncDatabases sync_databases = 14;
+
+  // The last time the instance was synced.
+  google.protobuf.Timestamp last_sync_time = 15 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Labels are key-value pairs that can be attached to the instance.
+  // For example, { "org_group": "infrastructure", "environment": "production" }
+  map<string, string> labels = 16;
+
+  // Database service variant. Unspecified retains generic connection behavior.
+  Vendor vendor = 17 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message DataSourceExternalSecret {
+  enum SecretType {
+    // Unspecified secret type.
+    SECRET_TYPE_UNSPECIFIED = 0;
+    // ref: https://developer.hashicorp.com/vault/api-docs/secret/kv/kv-v2
+    VAULT_KV_V2 = 1;
+    // ref: https://docs.aws.amazon.com/secretsmanager/latest/userguide/intro.html
+    AWS_SECRETS_MANAGER = 2;
+    // ref: https://cloud.google.com/secret-manager/docs
+    GCP_SECRET_MANAGER = 3;
+    // ref: https://learn.microsoft.com/en-us/azure/key-vault/secrets/about-secrets
+    AZURE_KEY_VAULT = 4;
+  }
+  // The type of external secret store.
+  SecretType secret_type = 1;
+  // The URL of the external secret store.
+  string url = 2;
+
+  enum AuthType {
+    // Unspecified authentication type.
+    AUTH_TYPE_UNSPECIFIED = 0;
+    // ref: https://developer.hashicorp.com/vault/docs/auth/token
+    TOKEN = 1;
+    // ref: https://developer.hashicorp.com/vault/docs/auth/approle
+    VAULT_APP_ROLE = 2;
+  }
+  // The authentication method for accessing the secret store.
+  AuthType auth_type = 3;
+
+  message AppRoleAuthOption {
+    // The role ID for Vault AppRole authentication.
+    string role_id = 1 [
+      (google.api.field_behavior) = INPUT_ONLY,
+      (bytebase.v1.audit_behavior) = SENSITIVE
+    ];
+    // the secret id for the role without ttl.
+    string secret_id = 2 [
+      (google.api.field_behavior) = INPUT_ONLY,
+      (bytebase.v1.audit_behavior) = SENSITIVE
+    ];
+
+    enum SecretType {
+      // Unspecified secret type.
+      SECRET_TYPE_UNSPECIFIED = 0;
+      // Plain text secret.
+      PLAIN = 1;
+      // Secret from environment variable.
+      ENVIRONMENT = 2;
+    }
+
+    // The type of secret for AppRole authentication.
+    SecretType type = 3;
+
+    // The path where the approle auth method is mounted.
+    string mount_path = 4;
+  }
+
+  enum TokenType {
+    // Unspecified token type, treated as PLAIN for backward compatibility.
+    TOKEN_TYPE_UNSPECIFIED = 0;
+    // The token field holds the literal token value.
+    PLAIN = 1;
+    // The token field holds the name of an environment variable on the
+    // Bytebase server that holds the token value.
+    ENVIRONMENT = 2;
+    // The token field holds a path to a file on the Bytebase server that
+    // holds the token value.
+    FILE = 3;
+  }
+
+  oneof auth_option {
+    // AppRole authentication configuration.
+    AppRoleAuthOption app_role = 4;
+    // Token for direct authentication. Interpreted according to token_type:
+    // the literal token (PLAIN), an environment variable name (ENVIRONMENT),
+    // or a file path (FILE).
+    string token = 5 [
+      (google.api.field_behavior) = INPUT_ONLY,
+      (bytebase.v1.audit_behavior) = SENSITIVE
+    ];
+  }
+
+  // How to interpret the token field when auth_type is TOKEN.
+  TokenType token_type = 13;
+
+  // engine name is the name for secret engine.
+  string engine_name = 6;
+  // the secret name in the engine to store the password.
+  string secret_name = 7;
+  // the key name for the password.
+  string password_key_name = 8;
+
+  // TLS configuration for connecting to Vault server.
+  // These fields are separate from the database TLS configuration in DataSource.
+  // skip_vault_tls_verification disables TLS certificate verification for Vault connections.
+  // Default is false (verification enabled) for security.
+  // Only set to true for development or when certificates cannot be properly validated.
+  bool skip_vault_tls_verification = 9;
+  // CA certificate for Vault server verification.
+  string vault_ssl_ca = 10 [
+    (google.api.field_behavior) = INPUT_ONLY,
+    (bytebase.v1.audit_behavior) = SENSITIVE
+  ];
+  // Client certificate for mutual TLS authentication with Vault.
+  string vault_ssl_cert = 11 [
+    (google.api.field_behavior) = INPUT_ONLY,
+    (bytebase.v1.audit_behavior) = SENSITIVE
+  ];
+  // Client private key for mutual TLS authentication with Vault.
+  string vault_ssl_key = 12 [
+    (google.api.field_behavior) = INPUT_ONLY,
+    (bytebase.v1.audit_behavior) = SENSITIVE
+  ];
+}
+
+message DataSource {
+  reserved 35, 50 to 55;
+  // The unique identifier for this data source.
+  string id = 1;
+  // The type of data source (ADMIN or READ_ONLY).
+  DataSourceType type = 2;
+  // The username for database authentication.
+  string username = 3;
+  // The password for database authentication.
+  string password = 4 [
+    (google.api.field_behavior) = INPUT_ONLY,
+    (bytebase.v1.audit_behavior) = SENSITIVE
+  ];
+  // Use SSL to connect to the data source. By default, we use system default SSL configuration.
+  bool use_ssl = 30;
+  // The SSL certificate authority certificate.
+  string ssl_ca = 5 [
+    (google.api.field_behavior) = INPUT_ONLY,
+    (bytebase.v1.audit_behavior) = SENSITIVE
+  ];
+  // The SSL client certificate.
+  string ssl_cert = 6 [
+    (google.api.field_behavior) = INPUT_ONLY,
+    (bytebase.v1.audit_behavior) = SENSITIVE
+  ];
+  // The SSL client private key.
+  string ssl_key = 7 [
+    (google.api.field_behavior) = INPUT_ONLY,
+    (bytebase.v1.audit_behavior) = SENSITIVE
+  ];
+  // The local filesystem path to the SSL certificate authority certificate.
+  string ssl_ca_path = 41 [
+    (google.api.field_behavior) = INPUT_ONLY,
+    (bytebase.v1.audit_behavior) = SENSITIVE
+  ];
+  // The local filesystem path to the SSL client certificate.
+  string ssl_cert_path = 42 [
+    (google.api.field_behavior) = INPUT_ONLY,
+    (bytebase.v1.audit_behavior) = SENSITIVE
+  ];
+  // The local filesystem path to the SSL client private key.
+  string ssl_key_path = 43 [
+    (google.api.field_behavior) = INPUT_ONLY,
+    (bytebase.v1.audit_behavior) = SENSITIVE
+  ];
+  // Whether an SSL certificate authority certificate has been configured.
+  bool ssl_ca_set = 44 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Whether an SSL client certificate has been configured.
+  bool ssl_cert_set = 45 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Whether an SSL client private key has been configured.
+  bool ssl_key_set = 46 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Whether an SSL certificate authority path has been configured.
+  bool ssl_ca_path_set = 47 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Whether an SSL client certificate path has been configured.
+  bool ssl_cert_path_set = 48 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Whether an SSL client private key path has been configured.
+  bool ssl_key_path_set = 49 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // verify_tls_certificate enables TLS certificate verification for SSL connections.
+  // Default is false (no verification) for backward compatibility.
+  // Set to true for secure connections (recommended for production).
+  // Only set to false for development or when certificates cannot be properly
+  // validated (e.g., self-signed certs, VPN environments).
+  bool verify_tls_certificate = 39;
+  // The hostname or IP address of the database server.
+  string host = 8;
+  // The port number of the database server.
+  string port = 9;
+  // The name of the database to connect to.
+  string database = 10;
+  // srv, authentication_database and replica_set are used for MongoDB.
+  // srv is a boolean flag that indicates whether the host is a DNS SRV record.
+  bool srv = 11;
+  // authentication_database is the database name to authenticate against, which stores the user credentials.
+  string authentication_database = 12;
+  // replica_set is used for MongoDB replica set.
+  string replica_set = 25;
+
+  // sid and service_name are used for Oracle.
+  string sid = 13;
+  string service_name = 14;
+  // Connection over SSH.
+  // The hostname of the SSH server agent.
+  // Required.
+  string ssh_host = 15;
+  // The port of the SSH server agent. It's 22 typically.
+  // Required.
+  string ssh_port = 16;
+  // The user to login the server.
+  // Required.
+  string ssh_user = 17;
+  // The password to login the server. If it's empty string, no password is required.
+  string ssh_password = 18 [
+    (google.api.field_behavior) = INPUT_ONLY,
+    (bytebase.v1.audit_behavior) = SENSITIVE
+  ];
+  // The private key to login the server. If it's empty string, we will use the system default private key from os.Getenv("SSH_AUTH_SOCK").
+  string ssh_private_key = 19 [
+    (google.api.field_behavior) = INPUT_ONLY,
+    (bytebase.v1.audit_behavior) = SENSITIVE
+  ];
+  // PKCS#8 private key in PEM format. If it's empty string, no private key is required.
+  // Used for authentication when connecting to the data source.
+  string authentication_private_key = 20 [
+    (google.api.field_behavior) = INPUT_ONLY,
+    (bytebase.v1.audit_behavior) = SENSITIVE
+  ];
+  // Passphrase for the encrypted PKCS#8 private key. Only used when the private key is encrypted.
+  string authentication_private_key_passphrase = 40 [
+    (google.api.field_behavior) = INPUT_ONLY,
+    (bytebase.v1.audit_behavior) = SENSITIVE
+  ];
+
+  DataSourceExternalSecret external_secret = 21;
+
+  enum AuthenticationType {
+    AUTHENTICATION_UNSPECIFIED = 0;
+    PASSWORD = 1;
+    GOOGLE_CLOUD_SQL_IAM = 2;
+    AWS_RDS_IAM = 3;
+    AZURE_IAM = 4;
+  }
+  AuthenticationType authentication_type = 22;
+
+  // CloudSQLIPType selects which Cloud SQL IP to dial for Google Cloud SQL IAM connections.
+  enum CloudSQLIPType {
+    CLOUD_SQL_IP_TYPE_UNSPECIFIED = 0;
+    PUBLIC = 1;
+    PRIVATE = 2;
+    PSC = 3;
+  }
+  // cloud_sql_ip_type selects the Cloud SQL IP type for Google Cloud SQL IAM connections.
+  // CLOUD_SQL_IP_TYPE_UNSPECIFIED is treated as PUBLIC for backward compatibility.
+  CloudSQLIPType cloud_sql_ip_type = 56;
+
+  message AzureCredential {
+    string tenant_id = 1;
+    string client_id = 2;
+    string client_secret = 3 [
+      (google.api.field_behavior) = INPUT_ONLY,
+      (bytebase.v1.audit_behavior) = SENSITIVE
+    ];
+  }
+  message AWSCredential {
+    string access_key_id = 1 [
+      (google.api.field_behavior) = INPUT_ONLY,
+      (bytebase.v1.audit_behavior) = SENSITIVE
+    ];
+    string secret_access_key = 2 [
+      (google.api.field_behavior) = INPUT_ONLY,
+      (bytebase.v1.audit_behavior) = SENSITIVE
+    ];
+    string session_token = 3 [
+      (google.api.field_behavior) = INPUT_ONLY,
+      (bytebase.v1.audit_behavior) = SENSITIVE
+    ];
+    // ARN of IAM role to assume for cross-account access.
+    // See: https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use.html
+    string role_arn = 4 [
+      (google.api.field_behavior) = INPUT_ONLY,
+      (bytebase.v1.audit_behavior) = SENSITIVE
+    ];
+    // Optional external ID for additional security when assuming role.
+    // See: https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-user_externalid.html
+    string external_id = 5 [
+      (google.api.field_behavior) = INPUT_ONLY,
+      (bytebase.v1.audit_behavior) = SENSITIVE
+    ];
+  }
+  message GCPCredential {
+    string content = 1 [
+      (google.api.field_behavior) = INPUT_ONLY,
+      (bytebase.v1.audit_behavior) = SENSITIVE
+    ];
+  }
+  oneof iam_extension {
+    AzureCredential azure_credential = 23;
+    AWSCredential aws_credential = 37;
+    GCPCredential gcp_credential = 38;
+  }
+
+  SASLConfig sasl_config = 24;
+
+  message Address {
+    string host = 1;
+    string port = 2;
+  }
+  // additional_addresses is used for MongoDB replica set.
+  repeated Address additional_addresses = 26 [(google.api.field_behavior) = OPTIONAL];
+
+  // direct_connection is used for MongoDB to dispatch all the operations to the node specified in the connection string.
+  bool direct_connection = 27;
+
+  // region is the location of where the DB is, works for AWS RDS. For example, us-east-1.
+  string region = 28;
+
+  // warehouse_id is used by Databricks.
+  string warehouse_id = 29;
+
+  // master_name is the master name used by connecting redis-master via redis sentinel.
+  string master_name = 31;
+
+  // master_username and master_password are master credentials used by redis sentinel mode.
+  string master_username = 32;
+  string master_password = 33 [
+    (google.api.field_behavior) = INPUT_ONLY,
+    (bytebase.v1.audit_behavior) = SENSITIVE
+  ];
+
+  enum RedisType {
+    REDIS_TYPE_UNSPECIFIED = 0;
+    STANDALONE = 1;
+    SENTINEL = 2;
+    CLUSTER = 3;
+  }
+  RedisType redis_type = 34;
+
+  // Extra connection parameters for the database connection.
+  // For PostgreSQL HA, this can be used to set target_session_attrs=read-write
+  map<string, string> extra_connection_parameters = 36;
+
+  // project_id and instance_id are the GCP resource identifiers.
+  // project_id is used by Spanner and BigQuery; instance_id is used by Spanner.
+  // For these engines, host and port optionally override the default Google API
+  // endpoint (e.g. a Private Service Connect endpoint like
+  // spanner-nonprod.p.googleapis.com).
+  string project_id = 57;
+  string instance_id = 58;
+}
+
+enum DataSourceType {
+  // Unspecified data source type.
+  DATA_SOURCE_UNSPECIFIED = 0;
+  // Admin data source with write permissions.
+  ADMIN = 1;
+  // Read-only data source for query operations.
+  READ_ONLY = 2;
+}
+
+message InstanceResource {
+  // The display title of the instance.
+  string title = 1;
+
+  // The database engine type.
+  Engine engine = 2;
+
+  // The version of the database engine.
+  string engine_version = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Data source configurations for the instance.
+  repeated DataSource data_sources = 4;
+
+  // Whether the instance is activated.
+  bool activation = 5;
+
+  // The name of the instance.
+  // Format: instances/{instance} or projects/{project}/instances/{instance}
+  string name = 6;
+
+  // The environment resource.
+  // Format: environments/prod where prod is the environment resource ID.
+  optional string environment = 7;
+}
+
+message SASLConfig {
+  oneof mechanism {
+    // Kerberos authentication configuration.
+    KerberosConfig krb_config = 1;
+  }
+}
+
+message KerberosConfig {
+  // The primary component of the Kerberos principal.
+  string primary = 1;
+  // The instance component of the Kerberos principal.
+  string instance = 2;
+  // The Kerberos realm.
+  string realm = 3;
+  // The keytab file contents for authentication.
+  bytes keytab = 4 [
+    (google.api.field_behavior) = INPUT_ONLY,
+    (bytebase.v1.audit_behavior) = SENSITIVE
+  ];
+  // The hostname of the Key Distribution Center (KDC).
+  string kdc_host = 5;
+  // The port of the Key Distribution Center (KDC).
+  string kdc_port = 6;
+  // The transport protocol for KDC communication (tcp or udp).
+  string kdc_transport_protocol = 7;
+}

@@ -1,0 +1,73 @@
+syntax = "proto3";
+
+package bytebase.store;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "generated-go/store";
+
+// TaskRun represents an execution attempt of a task.
+message TaskRun {
+  // Status represents the current execution state of a task run.
+  enum Status {
+    STATUS_UNSPECIFIED = 0;
+    // Task run is queued and waiting to execute.
+    PENDING = 1;
+    // Task run is currently executing.
+    RUNNING = 2;
+    // Task run completed successfully.
+    DONE = 3;
+    // Task run encountered an error and failed.
+    FAILED = 4;
+    // Task run was canceled by user or system.
+    CANCELED = 5;
+    // Task run has not started yet.
+    NOT_STARTED = 6;
+    // Task run was skipped and will not execute.
+    SKIPPED = 7;
+    // Task run is ready for immediate execution.
+    AVAILABLE = 8;
+  }
+}
+
+// TaskRunResult contains the outcome and metadata from a task run execution.
+message TaskRunResult {
+  reserved 2 to 4;
+  // Error message for failed task runs. Empty for successful or canceled runs.
+  string detail = 1;
+
+  reserved 5;
+
+  // Indicates whether a prior backup was created for this task run.
+  // When true, the task run can be rolled back using the backup tables.
+  // Backup details are available in the task run logs (PRIOR_BACKUP log entries).
+  bool has_prior_backup = 6;
+}
+
+// SchedulerInfo contains information about task scheduling and execution delays.
+message SchedulerInfo {
+  // Timestamp when the scheduler reported this information.
+  google.protobuf.Timestamp report_time = 1;
+
+  // WaitingCause indicates why a task run is waiting to execute.
+  message WaitingCause {
+    reserved 1 to 2;
+    oneof cause {
+      // Task is waiting due to parallel execution limit.
+      bool parallel_tasks_limit = 3;
+    }
+  }
+  // Reason why the task run is currently waiting.
+  WaitingCause waiting_cause = 2;
+}
+
+// TaskRunPayload contains extensible runtime data for a task run.
+// Stored in the payload JSONB column. New fields can be added here
+// without database schema changes.
+message TaskRunPayload {
+  // Scheduler information about why a task is waiting.
+  SchedulerInfo scheduler_info = 1;
+
+  // If true, prior backup is skipped for this task run.
+  bool skip_prior_backup = 2;
+}

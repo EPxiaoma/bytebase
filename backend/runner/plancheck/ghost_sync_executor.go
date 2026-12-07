@@ -1,0 +1,186 @@
+package plancheck
+
+import (
+	"context"
+	"crypto/rand"
+	"fmt"
+	"log/slog"
+	"math/big"
+	"strings"
+	"time"
+
+	"github.com/bytebase/bytebase/backend/utils"
+
+	"github.com/github/gh-ost/go/logic"
+	gomysql "github.com/go-sql-driver/mysql"
+	"github.com/pkg/errors"
+
+	"github.com/bytebase/bytebase/backend/common"
+	"github.com/bytebase/bytebase/backend/common/engines"
+	"github.com/bytebase/bytebase/backend/common/log"
+	"github.com/bytebase/bytebase/backend/component/dbfactory"
+	"github.com/bytebase/bytebase/backend/component/ghost"
+	storepb "github.com/bytebase/bytebase/backend/generated-go/store"
+	"github.com/bytebase/bytebase/backend/plugin/db"
+	"github.com/bytebase/bytebase/backend/store"
+)
+
+// GhostSyncExecutor is the gh-ost sync check executor.
+type GhostSyncExecutor struct {
+	store     *store.Store
+	dbFactory *dbfactory.DBFactory
+}
+
+// RunForTarget runs the gh-ost sync check for a single target.
+func (e *GhostSyncExecutor) RunForTarget(ctx context.Context, target *CheckTarget) (results []*storepb.PlanCheckRunResult_Result, err error) {
+	// gh-ost dry run could panic.
+	// It may be bytebase who panicked, but that's rare. So
+	// capture the error and send it into the result list.
+	defer func() {
+		if r := recover(); r != nil {
+			panicErr, ok := r.(error)
+			if !ok {
+				panicErr = errors.Errorf("%v", r)
+			}
+
+			results = []*storepb.PlanCheckRunResult_Result{
+				{
+					Status:  storepb.Advice_ERROR,
+					Title:   "gh-ost dry run failed",
+					Content: panicErr.Error(),
+					Code:    common.Internal.Int32(),
+					Report:  nil,
+				},
+			}
+			err = nil
+		}
+	}()
+
+	instance, database, err := ResolveDatabaseTarget(ctx, e.store, target.Target)
+	if err != nil {
+		return nil, err
+	}
+
+	if engine := instance.Metadata.GetEngine(); !engines.Supports(engine, engines.Ghost) {
+		return []*storepb.PlanCheckRunResult_Result{
+			{
+				Status:  storepb.Advice_ERROR,
+				Title:   "gh-ost is not supported for this engine",
+				Content: fmt.Sprintf("gh-ost requires MySQL or MariaDB, not %v.", engine.String()),
+				Code:    common.Internal.Int32(),
+			},
+		}, nil
+	}
+
+	adminDataSource := utils.DataSourceFromInstanceWithType(instance, storepb.DataSourceType_ADMIN)
+	if adminDataSource == nil {
+		return nil, common.Errorf(common.Internal, "admin data source not found for instance %s", instance.ResourceID)
+	}
+
+	sheet, err := e.store.GetSheetFull(ctx, target.SheetSha256)
+	if err != nil {
+		return nil, errors.Wrapf(err, "failed to get sheet %s", target.SheetSha256)
+	}
+	if sheet == nil {
+		return nil, errors.Errorf("sheet %s not found", target.SheetSha256)
+	}
+	statement := sheet.Statement
+
+	// Database secrets feature has been removed
+	// To avoid leaking the rendered statement, the error message should use the original statement and not the rendered statement.
+	// Database secrets feature removed - using original statement directly
+	// Trim trailing semicolons.
+	statement = strings.TrimRight(statement, ";")
+
+	tableName, err := ghost.GetTableNameFromStatement(statement)
+	if err != nil {
+		return nil, common.Wrapf(err, common.Internal, "failed to parse table name from statement, statement: %v", statement)
+	}
+
+	// Validate binlog access before attempting migration
+	// This prevents retry storms and provides early feedback in plan checks
+	driver, err := e.dbFactory.GetAdminDatabaseDriver(ctx, instance, database, db.ConnectionContext{})
+	if err != nil {
+		return []*storepb.PlanCheckRunResult_Result{
+			{
+				Status:  storepb.Advice_ERROR,
+				Title:   "Failed to connect to database",
+				Content: fmt.Sprintf("Cannot establish connection: %v", err),
+				Code:    common.Internal.Int32(),
+			},
+		}, nil
+	}
+	defer driver.Close(ctx)
+
+	if problem := ghost.ValidateBinlogAccess(ctx, driver); problem != "" {
+		return []*storepb.PlanCheckRunResult_Result{
+			{
+				Status:  storepb.Advice_ERROR,
+				Title:   "gh-ost migration prerequisites not met",
+				Content: problem,
+				Code:    common.Internal.Int32(),
+			},
+		}, nil
+	}
+
+	// Generate secure random number for migration context
+	randomInt, err := rand.Int(rand.Reader, big.NewInt(10000000))
+	if err != nil {
+		return nil, common.Wrapf(err, common.Internal, "failed to generate secure random number")
+	}
+	migrationContext, cleanup, err := ghost.NewMigrationContext(ctx, randomInt.Int64(), database, adminDataSource, tableName, fmt.Sprintf("_dryrun_%d", time.Now().Unix()), statement, true, target.GhostFlags, 20000000)
+	if err != nil {
+		return nil, common.Wrapf(err, common.Internal, "failed to create migration context")
+	}
+	defer cleanup()
+	defer func() {
+		// Use migrationContext.Uuid as the tls_config_key by convention.
+		// We need to deregister it when gh-ost exits.
+		// https://github.com/bytebase/gh-ost2/pull/4
+		gomysql.DeregisterTLSConfig(migrationContext.Uuid)
+	}()
+
+	migrator := logic.NewMigrator(migrationContext, "bb")
+
+	defer func() {
+		if err := func() error {
+			// Note: We're reusing the ctx from parent scope and creating a new driver
+			// because the original driver was already closed
+			cleanupCtx := context.Background()
+			cleanupDriver, err := e.dbFactory.GetAdminDatabaseDriver(cleanupCtx, instance, database, db.ConnectionContext{})
+			if err != nil {
+				return errors.Wrapf(err, "failed to get driver for cleanup")
+			}
+			defer cleanupDriver.Close(cleanupCtx)
+
+			if err := ghost.DropTempTables(cleanupCtx, cleanupDriver, migrationContext); err != nil {
+				return errors.Wrapf(err, "failed to drop gh-ost temp tables")
+			}
+			return nil
+		}(); err != nil {
+			slog.Warn("failed to cleanup gh-ost temp tables", log.BBError(err))
+		}
+	}()
+
+	if err := migrator.Migrate(); err != nil {
+		return []*storepb.PlanCheckRunResult_Result{
+			{
+				Status:  storepb.Advice_ERROR,
+				Title:   "gh-ost dry run failed",
+				Content: err.Error(),
+				Code:    common.Internal.Int32(),
+				Report:  nil,
+			},
+		}, nil
+	}
+
+	return []*storepb.PlanCheckRunResult_Result{
+		{
+			Status:  storepb.Advice_SUCCESS,
+			Title:   "OK",
+			Content: "gh-ost dry run succeeded",
+			Code:    common.Ok.Int32(),
+			Report:  nil,
+		},
+	}, nil
+}
