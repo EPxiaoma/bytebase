@@ -22,7 +22,6 @@ import (
 	"github.com/bytebase/bytebase/backend/common/log"
 	"github.com/bytebase/bytebase/backend/component/config"
 	"github.com/bytebase/bytebase/backend/component/productmetrics"
-	stripeplugin "github.com/bytebase/bytebase/backend/plugin/stripe"
 )
 
 func configureEchoRouters(
@@ -70,25 +69,15 @@ func configureEchoRouters(
 		return c.String(http.StatusOK, "OK")
 	})
 
-	// LSP server.
-	e.GET(lspAPI, lspServer.Router)
-
-	hookGroup := e.Group(webhookAPIPrefix)
-	scimGroup := hookGroup.Group(scimAPIPrefix)
-	directorySyncServer.RegisterDirectorySyncRoutes(scimGroup)
-
-	// Stripe (SaaS only, requires both API key and webhook secret).
-	if profile.SaaS && profile.StripeAPISecret != "" && profile.StripeWebhookSecret != "" {
-		stripeplugin.Init(profile.StripeAPISecret)
-		stripeGroup := hookGroup.Group("/stripe")
-		stripeWebhookHandler.RegisterRoutes(stripeGroup)
-	}
+	// Internal edition: disable LSP, SCIM directory sync, Stripe billing, and
+	// MCP server routes; keep OAuth2 routes for future Feishu SSO integration.
+	_ = lspServer
+	_ = directorySyncServer
+	_ = stripeWebhookHandler
+	_ = mcpServer
 
 	// OAuth2 server.
 	oauth2Service.RegisterRoutes(e)
-
-	// MCP server.
-	mcpServer.RegisterRoutes(e)
 
 	// Embed frontend (must be last to serve as fallback for SPA routes).
 	embedFrontend(e)

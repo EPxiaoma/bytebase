@@ -51,10 +51,7 @@ import (
 
 const (
 	// webhookAPIPrefix is the API prefix for Bytebase webhook.
-	webhookAPIPrefix = "/hook"
-	scimAPIPrefix    = "/scim"
-	// lspAPI is the API for Bytebase Language Server Protocol.
-	lspAPI                 = "/lsp"
+	webhookAPIPrefix       = "/hook"
 	gracefulShutdownPeriod = 10 * time.Second
 	// replicaDeregisterTimeout bounds the heartbeat delete that runs after the
 	// graceful shutdown deadline may already have passed.

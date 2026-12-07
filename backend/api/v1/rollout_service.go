@@ -515,6 +515,10 @@ func CreateRolloutAndPendingTasks(
 		}
 	}
 
+	if internalEditionRequiresManualApproval() {
+		return nil
+	}
+
 	// Check if we should auto-rollout
 	envPolicies := make(map[string]*storepb.RolloutPolicy)
 	for _, task := range tasks {

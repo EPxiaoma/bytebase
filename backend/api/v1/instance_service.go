@@ -380,6 +380,9 @@ func (s *InstanceService) createInstanceWithSync(ctx context.Context, req *conne
 	if req.Msg.Instance == nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("instance must be set"))
 	}
+	if err := validateInternalAllowedEngine(req.Msg.Instance.Engine); err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+	}
 	if !common.IsValidResourceID(req.Msg.InstanceId) {
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.Errorf("invalid instance ID %v", req.Msg.InstanceId))
 	}
