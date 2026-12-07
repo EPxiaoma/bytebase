@@ -88,7 +88,6 @@ func configureGrpcRouters(
 			grpcruntime.DefaultHTTPErrorHandler(ctx, sm, m, w, r, err)
 		}),
 	)
-	aiService := apiv1.NewAIService(stores)
 	accessGrantService := apiv1.NewAccessGrantService(stores, licenseService, webhookManager, bus)
 	actuatorService := apiv1.NewActuatorService(stores, profile, licenseService, sampleManager)
 	auditLogService := apiv1.NewAuditLogService(stores, licenseService)
@@ -155,7 +154,6 @@ func configureGrpcRouters(
 		add := func(path string, handler http.Handler) {
 			handlers[path] = handler
 		}
-		add(v1connect.NewAIServiceHandler(aiService, opts))
 		add(v1connect.NewAccessGrantServiceHandler(accessGrantService, opts))
 		add(v1connect.NewActuatorServiceHandler(actuatorService, opts))
 		add(v1connect.NewAuditLogServiceHandler(auditLogService, opts))
@@ -221,7 +219,6 @@ func configureGrpcRouters(
 
 	// grpc reflection handlers.
 	reflector := grpcreflect.NewStaticReflector(
-		v1connect.AIServiceName,
 		v1connect.AccessGrantServiceName,
 		v1connect.ActuatorServiceName,
 		v1connect.AuditLogServiceName,
@@ -274,9 +271,6 @@ func configureGrpcRouters(
 		return nil, err
 	}
 
-	if err := v1pb.RegisterAIServiceHandler(ctx, mux, grpcConn); err != nil {
-		return nil, err
-	}
 	if err := v1pb.RegisterAccessGrantServiceHandler(ctx, mux, grpcConn); err != nil {
 		return nil, err
 	}
