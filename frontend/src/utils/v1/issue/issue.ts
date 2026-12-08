@@ -137,8 +137,7 @@ export const extractCoreDatabaseInfoFromDatabaseCreateTask = (
   task: Task,
   plan?: Plan
 ): Database => {
-  const coreDatabaseInfo = (instanceName: string, dbName: string): Database => {
-    const name = `${instanceName}/databases/${dbName}`;
+  const coreDatabaseInfo = (instanceName: string, name: string): Database => {
     const maybeExistedDatabase = getDatabaseByName(name);
     if (isValidDatabaseName(maybeExistedDatabase.name)) {
       return maybeExistedDatabase;
@@ -164,14 +163,17 @@ export const extractCoreDatabaseInfoFromDatabaseCreateTask = (
 
   if (task.payload?.case === "databaseCreate") {
     const instance = task.target;
-    // Get database name from plan spec
+    if (task.payload.value.database) {
+      return coreDatabaseInfo(instance, task.payload.value.database);
+    }
+    // Older servers only return the database name requested in the plan.
     const spec = plan?.specs?.find((s) => s.id === task.specId);
     const createConfig =
       spec?.config?.case === "createDatabaseConfig"
         ? spec.config.value
         : undefined;
     const databaseName = createConfig?.database || "";
-    return coreDatabaseInfo(instance, databaseName);
+    return coreDatabaseInfo(instance, `${instance}/databases/${databaseName}`);
   }
 
   return unknownDatabase();

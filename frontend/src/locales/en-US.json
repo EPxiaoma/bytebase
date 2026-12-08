@@ -924,20 +924,16 @@
     "is-required": "is required",
     "issue": "Issue",
     "issues": "Issues",
-    "sync-approval": "Sync Approvals",
     "items": "items",
     "key": "Key",
     "labels": "Labels",
-    "language": "Language",
     "lark": "Lark",
     "learn-more": "Learn more",
     "leave-without-saving": "Leave without saving?",
-    "license": "License",
     "line": "Line",
     "load-more": "Load more",
     "loading": "Loading",
     "logout": "Logout",
-    "manage": "Manage",
     "manually-select": "Manually select",
     "maximize": "Maximize",
     "members": "Members",
@@ -972,6 +968,7 @@
     "plan": "Plan",
     "preview": "Preview",
     "previous": "Previous",
+    "profile": "Profile",
     "project": "Project",
     "projects": "Projects",
     "query": "Query",
@@ -1046,6 +1043,7 @@
     "submit": "Submit",
     "succeed": "Succeed",
     "success": "Success",
+    "sync-approval": "Sync Approvals",
     "system": "System",
     "table": "Table",
     "task": "Task",
@@ -1079,9 +1077,7 @@
     "view": "View",
     "view-details": "View Details",
     "view-doc": "View doc",
-    "want-help": "Want help",
     "warning": "Warning",
-    "webhooks": "Webhooks",
     "wecom": "WeCom",
     "write-only": "write only",
     "yes": "Yes",
@@ -1371,7 +1367,6 @@
     "sync-database": "Sync Database",
     "sync-schema": {
       "copy-schema": "Copy schema",
-      "description": "Bytebase supports synchronizing a schema to one or multiple target databases. (MySQL, PostgreSQL, Oracle, MSSQL, TiDB only)",
       "generated-ddl-statement": "Generated DDL statement",
       "message": {
         "no-diff-found": "No diff found.",
@@ -2752,7 +2747,6 @@
     "issue-name": "Issue name",
     "labels": "Issue Labels",
     "leave-a-comment": "Leave a comment...",
-    "my-issues": "My Issues",
     "no-description-provided": "No description provided",
     "options-disabled-due-to-oversize": "Options are disabled because the SQL is oversized.",
     "overwrite-current-statement": "Overwrite current SQL statement",
@@ -2835,26 +2829,10 @@
     }
   },
   "landing": {
-    "ai-placeholder": "Ask about this workspace or type @ to select a resource",
-    "ai-setup": {
-      "action": "Configure AI",
-      "description": "Configure a provider and model to use AI in this workspace.",
-      "title": "Set up AI Assistant"
-    },
-    "changelog-for-version": "Changelog for {{version}}",
-    "last-visit": "Last visit",
     "onboarding": {
       "completed-progress": "{{completed}} of {{total}} complete",
       "connect-action": "Connect an instance",
       "connect-description": "Connect a database server to {{project}}."
-    },
-    "quick-link": {
-      "manage": "Manage quick link",
-      "move-down": "Move {{name}} down",
-      "move-up": "Move {{name}} up",
-      "visit-issues": "Visit Issues",
-      "visit-prjects": "Visit Projects",
-      "yours": "Your quick links"
     }
   },
   "masking": {
@@ -3150,7 +3128,6 @@
       "review-description": "Submit for review to proceed",
       "show-details": "Show details"
     },
-    "plans": "Plans",
     "pre-backup": {
       "requirements-not-met": "Pre-backup requirements not met: {{databases}}"
     },
@@ -3425,7 +3402,6 @@
       "create-database": "Create a database",
       "create-database-description": "Create the first database on a connected instance.",
       "created-by-you": "You created",
-      "customize": "Customize",
       "databases": "Databases",
       "databases-load-error": "Databases could not be loaded.",
       "databases-unavailable": "Databases are not available to you in this project.",
@@ -3695,7 +3671,6 @@
     "gitops-setup": "GitOps setup",
     "list-description": "Changes released through GitOps and their deploy progress.",
     "not-found": "Release not found",
-    "releases": "Releases",
     "self": "Release",
     "source": "Source",
     "vcs-source": "VCS Source",
@@ -4043,7 +4018,6 @@
         "default-landing-page": {
           "default-view-changed-to-sql-editor": "The workspace's default view has been changed to SQL Editor.",
           "go-to-sql-editor": "Go to SQL Editor",
-          "go-to-workspace": "Go to workspace",
           "self": "Default landing page",
           "sql-editor": {
             "description": "Use SQL Editor to execute database changes directly, suitable for single-person use or environments that do not require supervision.",

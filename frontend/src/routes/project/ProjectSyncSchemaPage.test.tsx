@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   createMonacoDiffEditor: vi.fn(),
+  createMonacoEditor: vi.fn(),
   fetchDatabases: vi.fn(),
   loadMonacoEditor: vi.fn(),
   getOrFetchChangelogByName: vi.fn(async () => ({
@@ -111,7 +112,7 @@ vi.mock("@/hooks/useUnsavedChangesGuard", () => ({
 
 vi.mock("@/components/monaco/core", () => ({
   createMonacoDiffEditor: mocks.createMonacoDiffEditor,
-  createMonacoEditor: vi.fn(),
+  createMonacoEditor: mocks.createMonacoEditor,
   loadMonacoEditor: mocks.loadMonacoEditor,
   setMonacoModelLanguage: vi.fn(),
 }));
@@ -167,6 +168,7 @@ vi.mock("@/utils", async () => {
 });
 
 import {
+  MonacoEditorPanel,
   ProjectSyncSchemaPage,
   SchemaDiffViewer,
 } from "./ProjectSyncSchemaPage";
@@ -194,6 +196,7 @@ describe("ProjectSyncSchemaPage target database search", () => {
 
   beforeEach(() => {
     mocks.useUnsavedChangesGuard.mockReset();
+    mocks.createMonacoEditor.mockReset();
     mocks.routeQuery = {
       changelog: "instances/source/databases/source-db/changelogs/1",
     };
@@ -275,7 +278,9 @@ describe("ProjectSyncSchemaPage target database search", () => {
     });
     await flush();
 
-    expect(mocks.useUnsavedChangesGuard).toHaveBeenLastCalledWith(false);
+    expect(mocks.useUnsavedChangesGuard).toHaveBeenLastCalledWith(false, {
+      current: null,
+    });
   });
 
   test("allows an environmentless source database with a valid changelog", async () => {
@@ -368,5 +373,101 @@ describe("ProjectSyncSchemaPage target database search", () => {
     expect(editorDispose).toHaveBeenCalled();
     expect(originalModel.dispose).toHaveBeenCalled();
     expect(modifiedModel.dispose).toHaveBeenCalled();
+  });
+
+  test("MonacoEditorPanel isolates StrictMode hosts and preserves keybinding context", async () => {
+    const collisions: HTMLElement[] = [];
+    const containers: HTMLElement[] = [];
+    let changeListener: (() => void) | null = null;
+    let currentValue = "";
+    const setValue = vi.fn((next: string) => {
+      currentValue = next;
+      changeListener?.();
+    });
+    const disposeFns: Array<ReturnType<typeof vi.fn>> = [];
+
+    mocks.createMonacoEditor.mockImplementation(
+      async ({
+        container: host,
+        options,
+      }: {
+        container: HTMLElement;
+        options?: { value?: string };
+      }) => {
+        await Promise.resolve();
+        if (host.hasAttribute("data-keybinding-context")) {
+          collisions.push(host);
+        }
+        host.setAttribute("data-keybinding-context", "bound");
+        containers.push(host);
+        currentValue = options?.value ?? "";
+        const dispose = vi.fn(() => {
+          host.removeAttribute("data-keybinding-context");
+        });
+        disposeFns.push(dispose);
+        return {
+          dispose,
+          getModel: () => ({}),
+          getValue: () => currentValue,
+          layout: vi.fn(),
+          onDidChangeModelContent: vi.fn((listener: () => void) => {
+            changeListener = listener;
+            return { dispose: vi.fn() };
+          }),
+          setValue,
+        };
+      }
+    );
+
+    const onChange = vi.fn();
+    act(() => {
+      root.render(
+        <StrictMode>
+          <MonacoEditorPanel
+            content="ALTER TABLE t DROP COLUMN a;"
+            language="sql"
+            onChange={onChange}
+          />
+        </StrictMode>
+      );
+    });
+    await flush();
+
+    expect(containers).toHaveLength(2);
+    expect(containers[0]).not.toBe(containers[1]);
+    expect(collisions).toEqual([]);
+    expect(
+      container.querySelectorAll("[data-keybinding-context]")
+    ).toHaveLength(1);
+
+    // Deleting selected text in the editor should notify onChange.
+    act(() => {
+      currentValue = "ALTER TABLE t DROP COLUMN ;";
+      changeListener?.();
+    });
+    expect(onChange).toHaveBeenCalledWith("ALTER TABLE t DROP COLUMN ;");
+
+    // External content updates should not emit duplicate onChange calls.
+    onChange.mockClear();
+    act(() => {
+      root.render(
+        <StrictMode>
+          <MonacoEditorPanel
+            content="ALTER TABLE t DROP COLUMN b;"
+            language="sql"
+            onChange={onChange}
+          />
+        </StrictMode>
+      );
+    });
+    await flush();
+    expect(setValue).toHaveBeenCalledWith("ALTER TABLE t DROP COLUMN b;");
+    expect(onChange).not.toHaveBeenCalled();
+
+    act(() => {
+      root.unmount();
+    });
+    expect(disposeFns[1]).toHaveBeenCalledOnce();
+    expect(container.querySelector("[data-keybinding-context]")).toBeNull();
   });
 });

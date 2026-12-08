@@ -82,11 +82,13 @@ func TestGhostSchemaUpdate(t *testing.T) {
 	err = ctl.createDatabaseByRollout(ctx, ctl.project, instance, nil /* environment */, backupDBName)
 	a.NoError(err)
 
-	err = ctl.createDatabaseByRollout(ctx, ctl.project, instance, nil /* environment */, databaseName)
+	createRollout, err := ctl.runCreateDatabaseRollout(ctx, ctl.project, instance, nil /* environment */, databaseName)
 	a.NoError(err)
+	a.Len(createRollout.Stages, 1)
+	a.Len(createRollout.Stages[0].Tasks, 1)
 
 	databaseResponse, err := ctl.databaseServiceClient.GetDatabase(ctx, connect.NewRequest(&v1pb.GetDatabaseRequest{
-		Name: fmt.Sprintf("%s/databases/%s", instance.Name, databaseName),
+		Name: createRollout.Stages[0].Tasks[0].GetDatabaseCreate().GetDatabase(),
 	}))
 	a.NoError(err)
 	database := databaseResponse.Msg

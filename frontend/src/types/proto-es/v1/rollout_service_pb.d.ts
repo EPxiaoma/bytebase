@@ -585,6 +585,13 @@ export declare type Task_DatabaseCreate = Message<"bytebase.v1.Task.DatabaseCrea
    * @generated from field: string sheet = 4;
    */
   sheet: string;
+
+  /**
+   * The canonical resource name of the database this task creates.
+   *
+   * @generated from field: string database = 5;
+   */
+  database: string;
 };
 
 /**

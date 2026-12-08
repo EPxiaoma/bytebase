@@ -67,11 +67,16 @@ func (ctl *controller) createDatabase(ctx context.Context, project *v1pb.Project
 // issue and rollout, for the engines createDatabase does not reach and the test
 // that covers the workflow itself.
 func (ctl *controller) createDatabaseByRollout(ctx context.Context, project *v1pb.Project, instance *v1pb.Instance, environment *v1pb.EnvironmentSetting_Environment, databaseName string) error {
+	_, err := ctl.runCreateDatabaseRollout(ctx, project, instance, environment, databaseName)
+	return err
+}
+
+func (ctl *controller) runCreateDatabaseRollout(ctx context.Context, project *v1pb.Project, instance *v1pb.Instance, environment *v1pb.EnvironmentSetting_Environment, databaseName string) (*v1pb.Rollout, error) {
 	if err := ctl.registerDatabase(ctx, instance, databaseName); err != nil {
-		return err
+		return nil, err
 	}
 	if err := ctl.allowLastPlanEditorApproval(ctx, project); err != nil {
-		return err
+		return nil, err
 	}
 
 	characterSet, collation, owner := "utf8mb4", "utf8mb4_general_ci", ""
@@ -104,7 +109,7 @@ func (ctl *controller) createDatabaseByRollout(ctx context.Context, project *v1p
 		},
 	}))
 	if err != nil {
-		return err
+		return nil, err
 	}
 	issueResp, err := ctl.issueServiceClient.CreateIssue(ctx, connect.NewRequest(&v1pb.CreateIssueRequest{
 		Parent: project.Name,
@@ -116,14 +121,17 @@ func (ctl *controller) createDatabaseByRollout(ctx context.Context, project *v1p
 		},
 	}))
 	if err != nil {
-		return err
+		return nil, err
 	}
 	rolloutResp, err := ctl.rolloutServiceClient.CreateRollout(ctx, connect.NewRequest(&v1pb.CreateRolloutRequest{Parent: planResp.Msg.Name}))
 	if err != nil {
-		return err
+		return nil, err
 	}
 
-	return ctl.waitRollout(ctx, issueResp.Msg.Name, rolloutResp.Msg.Name)
+	if err := ctl.waitRollout(ctx, issueResp.Msg.Name, rolloutResp.Msg.Name); err != nil {
+		return nil, err
+	}
+	return rolloutResp.Msg, nil
 }
 
 // allowLastPlanEditorApproval opts the project into approving a plan its own

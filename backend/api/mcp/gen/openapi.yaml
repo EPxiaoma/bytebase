@@ -24414,6 +24414,11 @@ components:
           type: string
           title: sheet
           description: 'Format: projects/{project}/sheets/{sheet}'
+        database:
+          type: string
+          title: database
+          description: The canonical resource name of the database this task creates.
+          readOnly: true
       title: DatabaseCreate
       additionalProperties: false
       description: Payload for creating a new database.

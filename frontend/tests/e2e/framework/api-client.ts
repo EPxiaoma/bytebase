@@ -385,7 +385,11 @@ export class BytebaseApiClient {
 
   // Instances
   async getInstance(instanceName: string) {
-    return this.request<{ name: string; dataSources: { id: string; type?: string; port: string; host: string; username?: string }[] }>("GET", `/v1/${instanceName}`);
+    return this.request<{
+      name: string;
+      dataSources: { id: string; type?: string; port: string; host: string; username?: string }[];
+      syncDatabases?: { databases?: string[] };
+    }>("GET", `/v1/${instanceName}`);
   }
 
   // Soft-delete a workspace instance created by a test. `force` moves its

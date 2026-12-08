@@ -12,6 +12,33 @@ import (
 	"github.com/bytebase/bytebase/backend/store"
 )
 
+func TestConvertToTaskFromDatabaseCreateCanonicalDatabase(t *testing.T) {
+	t.Parallel()
+	for _, test := range []struct {
+		name            string
+		instanceProject *string
+		target          string
+		database        string
+	}{
+		{"workspace instance", nil, "instances/mysql", "instances/mysql/databases/mydb"},
+		{"project instance", new("project"), "projects/project/instances/mysql", "projects/project/instances/mysql/databases/mydb"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			task, err := convertToTaskFromDatabaseCreate(&store.ProjectMessage{ResourceID: "project"}, &store.TaskMessage{
+				InstanceID:        "mysql",
+				InstanceProjectID: test.instanceProject,
+				DatabaseName:      new("mydb"),
+				Type:              storepb.Task_DATABASE_CREATE,
+				Payload:           &storepb.Task{},
+			})
+			require.NoError(t, err)
+			require.Equal(t, test.target, task.GetTarget())
+			require.Equal(t, test.database, task.GetDatabaseCreate().GetDatabase())
+		})
+	}
+}
+
 func TestConvertToTaskRunStatus(t *testing.T) {
 	t.Parallel()
 	tests := []struct {

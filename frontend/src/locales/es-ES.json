@@ -924,20 +924,16 @@
     "is-required": "es obligatorio",
     "issue": "Issue",
     "issues": "Incidencias",
-    "sync-approval": "Aprobaciones de sincronización",
     "items": "elementos",
     "key": "Clave",
     "labels": "Etiquetas",
-    "language": "Idioma",
     "lark": "Lark",
     "learn-more": "Aprender más",
     "leave-without-saving": "¿Salir sin guardar?",
-    "license": "Licencia",
     "line": "Línea",
     "load-more": "Cargar más",
     "loading": "Cargando",
     "logout": "Cerrar sesión",
-    "manage": "Administrar",
     "manually-select": "Seleccionar manualmente",
     "maximize": "Maximizar",
     "members": "Miembros",
@@ -972,6 +968,7 @@
     "plan": "Plan",
     "preview": "Previsualización",
     "previous": "Anterior",
+    "profile": "Perfil",
     "project": "Proyecto",
     "projects": "Proyectos",
     "query": "Consulta",
@@ -1046,6 +1043,7 @@
     "submit": "Enviar",
     "succeed": "Tener éxito",
     "success": "Éxito",
+    "sync-approval": "Aprobaciones de sincronización",
     "system": "Sistema",
     "table": "Tabla",
     "task": "Tarea",
@@ -1079,9 +1077,7 @@
     "view": "Ver",
     "view-details": "Ver Detalles",
     "view-doc": "Ver doc",
-    "want-help": "¿Quiere ayuda?",
     "warning": "Advertencia",
-    "webhooks": "Webhooks",
     "wecom": "WeCom",
     "write-only": "solo escritura",
     "yes": "Sí",
@@ -1371,7 +1367,6 @@
     "sync-database": "Sincronizar base de datos",
     "sync-schema": {
       "copy-schema": "Copiar esquema",
-      "description": "Bytebase admite la sincronización de un esquema a una o varias bases de datos de destino. (Solo MySQL, PostgreSQL, Oracle, MSSQL, TiDB)",
       "generated-ddl-statement": "Sentencia DDL generada",
       "message": {
         "no-diff-found": "No se encontraron diferencias.",
@@ -2752,7 +2747,6 @@
     "issue-name": "Nombre de la incidencia",
     "labels": "Etiquetas de problema",
     "leave-a-comment": "Dejar un comentario...",
-    "my-issues": "Mis issues",
     "no-description-provided": "No se proporcionó ninguna descripción",
     "options-disabled-due-to-oversize": "Las opciones están deshabilitadas porque el SQL es demasiado grande.",
     "overwrite-current-statement": "Sobrescribir la declaración SQL actual",
@@ -2835,26 +2829,10 @@
     }
   },
   "landing": {
-    "ai-placeholder": "Pregunta sobre este espacio de trabajo o escribe @ para seleccionar un recurso",
-    "ai-setup": {
-      "action": "Configurar IA",
-      "description": "Configura un proveedor y un modelo para usar la IA en este espacio de trabajo.",
-      "title": "Configurar el asistente de IA"
-    },
-    "changelog-for-version": "Registro de cambios para {{version}}",
-    "last-visit": "Última visita",
     "onboarding": {
       "completed-progress": "{{completed}} de {{total}} completados",
       "connect-action": "Conectar una instancia",
       "connect-description": "Conecta un servidor de bases de datos a {{project}}."
-    },
-    "quick-link": {
-      "manage": "Administrar enlace rápido",
-      "move-down": "Mover {{name}} hacia abajo",
-      "move-up": "Mover {{name}} hacia arriba",
-      "visit-issues": "Problemas de visita",
-      "visit-prjects": "Visitar Proyectos",
-      "yours": "Tus enlaces rápidos"
     }
   },
   "masking": {
@@ -3150,7 +3128,6 @@
       "review-description": "Envíe para revisión para continuar",
       "show-details": "Mostrar detalles"
     },
-    "plans": "Planes",
     "pre-backup": {
       "requirements-not-met": "Los requisitos de copia previa no se cumplen para: {{databases}}"
     },
@@ -3425,7 +3402,6 @@
       "create-database": "Crear una base de datos",
       "create-database-description": "Crea la primera base de datos en una instancia conectada.",
       "created-by-you": "Creado por ti",
-      "customize": "Personalizar",
       "databases": "Bases de datos",
       "databases-load-error": "No se pudieron cargar las bases de datos.",
       "databases-unavailable": "Las bases de datos de este proyecto no están disponibles para ti.",
@@ -3695,7 +3671,6 @@
     "gitops-setup": "Configuración de GitOps",
     "list-description": "Cambios publicados mediante GitOps y su progreso de despliegue.",
     "not-found": "Versión no encontrada",
-    "releases": "Lanzamientos",
     "self": "Lanzamiento",
     "source": "Origen",
     "vcs-source": "Origen de VCS",
@@ -4043,7 +4018,6 @@
         "default-landing-page": {
           "default-view-changed-to-sql-editor": "La vista predeterminada del espacio de trabajo se ha cambiado al Editor SQL.",
           "go-to-sql-editor": "Ir al Editor SQL",
-          "go-to-workspace": "Ir al espacio de trabajo",
           "self": "Página de destino predeterminada",
           "sql-editor": {
             "description": "Utilice el Editor SQL para ejecutar cambios en la base de datos directamente, adecuado para uso de una sola persona o entornos que no requieren supervisión.",

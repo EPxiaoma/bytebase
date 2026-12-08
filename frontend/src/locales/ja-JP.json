@@ -924,20 +924,16 @@
     "is-required": "は必須です",
     "issue": "Issue",
     "issues": "イシュー",
-    "sync-approval": "同期承認",
     "items": "件",
     "key": "キー",
     "labels": "ラベル",
-    "language": "言語",
     "lark": "Lark",
     "learn-more": "もっと詳しく知る",
     "leave-without-saving": "変更を保存していませんか?",
-    "license": "ライセンス",
     "line": "行",
     "load-more": "もっと読み込む",
     "loading": "読み込み中",
     "logout": "サインアウト",
-    "manage": "管理",
     "manually-select": "手動で選択",
     "maximize": "最大化",
     "members": "メンバー",
@@ -972,6 +968,7 @@
     "plan": "Plan",
     "preview": "プレビュー",
     "previous": "前へ",
+    "profile": "プロフィール",
     "project": "プロジェクト",
     "projects": "プロジェクト",
     "query": "クエリ",
@@ -1046,6 +1043,7 @@
     "submit": "送信",
     "succeed": "成功する",
     "success": "成功",
+    "sync-approval": "同期承認",
     "system": "システム",
     "table": "テーブル",
     "task": "タスク",
@@ -1079,9 +1077,7 @@
     "view": "表示",
     "view-details": "詳細を表示",
     "view-doc": "ドキュメントを見る",
-    "want-help": "ヘルプが必要ですか",
     "warning": "警告する",
-    "webhooks": "Webhook",
     "wecom": "WeCom",
     "write-only": "書き込み専用",
     "yes": "はい",
@@ -1371,7 +1367,6 @@
     "sync-database": "データベース同期",
     "sync-schema": {
       "copy-schema": "スキーマをコピー",
-      "description": "Bytebase は、1 つまたは複数のターゲットデータベースへのスキーマ同期をサポートしています。（MySQL、PostgreSQL、Oracle、MSSQL、TiDB のみ）",
       "generated-ddl-statement": "生成された DDL ステートメント",
       "message": {
         "no-diff-found": "差分が見つかりませんでした。",
@@ -2752,7 +2747,6 @@
     "issue-name": "イシュー名",
     "labels": "イシューラベル",
     "leave-a-comment": "コメントを残す…",
-    "my-issues": "自分の Issue",
     "no-description-provided": "説明なし",
     "options-disabled-due-to-oversize": "SQL が大きすぎるため、オプションは無効になっています。",
     "overwrite-current-statement": "現在の SQL ステートメントを上書きする",
@@ -2835,26 +2829,10 @@
     }
   },
   "landing": {
-    "ai-placeholder": "このワークスペースについて質問するか、@ でリソースを選択",
-    "ai-setup": {
-      "action": "AI を設定",
-      "description": "このワークスペースで AI を使用するため、プロバイダーとモデルを設定してください。",
-      "title": "AI アシスタントを設定"
-    },
-    "changelog-for-version": "{{version}} の変更履歴",
-    "last-visit": "最終訪問",
     "onboarding": {
       "completed-progress": "{{total}} 件中 {{completed}} 件完了",
       "connect-action": "インスタンスを接続",
       "connect-description": "データベースサーバーを {{project}} に接続します。"
-    },
-    "quick-link": {
-      "manage": "クイックリンクを管理する",
-      "move-down": "{{name}}を下に移動",
-      "move-up": "{{name}}を上に移動",
-      "visit-issues": "イシューを開く",
-      "visit-prjects": "プロジェクトを開く",
-      "yours": "クイックリンク"
     }
   },
   "masking": {
@@ -3150,7 +3128,6 @@
       "review-description": "続行するにはレビューに提出してください",
       "show-details": "詳細を表示"
     },
-    "plans": "プラン",
     "pre-backup": {
       "requirements-not-met": "次のデータベースは事前バックアップ要件を満たしていません: {{databases}}"
     },
@@ -3425,7 +3402,6 @@
       "create-database": "データベースを作成",
       "create-database-description": "接続済みインスタンスに最初のデータベースを作成します。",
       "created-by-you": "あなたが作成",
-      "customize": "カスタマイズ",
       "databases": "データベース",
       "databases-load-error": "データベースを読み込めませんでした。",
       "databases-unavailable": "このプロジェクトのデータベースは利用できません。",
@@ -3695,7 +3671,6 @@
     "gitops-setup": "GitOps 設定",
     "list-description": "GitOps でリリースされた変更とそのデプロイ進捗。",
     "not-found": "リリースが見つかりません",
-    "releases": "リリース",
     "self": "リリース",
     "source": "ソース",
     "vcs-source": "VCS ソース",
@@ -4043,7 +4018,6 @@
         "default-landing-page": {
           "default-view-changed-to-sql-editor": "ワークスペースのデフォルト ビューが SQL エディターに変更されました。",
           "go-to-sql-editor": "SQLエディタに移動",
-          "go-to-workspace": "ワークスペースへ移動",
           "self": "デフォルトのランディングページ",
           "sql-editor": {
             "description": "SQL エディターを使用してデータベースの変更を直接実行します。これは、1 人で使用する場合や、監視を必要としない環境に適しています。",

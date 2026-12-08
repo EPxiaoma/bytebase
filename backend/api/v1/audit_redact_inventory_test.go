@@ -1113,6 +1113,7 @@ var auditRecordedFields = []string{
 	"bytebase.v1.TablePartitionMetadata.use_default",
 	"bytebase.v1.TablePartitionMetadata.value",
 	"bytebase.v1.TagPolicy.tags",
+	"bytebase.v1.Task.DatabaseCreate.database",
 	"bytebase.v1.Task.DatabaseCreate.sheet",
 	"bytebase.v1.Task.DatabaseUpdate.release",
 	"bytebase.v1.Task.DatabaseUpdate.sheet",

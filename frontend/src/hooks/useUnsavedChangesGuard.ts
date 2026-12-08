@@ -1,10 +1,10 @@
-import { useEffect, useRef } from "react";
+import { type RefObject, useEffect, useRef } from "react";
 
-const dirtyChecks = new Set<() => boolean>();
+const dirtyChecks = new Set<(destination: string) => boolean>();
 
-export function hasUnsavedChanges(): boolean {
+export function hasUnsavedChanges(destination: string): boolean {
   for (const check of dirtyChecks) {
-    if (check()) return true;
+    if (check(destination)) return true;
   }
   return false;
 }
@@ -16,13 +16,18 @@ export function hasUnsavedChanges(): boolean {
  * - In-app React Router navigation (sidebar links, back button, etc.):
  *   handled by `LeaveGuardBlocker` in `RootLayout` using the unified in-app
  *   AlertDialog rather than `window.confirm`.
+ * - A saved destination may carry the edits into a specific in-app route.
  */
-export function useUnsavedChangesGuard(isDirty: boolean): void {
+export function useUnsavedChangesGuard(
+  isDirty: boolean,
+  savedDestination?: RefObject<string | null>
+): void {
   const dirtyRef = useRef(isDirty);
   dirtyRef.current = isDirty;
 
   useEffect(() => {
-    const check = () => dirtyRef.current;
+    const check = (destination: string) =>
+      dirtyRef.current && destination !== savedDestination?.current;
     dirtyChecks.add(check);
 
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -37,5 +42,5 @@ export function useUnsavedChangesGuard(isDirty: boolean): void {
       dirtyChecks.delete(check);
       window.removeEventListener("beforeunload", handleBeforeUnload);
     };
-  }, []);
+  }, [savedDestination]);
 }

@@ -69,7 +69,7 @@ export function ProfileMenuTrigger({
             <Button
               type="button"
               appearance="secondary"
-              aria-label={currentUser?.title || t("common.profile")}
+              aria-label={currentUser?.title.trim() || t("common.profile")}
               className="h-auto rounded-full p-0"
             />
           }

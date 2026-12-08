@@ -467,6 +467,11 @@ message Task {
     reserved 1 to 3;
     // Format: projects/{project}/sheets/{sheet}
     string sheet = 4;
+    // The canonical resource name of the database this task creates.
+    string database = 5 [
+      (google.api.field_behavior) = OUTPUT_ONLY,
+      (google.api.resource_reference) = {type: "bytebase.com/Database"}
+    ];
   }
 
   // Payload for updating a database schema.

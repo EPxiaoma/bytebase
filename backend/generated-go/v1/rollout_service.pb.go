@@ -2006,7 +2006,9 @@ func (x *PreviewTaskRunRollbackResponse) GetStatement() string {
 type Task_DatabaseCreate struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Format: projects/{project}/sheets/{sheet}
-	Sheet         string `protobuf:"bytes,4,opt,name=sheet,proto3" json:"sheet,omitempty"`
+	Sheet string `protobuf:"bytes,4,opt,name=sheet,proto3" json:"sheet,omitempty"`
+	// The canonical resource name of the database this task creates.
+	Database      string `protobuf:"bytes,5,opt,name=database,proto3" json:"database,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2044,6 +2046,13 @@ func (*Task_DatabaseCreate) Descriptor() ([]byte, []int) {
 func (x *Task_DatabaseCreate) GetSheet() string {
 	if x != nil {
 		return x.Sheet
+	}
+	return ""
+}
+
+func (x *Task_DatabaseCreate) GetDatabase() string {
+	if x != nil {
+		return x.Database
 	}
 	return ""
 }
@@ -3604,7 +3613,7 @@ const file_v1_rollout_service_proto_rawDesc = "" +
 	"\x02id\x18\x02 \x01(\tB\x04\xe2A\x01\x03R\x02id\x12 \n" +
 	"\venvironment\x18\x03 \x01(\tR\venvironment\x12'\n" +
 	"\x05tasks\x18\x04 \x03(\v2\x11.bytebase.v1.TaskR\x05tasks:O\xeaAL\n" +
-	"\x12bytebase.com/Stage\x126projects/{project}/plans/{plan}/rollout/stages/{stage}\"\xfc\f\n" +
+	"\x12bytebase.com/Stage\x126projects/{project}/plans/{plan}/rollout/stages/{stage}\"\xb8\r\n" +
 	"\x04Task\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x17\n" +
 	"\aspec_id\x18\x02 \x01(\tR\x06specId\x120\n" +
@@ -3619,9 +3628,11 @@ const file_v1_rollout_service_proto_rawDesc = "" +
 	"updateTime\x88\x01\x01\x12@\n" +
 	"\brun_time\x18\v \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03H\x02R\arunTime\x88\x01\x01\x12\x1e\n" +
 	"\askipper\x18\f \x01(\tB\x04\xe2A\x01\x03R\askipper\x12=\n" +
-	"\tskip_time\x18\r \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\bskipTime\x1a,\n" +
+	"\tskip_time\x18\r \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\bskipTime\x1ah\n" +
 	"\x0eDatabaseCreate\x12\x14\n" +
-	"\x05sheet\x18\x04 \x01(\tR\x05sheetJ\x04\b\x01\x10\x04\x1a\x9f\x01\n" +
+	"\x05sheet\x18\x04 \x01(\tR\x05sheet\x12:\n" +
+	"\bdatabase\x18\x05 \x01(\tB\x1e\xe2A\x01\x03\xfaA\x17\n" +
+	"\x15bytebase.com/DatabaseR\bdatabaseJ\x04\b\x01\x10\x04\x1a\x9f\x01\n" +
 	"\x0eDatabaseUpdate\x12\x16\n" +
 	"\x05sheet\x18\x01 \x01(\tH\x00R\x05sheet\x12\x1a\n" +
 	"\arelease\x18\x04 \x01(\tH\x00R\arelease\x12I\n" +

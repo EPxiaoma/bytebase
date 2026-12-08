@@ -1,34 +1,18 @@
-import { act } from "react";
-import { createRoot } from "react-dom/client";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { I18nextProvider } from "react-i18next";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { ACCOUNT_ROUTE } from "@/app/router";
-
-(
-  globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
-).IS_REACT_ACT_ENVIRONMENT = true;
+import i18n, { i18nReady } from "@/lib/i18n";
+import { ProfileMenuTrigger } from "./ProfileMenuTrigger";
 
 const mocks = vi.hoisted(() => ({
   push: vi.fn(),
   logout: vi.fn(),
   currentUser: {
-    name: "users/lin",
-    title: "lin",
-    email: "lin@example.com",
+    name: "users/profile-test",
+    title: "测试用户",
+    email: "profile-test@example.com",
   },
-}));
-
-vi.mock("react-i18next", () => ({
-  initReactI18next: {
-    type: "3rdParty",
-    init: vi.fn(),
-  },
-  useTranslation: () => ({
-    t: (key: string) =>
-      ({
-        "common.profile": "Profile",
-        "common.logout": "登出",
-      })[key] ?? key,
-  }),
 }));
 
 vi.mock("@/app/router", () => ({
@@ -40,7 +24,7 @@ vi.mock("@/app/router", () => ({
 
 vi.mock("@/hooks/useAppState", () => ({
   useOptionalCurrentUser: () => mocks.currentUser,
-  useWorkspace: () => ({ title: "内部数据库平台", logo: "" }),
+  useWorkspace: () => ({ title: "测试工作空间", logo: "" }),
 }));
 
 vi.mock("@/stores/app", () => ({
@@ -51,73 +35,45 @@ vi.mock("@/stores/app", () => ({
   },
 }));
 
-vi.mock("@/components/UserAvatar", () => ({
-  UserAvatar: () => <span data-testid="user-avatar" />,
-}));
-
-vi.mock("@/components/ui/dropdown-menu", () => ({
-  DropdownMenu: ({ children }: { children: React.ReactNode }) => (
-    <div>{children}</div>
-  ),
-  DropdownMenuTrigger: ({ children }: { children: React.ReactNode }) => (
-    <div>{children}</div>
-  ),
-  DropdownMenuContent: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="profile-menu-content">{children}</div>
-  ),
-  DropdownMenuItem: ({
-    children,
-    onClick,
-  }: {
-    children?: React.ReactNode;
-    onClick?: () => void;
-  }) => (
-    <button type="button" onClick={onClick}>
-      {children}
-    </button>
-  ),
-  DropdownMenuSeparator: () => <hr />,
-}));
-
-import { ProfileMenuTrigger } from "./ProfileMenuTrigger";
+function renderMenu() {
+  render(
+    <I18nextProvider i18n={i18n}>
+      <ProfileMenuTrigger />
+    </I18nextProvider>
+  );
+}
 
 describe("ProfileMenuTrigger", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    await i18nReady;
     vi.clearAllMocks();
+    mocks.currentUser.title = "测试用户";
   });
 
-  test("renders only user info and logout without license, guide, SQL editor, or version info", () => {
-    const container = document.createElement("div");
-    document.body.appendChild(container);
-    const root = createRoot(container);
+  test("opens the account settings and signs out from the profile menu", async () => {
+    renderMenu();
+    const trigger = screen.getByRole("button", { name: "测试用户" });
+    fireEvent.click(trigger);
 
-    act(() => {
-      root.render(<ProfileMenuTrigger size="medium" link />);
+    const account = await screen.findByRole("menuitem", {
+      name: /测试用户.*profile-test@example\.com/,
     });
-
-    const text = container.textContent ?? "";
-    expect(text).toContain("lin");
-    expect(text).toContain("lin@example.com");
-    expect(text).toContain("登出");
-    expect(text).not.toContain("License");
-    expect(text).not.toContain("SQL");
-    expect(text).not.toContain("Git hash");
-
-    const buttons = Array.from(container.querySelectorAll("button"));
-    act(() => {
-      buttons[0]?.click();
-    });
+    expect(screen.getAllByRole("menuitem")).toHaveLength(2);
+    fireEvent.click(account);
     expect(mocks.push).toHaveBeenCalledWith({ name: ACCOUNT_ROUTE });
 
-    const logoutButton = buttons.find((b) => b.textContent?.includes("登出"));
-    act(() => {
-      logoutButton?.click();
-    });
+    fireEvent.click(trigger);
+    fireEvent.click(await screen.findByRole("menuitem", { name: "登出" }));
     expect(mocks.logout).toHaveBeenCalledTimes(1);
-
-    act(() => {
-      root.unmount();
-      container.remove();
-    });
   });
+
+  test.each(["", "   "])(
+    "gives the profile button a Chinese accessible name with display name %j",
+    (title) => {
+      mocks.currentUser.title = title;
+      renderMenu();
+
+      expect(screen.getByRole("button")).toHaveAccessibleName("个人资料");
+    }
+  );
 });

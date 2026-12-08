@@ -310,6 +310,9 @@ func (x *Task_DatabaseCreate) Equal(y *Task_DatabaseCreate) bool {
 	if x.Sheet != y.Sheet {
 		return false
 	}
+	if x.Database != y.Database {
+		return false
+	}
 	return true
 }
 

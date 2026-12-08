@@ -10,7 +10,14 @@ import {
   Plus,
   RotateCcw,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { router } from "@/app/router";
 import { buildPlanCreateRoute } from "@/app/router/routeHelpers";
@@ -93,6 +100,7 @@ import {
 } from "@/utils/v1/changelog";
 import {
   compactDDL,
+  getRevertedHunkLines,
   type RevertedHunkLines,
   stripRevertedDiffFromDDL,
 } from "./syncSchemaDiffUtils";
@@ -189,11 +197,6 @@ export function ProjectSyncSchemaPage({ projectId }: { projectId: string }) {
     setSourceSchemaString("");
   }, [projectId]);
 
-  useUnsavedChangesGuard(
-    sourceSchemaType === SourceSchemaType.RAW_SQL &&
-      rawSQLState.statement !== ""
-  );
-
   // Target databases state (lifted up so we can access from step controls)
   const [selectedDatabaseNameList, setSelectedDatabaseNameList] = useState<
     string[]
@@ -204,6 +207,14 @@ export function ProjectSyncSchemaPage({ projectId }: { projectId: string }) {
   const [selectedDatabaseName, setSelectedDatabaseName] = useState<
     string | undefined
   >();
+
+  const previewDestination = useRef<string | null>(null);
+  useUnsavedChangesGuard(
+    (sourceSchemaType === SourceSchemaType.RAW_SQL &&
+      rawSQLState.statement !== "") ||
+      Object.values(schemaDiffCache).some(({ raw, edited }) => raw !== edited),
+    previewDestination
+  );
 
   // Computed source schema string
   const [sourceSchemaString, setSourceSchemaString] = useState("");
@@ -377,6 +388,7 @@ export function ProjectSyncSchemaPage({ projectId }: { projectId: string }) {
   }, []);
 
   const handleFinish = useCallback(async () => {
+    if (!project || previewDestination.current) return;
     const targetDatabases = selectedDatabaseNameList.map((name) =>
       useAppStore.getState().getDatabaseByName(name)
     );
@@ -401,7 +413,6 @@ export function ProjectSyncSchemaPage({ projectId }: { projectId: string }) {
       });
       return;
     }
-    if (!project) return; // defensive: should not happen if the page rendered
     applyPlanTitleToQuery(query, project, () =>
       generatePlanTitle(
         targetDatabases.map(
@@ -410,9 +421,15 @@ export function ProjectSyncSchemaPage({ projectId }: { projectId: string }) {
       )
     );
 
-    router.push(
+    const destination = router.resolve(
       buildPlanCreateRoute(extractProjectResourceName(project.name), query)
-    );
+    ).fullPath;
+    previewDestination.current = destination;
+    try {
+      await router.push(destination);
+    } finally {
+      previewDestination.current = null;
+    }
   }, [selectedDatabaseNameList, schemaDiffCache, project, t]);
 
   if (!project) return null;
@@ -889,6 +906,8 @@ function RawSQLEditor({
   onUpdateRef.current = onUpdate;
   const localEngineRef = useRef(localEngine);
   localEngineRef.current = localEngine;
+  const localStatementRef = useRef(localStatement);
+  localStatementRef.current = localStatement;
 
   const engineOptions: ComboboxOption[] = useMemo(
     () =>
@@ -901,21 +920,30 @@ function RawSQLEditor({
 
   useEffect(() => {
     let disposed = false;
+    // biome-ignore lint/suspicious/noExplicitAny: Monaco editor instance type
+    let ownedEditor: any = null;
+    // biome-ignore lint/suspicious/noExplicitAny: Monaco disposable
+    let contentSubscription: any = null;
+    const host = document.createElement("div");
+    host.className = "h-full w-full";
+    containerRef.current?.replaceChildren(host);
     (async () => {
       if (!containerRef.current) return;
       const editor = await createMonacoEditor({
-        container: containerRef.current,
+        container: host,
         options: {
-          language: languageOfEngineV1(localEngine),
-          value: localStatement,
+          language: languageOfEngineV1(localEngineRef.current),
+          value: localStatementRef.current,
         },
       });
       if (disposed) {
         editor.dispose();
+        host.remove();
         return;
       }
+      ownedEditor = editor;
       editorRef.current = editor;
-      editor.onDidChangeModelContent(() => {
+      contentSubscription = editor.onDidChangeModelContent(() => {
         const val = editor.getValue();
         setLocalStatement(val);
         onUpdateRef.current({ engine: localEngineRef.current, statement: val });
@@ -924,8 +952,12 @@ function RawSQLEditor({
     })();
     return () => {
       disposed = true;
-      editorRef.current?.dispose();
-      editorRef.current = null;
+      contentSubscription?.dispose();
+      if (editorRef.current === ownedEditor) {
+        editorRef.current = null;
+      }
+      ownedEditor?.dispose();
+      host.remove();
     };
   }, []);
 
@@ -1795,6 +1827,9 @@ export function SchemaDiffViewer({
         options: {
           readOnly: false,
           originalEditable: false,
+          // Monaco renders the per-change revert buttons in the split view's glyph margin.
+          useInlineViewWhenSpaceIsLimited: false,
+          glyphMargin: true,
           renderGutterMenu: false,
           renderMarginRevertIcon: true,
           ignoreTrimWhitespace: true,
@@ -1826,21 +1861,12 @@ export function SchemaDiffViewer({
       changeDisposable = modifiedModel.onDidChangeContent(() => {
         if (syncingProgrammaticallyRef.current) return;
         const nextValue = modifiedModel.getValue();
-        const prevLines = prevModifiedRef.current.split("\n");
-        const nextLines = nextValue.split("\n");
-        const prevLineSet = new Set(prevLines);
-        const nextLineSet = new Set(nextLines);
-        const removedLines = prevLines.filter(
-          (line) => line.trim() !== "" && !nextLineSet.has(line)
-        );
-        const restoredLines = nextLines.filter(
-          (line) => line.trim() !== "" && !prevLineSet.has(line)
+        const reverted = getRevertedHunkLines(
+          prevModifiedRef.current,
+          nextValue
         );
         prevModifiedRef.current = nextValue;
-        onModifiedChangeRef.current?.(nextValue, {
-          removedLines,
-          restoredLines,
-        });
+        onModifiedChangeRef.current?.(nextValue, reverted);
       });
 
       scheduleLayout();
@@ -1974,6 +2000,9 @@ export function SchemaDiffViewer({
           title={title}
           original={normalizedOriginal}
           modified={normalizedModified}
+          canUndo={canUndo}
+          onModifiedChange={onModifiedChange}
+          onUndo={onUndo}
           onClose={() => setShowModal(false)}
         />
       )}
@@ -1987,15 +2016,11 @@ export function SchemaDiffViewer({
 
 function SchemaDiffViewerModal({
   title,
-  original,
-  modified,
   onClose,
+  ...viewerProps
 }: {
-  title: string;
-  original: string;
-  modified: string;
   onClose: () => void;
-}) {
+} & Omit<ComponentProps<typeof SchemaDiffViewer>, "showFullscreen">) {
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="flex h-screen max-h-screen w-full max-w-none flex-col rounded-none p-4 2xl:max-w-none">
@@ -2006,7 +2031,7 @@ function SchemaDiffViewerModal({
           </Button>
         </div>
         <div className="flex-1 overflow-hidden">
-          <SchemaDiffViewer title="" original={original} modified={modified} />
+          <SchemaDiffViewer {...viewerProps} title="" />
         </div>
       </DialogContent>
     </Dialog>
@@ -2017,7 +2042,7 @@ function SchemaDiffViewerModal({
 // MonacoEditorPanel (for DDL editor)
 // ============================================================
 
-function MonacoEditorPanel({
+export function MonacoEditorPanel({
   content,
   language,
   onChange,
@@ -2032,6 +2057,11 @@ function MonacoEditorPanel({
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
   const contentRef = useRef(content);
+  const latestContentRef = useRef(content);
+  latestContentRef.current = content;
+  const latestLanguageRef = useRef(language);
+  latestLanguageRef.current = language;
+  const isApplyingExternalChangeRef = useRef(false);
   const layoutFrameRef = useRef<number | null>(null);
 
   const scheduleLayout = useCallback(() => {
@@ -2046,35 +2076,63 @@ function MonacoEditorPanel({
 
   useEffect(() => {
     let disposed = false;
+    // biome-ignore lint/suspicious/noExplicitAny: Monaco editor instance
+    let ownedEditor: any = null;
+    // biome-ignore lint/suspicious/noExplicitAny: Monaco disposable
+    let contentSubscription: any = null;
+    const host = document.createElement("div");
+    host.className = "h-full w-full";
+    containerRef.current?.replaceChildren(host);
     (async () => {
       if (!containerRef.current) return;
       const editor = await createMonacoEditor({
-        container: containerRef.current,
+        container: host,
         options: {
-          language,
-          value: content,
+          language: latestLanguageRef.current,
+          value: latestContentRef.current,
         },
       });
       if (disposed) {
         editor.dispose();
+        host.remove();
         return;
       }
+      ownedEditor = editor;
       editorRef.current = editor;
-      editor.onDidChangeModelContent(() => {
+      contentRef.current = editor.getValue();
+      contentSubscription = editor.onDidChangeModelContent(() => {
+        if (isApplyingExternalChangeRef.current) return;
         const val = editor.getValue();
         contentRef.current = val;
         onChangeRef.current(val);
       });
+      if (latestContentRef.current !== contentRef.current) {
+        contentRef.current = latestContentRef.current;
+        isApplyingExternalChangeRef.current = true;
+        try {
+          editor.setValue(latestContentRef.current);
+        } finally {
+          isApplyingExternalChangeRef.current = false;
+        }
+      }
+      const model = editor.getModel();
+      if (model) {
+        void setMonacoModelLanguage(model, latestLanguageRef.current);
+      }
       scheduleLayout();
     })();
     return () => {
       disposed = true;
+      contentSubscription?.dispose();
       if (layoutFrameRef.current !== null) {
         cancelAnimationFrame(layoutFrameRef.current);
         layoutFrameRef.current = null;
       }
-      editorRef.current?.dispose();
-      editorRef.current = null;
+      if (editorRef.current === ownedEditor) {
+        editorRef.current = null;
+      }
+      ownedEditor?.dispose();
+      host.remove();
     };
   }, [scheduleLayout]);
 
@@ -2090,37 +2148,15 @@ function MonacoEditorPanel({
   useEffect(() => {
     if (editorRef.current && content !== contentRef.current) {
       contentRef.current = content;
-      editorRef.current.setValue(content);
+      isApplyingExternalChangeRef.current = true;
+      try {
+        editorRef.current.setValue(content);
+      } finally {
+        isApplyingExternalChangeRef.current = false;
+      }
       scheduleLayout();
     }
   }, [content, scheduleLayout]);
-
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
-
-    const localizeRevertTitles = () => {
-      for (const el of container.querySelectorAll<HTMLElement>(
-        ".revertButton[title], .arrow-revert-change[title]"
-      )) {
-        if (el.title === "Revert Change") {
-          el.title = "撤回此变更";
-        } else if (el.title === "Revert Selected Changes") {
-          el.title = "撤回选中的变更";
-        }
-      }
-    };
-
-    localizeRevertTitles();
-    const observer = new MutationObserver(localizeRevertTitles);
-    observer.observe(container, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ["title"],
-    });
-    return () => observer.disconnect();
-  }, []);
 
   useEffect(() => {
     if (!containerRef.current || typeof ResizeObserver === "undefined") return;
@@ -2131,7 +2167,12 @@ function MonacoEditorPanel({
     return () => observer.disconnect();
   }, [scheduleLayout]);
 
-  return <div ref={containerRef} className="w-full flex-1 border" />;
+  return (
+    <div
+      ref={containerRef}
+      className="w-full flex-1 min-h-0 overflow-hidden border"
+    />
+  );
 }
 
 // ============================================================

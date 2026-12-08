@@ -924,20 +924,16 @@
     "is-required": "là bắt buộc",
     "issue": "Issue",
     "issues": "Vấn đề",
-    "sync-approval": "Phê duyệt đồng bộ",
     "items": "mục",
     "key": "Khóa",
     "labels": "Nhãn",
-    "language": "Ngôn ngữ",
     "lark": "Lark",
     "learn-more": "Tìm hiểu thêm",
     "leave-without-saving": "Thoát mà không lưu?",
-    "license": "Giấy phép",
     "line": "Dòng",
     "load-more": "Tải thêm",
     "loading": "Đang tải",
     "logout": "Đăng xuất",
-    "manage": "Quản lý",
     "manually-select": "Chọn thủ công",
     "maximize": "Phóng to",
     "members": "Thành viên",
@@ -972,6 +968,7 @@
     "plan": "Plan",
     "preview": "Xem trước",
     "previous": "Trước",
+    "profile": "Hồ sơ cá nhân",
     "project": "Dự án",
     "projects": "Dự án",
     "query": "Truy vấn",
@@ -1046,6 +1043,7 @@
     "submit": "Gửi",
     "succeed": "Thành công",
     "success": "Thành công",
+    "sync-approval": "Phê duyệt đồng bộ",
     "system": "Hệ thống",
     "table": "Bảng",
     "task": "Tác vụ",
@@ -1079,9 +1077,7 @@
     "view": "Xem",
     "view-details": "Xem Chi tiết",
     "view-doc": "Xem tài liệu",
-    "want-help": "Cần trợ giúp",
     "warning": "Cảnh báo",
-    "webhooks": "Webhook",
     "wecom": "WeCom",
     "write-only": "chỉ ghi",
     "yes": "Có",
@@ -1371,7 +1367,6 @@
     "sync-database": "Đồng bộ cơ sở dữ liệu",
     "sync-schema": {
       "copy-schema": "Sao chép schema",
-      "description": "Bytebase hỗ trợ đồng bộ một schema tới một hoặc nhiều cơ sở dữ liệu đích. (Chỉ MySQL, PostgreSQL, Oracle, MSSQL, TiDB)",
       "generated-ddl-statement": "Câu lệnh DDL được tạo",
       "message": {
         "no-diff-found": "Không tìm thấy khác biệt.",
@@ -2752,7 +2747,6 @@
     "issue-name": "Tên vấn đề",
     "labels": "Nhãn vấn đề",
     "leave-a-comment": "Để lại bình luận...",
-    "my-issues": "Issue của tôi",
     "no-description-provided": "Không có mô tả nào được cung cấp",
     "options-disabled-due-to-oversize": "Các tùy chọn bị vô hiệu hóa vì SQL quá lớn.",
     "overwrite-current-statement": "Ghi đè câu lệnh SQL hiện tại",
@@ -2835,26 +2829,10 @@
     }
   },
   "landing": {
-    "ai-placeholder": "Hỏi về không gian làm việc này hoặc nhập @ để chọn tài nguyên",
-    "ai-setup": {
-      "action": "Cấu hình AI",
-      "description": "Cấu hình nhà cung cấp và mô hình để sử dụng AI trong không gian làm việc này.",
-      "title": "Thiết lập Trợ lý AI"
-    },
-    "changelog-for-version": "Nhật ký thay đổi cho phiên bản {{version}}",
-    "last-visit": "Lần truy cập cuối",
     "onboarding": {
       "completed-progress": "Đã hoàn thành {{completed}}/{{total}}",
       "connect-action": "Kết nối một instance",
       "connect-description": "Kết nối máy chủ cơ sở dữ liệu với {{project}}."
-    },
-    "quick-link": {
-      "manage": "Quản lý liên kết nhanh",
-      "move-down": "Di chuyển {{name}} xuống",
-      "move-up": "Di chuyển {{name}} lên",
-      "visit-issues": "Truy cập Vấn đề",
-      "visit-prjects": "Truy cập Dự án",
-      "yours": "Liên kết nhanh của bạn"
     }
   },
   "masking": {
@@ -3150,7 +3128,6 @@
       "review-description": "Gửi để xem xét để tiếp tục",
       "show-details": "Hiển thị chi tiết"
     },
-    "plans": "Kế hoạch",
     "pre-backup": {
       "requirements-not-met": "Các cơ sở dữ liệu sau không đáp ứng yêu cầu sao lưu trước: {{databases}}"
     },
@@ -3425,7 +3402,6 @@
       "create-database": "Tạo cơ sở dữ liệu",
       "create-database-description": "Tạo cơ sở dữ liệu đầu tiên trên một phiên bản đã kết nối.",
       "created-by-you": "Bạn đã tạo",
-      "customize": "Tùy chỉnh",
       "databases": "Cơ sở dữ liệu",
       "databases-load-error": "Không thể tải cơ sở dữ liệu.",
       "databases-unavailable": "Bạn không thể xem cơ sở dữ liệu trong dự án này.",
@@ -3695,7 +3671,6 @@
     "gitops-setup": "Thiết lập GitOps",
     "list-description": "Các thay đổi được phát hành qua GitOps và tiến độ triển khai của chúng.",
     "not-found": "Không tìm thấy bản phát hành",
-    "releases": "Bản phát hành",
     "self": "Bản phát hành",
     "source": "Nguồn",
     "vcs-source": "Nguồn VCS",
@@ -4043,7 +4018,6 @@
         "default-landing-page": {
           "default-view-changed-to-sql-editor": "Chế độ xem mặc định của không gian làm việc đã được thay đổi thành SQL Editor.",
           "go-to-sql-editor": "Đi tới Trình soạn thảo SQL",
-          "go-to-workspace": "Đi tới workspace",
           "self": "Trang đích mặc định",
           "sql-editor": {
             "description": "Sử dụng SQL Editor để thực hiện trực tiếp các thay đổi cơ sở dữ liệu, phù hợp cho mục đích sử dụng của một người hoặc môi trường không yêu cầu giám sát.",

@@ -52,7 +52,8 @@ function LeaveGuardBlocker() {
       ) {
         return false;
       }
-      if (hasUnsavedChanges()) {
+      const destination = `${nextLocation.pathname}${nextLocation.search}${nextLocation.hash}`;
+      if (hasUnsavedChanges(destination)) {
         unsavedBlockedRef.current = true;
         return true;
       }

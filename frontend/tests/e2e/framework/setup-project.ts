@@ -43,9 +43,9 @@ setup("authenticate and discover", async ({ page }) => {
   // Browser login for auth cookies
   await page.goto(`${env.baseURL}/auth/signin`);
   if (page.url().includes("/auth")) {
-    await page.getByRole("textbox", { name: /email/i }).fill(env.adminEmail);
-    await page.getByRole("textbox", { name: /password/i }).fill(env.adminPassword);
-    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.getByLabel(/email|邮箱/i).fill(env.adminEmail);
+    await page.getByLabel(/password|密码/i).and(page.locator("input")).fill(env.adminPassword);
+    await page.getByRole("button", { name: /^(Sign in|登录)$/i }).click();
     await expect(page).not.toHaveURL(/\/auth/, { timeout: 60000 });
   }
 

@@ -229,6 +229,10 @@ func convertToTaskFromDatabaseCreate(project *store.ProjectMessage, task *store.
 	if err != nil {
 		return nil, err
 	}
+	var database string
+	if databaseName := task.GetDatabaseName(); databaseName != "" {
+		database = fmt.Sprintf("%s/%s%s", target, common.DatabaseIDPrefix, databaseName)
+	}
 	v1pbTask := &v1pb.Task{
 		Name:          common.FormatTask(project.ResourceID, task.PlanID, stageID, task.ID),
 		SpecId:        task.Payload.GetSpecId(),
@@ -238,7 +242,8 @@ func convertToTaskFromDatabaseCreate(project *store.ProjectMessage, task *store.
 		Target:        target,
 		Payload: &v1pb.Task_DatabaseCreate_{
 			DatabaseCreate: &v1pb.Task_DatabaseCreate{
-				Sheet: common.FormatSheet(project.ResourceID, task.Payload.GetSheetSha256()),
+				Sheet:    common.FormatSheet(project.ResourceID, task.Payload.GetSheetSha256()),
+				Database: database,
 			},
 		},
 	}

@@ -924,20 +924,16 @@
     "is-required": "为必填项",
     "issue": "工单",
     "issues": "工单",
-    "sync-approval": "同步审批",
     "items": "项",
     "key": "键",
     "labels": "标签",
-    "language": "语言",
     "lark": "Lark",
     "learn-more": "了解更多",
     "leave-without-saving": "不保存变动？",
-    "license": "License",
     "line": "行",
     "load-more": "加载更多",
     "loading": "加载中",
     "logout": "登出",
-    "manage": "管理",
     "manually-select": "手动选择",
     "maximize": "最大化",
     "members": "成员",
@@ -972,6 +968,7 @@
     "plan": "Plan",
     "preview": "预览",
     "previous": "上一步",
+    "profile": "个人资料",
     "project": "项目",
     "projects": "项目",
     "query": "查询",
@@ -1046,6 +1043,7 @@
     "submit": "提交",
     "succeed": "成功",
     "success": "成功",
+    "sync-approval": "同步审批",
     "system": "系统",
     "table": "表",
     "task": "任务",
@@ -1079,9 +1077,7 @@
     "view": "查看",
     "view-details": "查看详情",
     "view-doc": "查看文档",
-    "want-help": "需要帮助",
     "warning": "警告",
-    "webhooks": "Webhook",
     "wecom": "企业微信",
     "write-only": "仅写入",
     "yes": "是",
@@ -1371,7 +1367,6 @@
     "sync-database": "同步数据库",
     "sync-schema": {
       "copy-schema": "粘贴 Schema 文本",
-      "description": "本平台支持将一个指定的 Schema 同步到一个或多个目标数据库。（支持 MySQL, PostgreSQL, Oracle, MSSQL 以及 TiDB）",
       "generated-ddl-statement": "生成的 DDL 语句",
       "message": {
         "no-diff-found": "未发现差异。",
@@ -2752,7 +2747,6 @@
     "issue-name": "工单名称",
     "labels": "工单标签",
     "leave-a-comment": "发表一条评论…",
-    "my-issues": "我的工单",
     "no-description-provided": "未提供描述",
     "options-disabled-due-to-oversize": "由于 SQL 文件过大，选项已禁用。",
     "overwrite-current-statement": "覆盖当前的 SQL 语句",
@@ -2835,26 +2829,10 @@
     }
   },
   "landing": {
-    "ai-placeholder": "询问此工作区，或输入 @ 选择资源",
-    "ai-setup": {
-      "action": "配置 AI",
-      "description": "配置服务提供方和模型，以在此工作区使用 AI。",
-      "title": "设置 AI 助手"
-    },
-    "changelog-for-version": "{{version}} 的更新日志",
-    "last-visit": "上次访问",
     "onboarding": {
       "completed-progress": "已完成 {{completed}} / {{total}} 项",
       "connect-action": "连接实例",
       "connect-description": "将数据库服务器连接到 {{project}}。"
-    },
-    "quick-link": {
-      "manage": "管理快捷访问",
-      "move-down": "下移 {{name}}",
-      "move-up": "上移 {{name}}",
-      "visit-issues": "访问工单",
-      "visit-prjects": "访问项目",
-      "yours": "你的快捷链接"
     }
   },
   "masking": {
@@ -3150,7 +3128,6 @@
       "review-description": "提交审批以继续",
       "show-details": "显示详情"
     },
-    "plans": "变更计划",
     "pre-backup": {
       "requirements-not-met": "以下数据库不满足预备份要求：{{databases}}"
     },
@@ -3425,7 +3402,6 @@
       "create-database": "创建数据库",
       "create-database-description": "在已连接的实例中创建首个数据库。",
       "created-by-you": "由你创建",
-      "customize": "自定义",
       "databases": "数据库",
       "databases-load-error": "无法加载数据库。",
       "databases-unavailable": "你无法查看此项目的数据库。",
@@ -3695,7 +3671,6 @@
     "gitops-setup": "GitOps 设置",
     "list-description": "通过 GitOps 发布的变更及其部署进度。",
     "not-found": "未找到发布包",
-    "releases": "发布包",
     "self": "发布包",
     "source": "来源",
     "vcs-source": "VCS 来源",
@@ -4043,7 +4018,6 @@
         "default-landing-page": {
           "default-view-changed-to-sql-editor": "工作区的默认视图已更改为 SQL 编辑器。",
           "go-to-sql-editor": "转到 SQL 编辑器",
-          "go-to-workspace": "前往工作区",
           "self": "默认首页",
           "sql-editor": {
             "description": "使用 SQL 编辑器直接执行数据库更改，适合单人使用或不需要管控的环境。",

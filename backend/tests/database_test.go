@@ -76,13 +76,18 @@ func TestCreateDatabaseRecordsStoredName(t *testing.T) {
 	a.NoError(err)
 	instance := instanceResp.Msg
 
-	a.NoError(ctl.createDatabaseByRollout(ctx, ctl.project, instance, nil, "MyDb"))
+	rollout, err := ctl.runCreateDatabaseRollout(ctx, ctl.project, instance, nil, "MyDb")
+	a.NoError(err)
+	a.Len(rollout.Stages, 1)
+	a.Len(rollout.Stages[0].Tasks, 1)
+	createdDatabase := rollout.Stages[0].Tasks[0].GetDatabaseCreate().GetDatabase()
+	a.Equal(fmt.Sprintf("%s/databases/mydb", instance.Name), createdDatabase)
 
 	var stored string
 	a.NoError(mysql.GetDB().QueryRowContext(ctx, "SELECT SCHEMA_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = 'mydb'").Scan(&stored))
 	a.Equal("mydb", stored)
 	database, err := ctl.databaseServiceClient.GetDatabase(ctx, connect.NewRequest(&v1pb.GetDatabaseRequest{
-		Name: fmt.Sprintf("%s/databases/mydb", instance.Name),
+		Name: createdDatabase,
 	}))
 	a.NoError(err)
 	a.Equal(ctl.project.Name, database.Msg.Project)
