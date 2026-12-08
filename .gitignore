@@ -1,53 +1,46 @@
-# Binaries for programs and plugins
+# OS & Editor
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
+*.swo
+*~
+
+# Local environment & secrets (e.g. deploy/internal/.env)
+.env
+.env.local
+.env.*.local
+
+# Build outputs & binaries
+bytebase-build/
+dist/
+/main
 *.exe
 *.exe~
 *.dll
 *.so
 *.dylib
 
-# MySQL packages
-mysql-*.tar*
-
-# Test binary, built with `go test -c`
+# Go test, coverage & cache
 *.test
-
-# Output of the go coverage tool, specifically when used with LiteIDE
 *.out
+*.cov
+coverage/
+.gocache/
 
-# Dependency directories (remove the comment below to include it)
-# vendor/
+# Logs & runtime
+*.log
+*.pid
 
-# Frontend asset
-dist
-
-# build folder
-bytebase-build
-
-# IntelliJ (Goland, IDEA) folder
-.idea
-
-# Claude Code user-specific configuration
-.claude/settings.local.json
-.claude/scheduled_tasks.lock
-
-# Git worktrees
-.worktrees/
-
-.DS_Store
-
-# Azure Marketplace build artifacts
-scripts/azure-marketplace/.cnab/
-scripts/azure-marketplace/*.tgz
-scripts/azure-marketplace/*.backup
-/main
-
-# playwright-cli local session artifacts
+# Playwright & E2E artifacts
 .playwright-cli/
-
-# playwright-mcp local session artifacts (chrome-devtools/playwright-mcp dumps)
 .playwright-mcp/
 
-# superpowers brainstorm sessions (visual companion mockups)
+# Git worktrees & local AI tool state
+.worktrees/
+.claude/settings.local.json
+.claude/scheduled_tasks.lock
 .superpowers/
-.gocache/
+
+# Python
 __pycache__/
