@@ -1,4 +1,4 @@
-import { act, type ReactElement } from "react";
+import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { ACCOUNT_ROUTE } from "@/app/router";
@@ -51,19 +51,8 @@ vi.mock("@/stores/app", () => ({
   },
 }));
 
-vi.mock("@/components/ui/tooltip", () => ({
-  BlockTooltip: ({
-    content,
-    children,
-  }: {
-    content: ReactElement;
-    children: React.ReactNode;
-  }) => (
-    <div>
-      {content}
-      {children}
-    </div>
-  ),
+vi.mock("@/components/UserAvatar", () => ({
+  UserAvatar: () => <span data-testid="user-avatar" />,
 }));
 
 vi.mock("@/components/ui/dropdown-menu", () => ({

@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { router } from "@/app/router";
 import { INSTANCE_ROUTE_DASHBOARD } from "@/app/router/handles";
+import { confirmDialog } from "@/components/ConfirmDialogHost";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -40,11 +41,13 @@ export function InstanceActionDropdown({
     const msg = t("instance.archive-instance-instance-name", {
       0: instance.title,
     });
-    const confirmed = window.confirm(
-      project
-        ? `${msg}\n\n${t("instance.archived-instances-will-not-be-displayed")}`
-        : `${msg}\n\n${t("instance.archived-instances-will-not-be-displayed")}\n\n${t("instance.force-archive-description")}`
-    );
+    const confirmed = await confirmDialog({
+      title: msg,
+      description: project
+        ? t("instance.archived-instances-will-not-be-displayed")
+        : `${t("instance.archived-instances-will-not-be-displayed")}\n${t("instance.force-archive-description")}`,
+      destructive: true,
+    });
     if (!confirmed) return;
 
     await useAppStore.getState().archiveInstance(instance, !project);
@@ -64,11 +67,11 @@ export function InstanceActionDropdown({
 
   const handleRestore = useCallback(async () => {
     if (
-      !window.confirm(
+      !(await confirmDialog(
         t("instance.restore-instance-instance-name-to-normal-state", {
           0: instance.title,
         })
-      )
+      ))
     )
       return;
 

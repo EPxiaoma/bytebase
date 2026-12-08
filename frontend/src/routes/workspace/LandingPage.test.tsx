@@ -65,7 +65,7 @@ describe("LandingPage", () => {
       }),
       "projects/internal": create(ProjectSchema, {
         name: "projects/internal",
-        title: "内部数据库平台",
+        title: "数据库同步平台",
       }),
     };
 
@@ -89,7 +89,7 @@ describe("LandingPage", () => {
     mocks.createProject.mockResolvedValue(
       create(ProjectSchema, {
         name: "projects/internal",
-        title: "内部数据库平台",
+        title: "数据库同步平台",
       })
     );
 
@@ -102,7 +102,7 @@ describe("LandingPage", () => {
       await Promise.resolve();
     });
 
-    expect(mocks.createProject).toHaveBeenCalledWith("内部数据库平台", "internal");
+    expect(mocks.createProject).toHaveBeenCalledWith("数据库同步平台", "internal");
     expect(mocks.replace).toHaveBeenCalledWith({
       name: PROJECT_V1_ROUTE_INSTANCES,
       params: { projectId: "internal" },

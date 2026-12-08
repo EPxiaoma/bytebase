@@ -15,6 +15,7 @@ import {
   releaseServiceClientConnect,
   sheetServiceClientConnect,
 } from "@/api";
+import { confirmDialog } from "@/components/ConfirmDialogHost";
 import {
   captureEditorViewAnchor,
   type EditorViewAnchor,
@@ -710,7 +711,9 @@ export function PlanDetailStatementSection({
     }
     const nextStatement = await file.text();
     if (isSheetOversize && statement.trim() !== "") {
-      const confirmed = window.confirm(t("issue.overwrite-current-statement"));
+      const confirmed = await confirmDialog(
+        t("issue.overwrite-current-statement")
+      );
       if (!confirmed) return;
     }
     if (page.isCreating) {

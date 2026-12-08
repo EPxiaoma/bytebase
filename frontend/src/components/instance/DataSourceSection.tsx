@@ -1,11 +1,11 @@
 import { Plus } from "lucide-react";
 import { type ReactNode, useCallback } from "react";
 import { useTranslation } from "react-i18next";
+import { confirmDialog } from "@/components/ConfirmDialogHost";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { FormFieldGroup } from "@/components/ui/form";
 import { useAppStore } from "@/stores/app";
-import { DATASOURCE_READONLY_USER_NAME } from "@/types";
 import { Engine } from "@/types/proto-es/v1/common_pb";
 import {
   DataSourceType,
@@ -69,7 +69,7 @@ export function DataSourceSection({
       host: adminDataSource.host,
       port: adminDataSource.port,
       database: adminDataSource.database,
-      username: DATASOURCE_READONLY_USER_NAME,
+      username: "",
     };
     if (
       basicInfo.engine === Engine.POSTGRES &&
@@ -191,12 +191,12 @@ export function DataSourceSection({
                   size="xs"
                   className="ml-1 h-auto pb-2 text-error hover:text-error-hover"
                   disabled={!allowUpdate}
-                  onClick={() => {
+                  onClick={async () => {
                     if (
                       ds.pendingCreate ||
-                      window.confirm(
+                      (await confirmDialog(
                         `${t("data-source.delete-read-only-data-source")}?`
-                      )
+                      ))
                     ) {
                       handleDeleteDataSource(ds);
                     }

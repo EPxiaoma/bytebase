@@ -190,18 +190,8 @@ export function SignupPage() {
                   <Trans
                     i18nKey="auth.sign-up.accept-terms-and-policy"
                     components={{
-                      terms: (
-                        <a
-                          href="https://www.bytebase.com/legal/terms?source=console"
-                          className="text-accent"
-                        />
-                      ),
-                      policy: (
-                        <a
-                          href="https://www.bytebase.com/privacy?source=console"
-                          className="text-accent"
-                        />
-                      ),
+                      terms: <span className="text-accent" />,
+                      policy: <span className="text-accent" />,
                     }}
                   />
                 </label>

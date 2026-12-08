@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { useTranslation } from "react-i18next";
 import type { Location } from "react-router";
 import { matchRoutes, Outlet, useBlocker } from "react-router";
 import { AuthGate } from "@/app/AuthGate";
@@ -8,8 +9,17 @@ import { buildReactRoute, runBeforeEachGuards } from "@/app/router";
 import { NavigationScrollRestoration } from "@/app/router/NavigationScrollRestoration";
 import { routes } from "@/app/router/routes";
 import { SessionExpiredSurfaceGate } from "@/app/SessionExpiredSurfaceGate";
+import { ConfirmDialogHost } from "@/components/ConfirmDialogHost";
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogFooter,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/toaster";
 import { Watermark } from "@/components/Watermark";
+import { hasUnsavedChanges } from "@/hooks/useUnsavedChangesGuard";
 
 // Translate a react-router Location into the `ReactRoute` snapshot the
 // registered `beforeEach` leave guards expect (they read `to.name` /
@@ -28,12 +38,12 @@ function snapshotLocation(location: Location): ReactRoute {
   );
 }
 
-// Single blocker that consults every registered `beforeEach` leave guard and
-// blocks the navigation if any calls `next(false)`. The guards run
-// `window.confirm` synchronously and remember a pending target themselves, so
-// a blocked navigation simply stays put.
+// Single blocker that checks both unsaved-changes state (shown via the unified
+// AlertDialog) and any registered `beforeEach` leave guards.
 function LeaveGuardBlocker() {
+  const { t } = useTranslation();
   const blockerRef = useRef<ReturnType<typeof useBlocker> | null>(null);
+  const unsavedBlockedRef = useRef(false);
   const blocker = useBlocker(
     ({ currentLocation, historyAction, nextLocation }) => {
       if (
@@ -42,6 +52,11 @@ function LeaveGuardBlocker() {
       ) {
         return false;
       }
+      if (hasUnsavedChanges()) {
+        unsavedBlockedRef.current = true;
+        return true;
+      }
+      unsavedBlockedRef.current = false;
       return runBeforeEachGuards(
         snapshotLocation(nextLocation),
         snapshotLocation(currentLocation),
@@ -54,18 +69,59 @@ function LeaveGuardBlocker() {
     }
   );
   blockerRef.current = blocker;
-  return null;
+
+  if (blocker.state !== "blocked" || !unsavedBlockedRef.current) {
+    return null;
+  }
+
+  return (
+    <AlertDialog
+      open
+      onOpenChange={(open) => {
+        if (!open) {
+          unsavedBlockedRef.current = false;
+          blocker.reset();
+        }
+      }}
+    >
+      <AlertDialogContent>
+        <AlertDialogTitle>{t("common.leave-without-saving")}</AlertDialogTitle>
+        <AlertDialogFooter>
+          <Button
+            type="button"
+            appearance="outline"
+            onClick={() => {
+              unsavedBlockedRef.current = false;
+              blocker.reset();
+            }}
+          >
+            {t("common.cancel")}
+          </Button>
+          <Button
+            type="button"
+            variant="destructive"
+            onClick={() => {
+              unsavedBlockedRef.current = false;
+              blocker.proceed();
+            }}
+          >
+            {t("common.discard-changes")}
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
 }
 
 // Root route element for the react-router app shell. Hosts the global overlays
-// (Watermark / Toaster / AgentWindow / SessionExpiredSurfaceGate) and wraps the
-// routed tree in `<AuthGate>` so the session lifecycle (load gate, poll,
-// cross-tab switch, inactivity reminder) runs around every page.
+// (Watermark / Toaster / ConfirmDialogHost / SessionExpiredSurfaceGate) and
+// wraps the routed tree in `<AuthGate>`.
 export function RootLayout() {
   return (
     <>
       <Watermark />
       <Toaster />
+      <ConfirmDialogHost />
       <SessionExpiredSurfaceGate />
       <LeaveGuardBlocker />
       <RouteBehaviorRecorder />

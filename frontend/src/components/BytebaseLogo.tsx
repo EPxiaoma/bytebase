@@ -1,9 +1,6 @@
-import { useTranslation } from "react-i18next";
 import { useNavigate } from "@/app/router";
-import logoFull from "@/assets/logo-full.svg";
-import logoFullDark from "@/assets/logo-full-dark.svg";
 import { RouterLink } from "@/components/RouterLink";
-import { useRecentVisit, useWorkspace } from "@/hooks/useAppState";
+import { useRecentVisit } from "@/hooks/useAppState";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -13,56 +10,28 @@ type Props = {
   readonly builtinTheme?: "light" | "dark";
 };
 
-/**
- * Shows the workspace's custom logo when set, otherwise the bundled Bytebase
- * fallback SVG.
- */
-export function BytebaseLogo({
-  builtinTheme = "light",
-  className,
-  redirect,
-}: Props) {
-  const { t } = useTranslation();
-  const workspace = useWorkspace();
+// Internal edition renders plain text brand title without any icon or Bytebase branding.
+export function BytebaseLogo({ className, redirect }: Props) {
   const { record } = useRecentVisit();
   const navigate = useNavigate();
-  const customLogo = workspace?.logo ?? "";
-  const builtinLogo = builtinTheme === "dark" ? logoFullDark : logoFull;
 
   const content = (
-    <span
-      className={cn(
-        "h-full w-full select-none flex flex-row justify-center items-center",
-        customLogo ? "" : "px-1 py-0.5"
-      )}
-    >
-      {customLogo ? (
-        <img
-          src={customLogo}
-          alt={t("settings.general.workspace.logo")}
-          className="max-h-full max-w-full object-contain"
-        />
-      ) : (
-        <img
-          src={builtinLogo}
-          alt="Bytebase"
-          className="max-h-full max-w-full object-contain"
-        />
-      )}
+    <span className="h-full w-full select-none flex flex-row items-center px-1 text-base font-semibold tracking-tight text-main whitespace-nowrap">
+      数据库同步平台
     </span>
   );
 
   return (
     <div
       className={cn(
-        "h-10 shrink-0 max-w-44 flex items-center overflow-hidden",
+        "h-10 shrink-0 flex items-center overflow-hidden",
         className
       )}
     >
       {redirect ? (
         <RouterLink
           to={{ name: redirect }}
-          className="h-full w-full cursor-pointer"
+          className="h-full w-full cursor-pointer no-underline"
           onClick={() => {
             const route = navigate.resolve({ name: redirect });
             record(route.fullPath);

@@ -37,7 +37,7 @@ export const INTERNAL_ALLOWED_ENGINES: readonly Engine[] = [
 ];
 
 export const INTERNAL_DEFAULT_PROJECT_ID = "internal";
-export const INTERNAL_DEFAULT_PROJECT_TITLE = "内部数据库平台";
+export const INTERNAL_DEFAULT_PROJECT_TITLE = "数据库同步平台";
 
 // Routes permitted in the streamlined single-project internal edition.
 // Auth routes are handled separately by `isAuthRelatedRoute` in the guard.

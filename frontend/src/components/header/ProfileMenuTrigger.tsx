@@ -1,3 +1,4 @@
+import { LogOut } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ACCOUNT_ROUTE, useNavigate } from "@/app/router";
@@ -10,7 +11,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { BlockTooltip } from "@/components/ui/tooltip";
 import { useOptionalCurrentUser, useWorkspace } from "@/hooks/useAppState";
 import { useAppStore } from "@/stores/app";
 
@@ -75,40 +75,35 @@ export function ProfileMenuTrigger({
           }
         >
           <UserAvatar
-            size="sm"
+            size={size === "small" ? "xs" : "sm"}
             className="cursor-pointer"
             title={currentUser?.title || currentUser?.email || ""}
+            colorSeed={currentUser?.email}
           />
         </DropdownMenuTrigger>
 
-        <DropdownMenuContent align="end" className="w-56">
-          <BlockTooltip
-            placement="left"
+        <DropdownMenuContent align="end" sideOffset={6} className="w-56 p-1">
+          <DropdownMenuItem
+            className="flex flex-col items-start gap-y-1 rounded-xs px-3 py-2"
             title={
               currentUser
                 ? `${currentUser.title} (${currentUser.email})`
                 : undefined
             }
-            content={
-              <DropdownMenuItem
-                className="w-full px-4 py-3"
-                onClick={handleProfileNavigate}
-              />
-            }
+            onClick={handleProfileNavigate}
           >
-            <div className="min-w-0 flex-1 text-left">
-              <p className="truncate text-sm font-medium text-main">
-                {currentUser?.title}
-              </p>
-              <p className="truncate text-sm text-control">
-                {currentUser?.email}
-              </p>
-            </div>
-          </BlockTooltip>
+            <p className="w-full truncate text-sm font-medium text-main">
+              {currentUser?.title}
+            </p>
+            <p className="w-full truncate text-xs text-control-light">
+              {currentUser?.email}
+            </p>
+          </DropdownMenuItem>
 
-          <DropdownMenuSeparator className="mx-0" />
+          <DropdownMenuSeparator className="my-1" />
 
           <DropdownMenuItem
+            className="flex items-center gap-x-2 rounded-xs px-3 py-2 text-sm text-control"
             onClick={() => {
               setOpen(false);
               // logout() computes the signin redirect itself and
@@ -116,7 +111,8 @@ export function ProfileMenuTrigger({
               void useAppStore.getState().logout();
             }}
           >
-            {t("common.logout")}
+            <LogOut className="size-4 text-control-light" />
+            <span>{t("common.logout")}</span>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

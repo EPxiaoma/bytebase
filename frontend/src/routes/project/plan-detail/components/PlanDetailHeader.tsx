@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { issueServiceClientConnect, planServiceClientConnect } from "@/api";
 import { router } from "@/app/router";
 import { PROJECT_V1_ROUTE_PLAN_DETAIL } from "@/app/router/handles";
+import { confirmDialog } from "@/components/ConfirmDialogHost";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -336,9 +337,9 @@ export function PlanDetailHeader() {
       key: "close-plan",
       label: t("common.close"),
       onSelect: () => {
-        if (window.confirm(t("plan.state.close-confirm"))) {
-          void updatePlanState(State.DELETED);
-        }
+        void confirmDialog(t("plan.state.close-confirm")).then((ok) => {
+          if (ok) void updatePlanState(State.DELETED);
+        });
       },
     });
   }
@@ -347,9 +348,9 @@ export function PlanDetailHeader() {
       key: "reopen-plan",
       label: t("common.reopen"),
       onSelect: () => {
-        if (window.confirm(t("plan.state.reopen-confirm"))) {
-          void updatePlanState(State.ACTIVE);
-        }
+        void confirmDialog(t("plan.state.reopen-confirm")).then((ok) => {
+          if (ok) void updatePlanState(State.ACTIVE);
+        });
       },
     });
   }
@@ -358,9 +359,9 @@ export function PlanDetailHeader() {
       key: "close-issue",
       label: t("issue.batch-transition.close"),
       onSelect: () => {
-        if (window.confirm(t("plan.state.close-review-confirm"))) {
-          void updateIssueStatus(IssueStatus.CANCELED);
-        }
+        void confirmDialog(t("plan.state.close-review-confirm")).then((ok) => {
+          if (ok) void updateIssueStatus(IssueStatus.CANCELED);
+        });
       },
     });
   }
@@ -369,9 +370,9 @@ export function PlanDetailHeader() {
       key: "reopen-issue",
       label: t("issue.batch-transition.reopen"),
       onSelect: () => {
-        if (window.confirm(t("plan.state.reopen-review-confirm"))) {
-          void updateIssueStatus(IssueStatus.OPEN);
-        }
+        void confirmDialog(t("plan.state.reopen-review-confirm")).then((ok) => {
+          if (ok) void updateIssueStatus(IssueStatus.OPEN);
+        });
       },
     });
   }

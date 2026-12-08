@@ -3,6 +3,7 @@ import { Loader2, Upload } from "lucide-react";
 import { type ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { planServiceClientConnect, sheetServiceClientConnect } from "@/api";
+import { confirmDialog } from "@/components/ConfirmDialogHost";
 import {
   captureEditorViewAnchor,
   type EditorViewAnchor,
@@ -320,7 +321,9 @@ export function IssueDetailStatementSection({
     }
     const nextStatement = await file.text();
     if (isSheetOversize && statement.trim() !== "") {
-      const confirmed = window.confirm(t("issue.overwrite-current-statement"));
+      const confirmed = await confirmDialog(
+        t("issue.overwrite-current-statement")
+      );
       if (!confirmed) {
         return;
       }

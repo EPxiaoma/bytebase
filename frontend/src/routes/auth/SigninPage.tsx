@@ -4,7 +4,6 @@ import { Trans, useTranslation } from "react-i18next";
 import { router } from "@/app/router";
 import { AUTH_SIGNUP_MODULE } from "@/app/router/handles";
 import { AuthDivider } from "@/components/auth/AuthDivider";
-import { AuthFooter } from "@/components/auth/AuthFooter";
 import { EmailCodeSigninForm } from "@/components/auth/EmailCodeSigninForm";
 import { IdpBrandIcon } from "@/components/auth/IdpBrandIcon";
 import { PasswordSigninForm } from "@/components/auth/PasswordSigninForm";
@@ -56,7 +55,6 @@ export function SigninPage(props: SigninPageProps) {
     redirect = true,
     redirectUrl,
     allowSignup: allowSignupProp = true,
-    hideFooter = false,
     footerOverride,
   } = props;
   const { t } = useTranslation();
@@ -384,7 +382,7 @@ export function SigninPage(props: SigninPageProps) {
           </div>
         )}
 
-        {showTerms && (
+        {false && showTerms && (
           <p className="mt-6 text-center text-xs text-control-light leading-5">
             <Trans
               i18nKey="auth.sign-in.tos"
@@ -417,7 +415,7 @@ export function SigninPage(props: SigninPageProps) {
         )}
       </div>
 
-      {footerOverride ?? (hideFooter ? null : <AuthFooter />)}
+      {footerOverride ?? null}
     </>
   );
 }

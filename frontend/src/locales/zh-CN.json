@@ -268,7 +268,7 @@
       "project-review": "此项目中的数据库变更如何审批？",
       "workspace-attention": "有哪些事情需要我关注？",
       "workspace-concepts": "帮我了解项目、实例和数据库",
-      "workspace-governance": "Bytebase 如何治理数据库变更？",
+      "workspace-governance": "本平台如何治理数据库变更？",
       "workspace-recent": "这个工作区最近有哪些变化？",
       "workspace-setup-first": "我应该先设置什么？"
     },
@@ -671,12 +671,12 @@
       "security-failed": "认证失败：安全验证失败。请重试。",
       "session-expired": "认证失败：会话已过期或无效。请重试。",
       "success-close": "认证已完成。您可以关闭此窗口。",
-      "success-redirecting": "授权成功。正在跳转回 Bytebase……"
+      "success-redirecting": "授权成功。正在跳转回本平台……"
     },
     "password-forget": {
       "failed-to-send-code": "发送密码重置验证码失败，请重试。",
       "return-to-sign-in": "返回登录",
-      "selfhost": "请联系您的 Bytebase 管理员重置密码",
+      "selfhost": "请联系您的本平台管理员重置密码",
       "send-reset-code": "发送重置验证码",
       "title": "忘记了您的密码？"
     },
@@ -696,7 +696,7 @@
       "forget-password": "忘记密码?",
       "invited-email": "您已被邀请，请使用 {{email}} 登录",
       "load-failed": "无法加载登录选项，请重试。",
-      "new-user": "第一次使用 Bytebase?",
+      "new-user": "第一次使用本平台?",
       "no-method-available": {
         "description": "此工作区已禁用密码和邮箱验证码登录，且未配置身份提供商。",
         "title": "没有可用的登录方式"
@@ -708,7 +708,7 @@
       "sso-failure": {
         "administrators": "管理员：",
         "contact-administrator": "请联系您的工作区管理员。",
-        "contact-support": "联系 Bytebase 支持",
+        "contact-support": "联系本平台支持",
         "description": "身份提供商返回了错误。",
         "no-fallback": "此工作区已禁用密码和邮箱验证码登录，目前没有备用登录方式。",
         "password-disabled": "此工作区已禁用密码登录。",
@@ -720,7 +720,7 @@
       "verification-code": "验证码"
     },
     "sign-up": {
-      "accept-terms-and-policy": "我接受 Bytebase 的<terms>服务条款</terms>和<policy>隐私政策</policy>",
+      "accept-terms-and-policy": "我接受本平台的<terms>服务条款</terms>和<policy>隐私政策</policy>",
       "admin-title": "设置 <account>管理员账号</account>",
       "create-admin-account": "注册管理员",
       "existing-user": "已有账号?",
@@ -735,7 +735,7 @@
     "token-expired-title": "令牌已过期"
   },
   "banner": {
-    "external-url": "Bytebase 还没有配置 --external-url",
+    "external-url": "本平台还没有配置 --external-url",
     "license-expired": "您的{{plan}}证书已在 {{expireAt}} 过期",
     "license-expires": "您的{{plan}}证书将在 {{days}} 天后（{{expireAt}}）过期",
     "trial-expires": "您的{{plan}}试用将在 {{days}} 天后（{{expireAt}}）过期"
@@ -791,7 +791,7 @@
     "current-schema-empty": "当前 schema 为空",
     "no-schema-change": "没有 Schema 变更",
     "schema-snapshot-after-change": "完成这次变更后的 schema 快照",
-    "select": "Schema 版本是在每次通过 Bytebase 执行 Schema 变更后被记录下来的",
+    "select": "Schema 版本是在每次通过本平台执行 Schema 变更后被记录下来的",
     "self": "变更历史",
     "show-diff": "显示差异"
   },
@@ -1173,7 +1173,7 @@
     "risk": {
       "description": "风险评估会自动评估数据库变更，并根据操作类型分配风险等级。",
       "how-it-works": "工作原理",
-      "how-it-works-description": "当您创建数据库变更时，Bytebase 会自动分析 SQL 语句，并根据预定义规则分配风险等级（低、中、高）。",
+      "how-it-works-description": "当您创建数据库变更时，本平台会自动分析 SQL 语句，并根据预定义规则分配风险等级（低、中、高）。",
       "integration": "与审批流集成",
       "integration-description": "风险等级与自定义审批系统集成。您可以配置审批流，根据变更的风险等级要求不同级别的审批。",
       "risk-level-high": "高风险操作包括破坏性变更，如 DROP TABLE、TRUNCATE 或大规模数据修改。",
@@ -1245,7 +1245,7 @@
       "ca-placeholder": "输入或拖放 YOUR_CA_CERTIFICATE",
       "ca-source": {
         "file-path": "文件路径",
-        "file-path-unavailable-saas": "Bytebase Cloud 中不可使用文件路径。",
+        "file-path-unavailable-saas": "本平台Cloud 中不可使用文件路径。",
         "inline-pem": "粘贴 PEM",
         "self": "CA 证书来源",
         "system-trust": "系统信任"
@@ -1255,7 +1255,7 @@
       "client-cert-placeholder": "输入或拖放 YOUR_CLIENT_CERT",
       "client-cert-source": {
         "file-path": "文件路径",
-        "file-path-unavailable-saas": "Bytebase Cloud 中不可使用文件路径。",
+        "file-path-unavailable-saas": "本平台Cloud 中不可使用文件路径。",
         "inline-pem": "粘贴 PEM",
         "none": "无",
         "self": "客户端身份来源"
@@ -1371,7 +1371,7 @@
     "sync-database": "同步数据库",
     "sync-schema": {
       "copy-schema": "粘贴 Schema 文本",
-      "description": "Bytebase 支持将一个指定的 Schema 同步到一个或多个目标数据库。（支持 MySQL, PostgreSQL, Oracle, MSSQL 以及 TiDB）",
+      "description": "本平台支持将一个指定的 Schema 同步到一个或多个目标数据库。（支持 MySQL, PostgreSQL, Oracle, MSSQL 以及 TiDB）",
       "generated-ddl-statement": "生成的 DDL 语句",
       "message": {
         "no-diff-found": "未发现差异。",
@@ -1508,7 +1508,7 @@
       "databases": "已导出 {{done}}/{{total}} 个数据库",
       "download": "正在导出…",
       "sharepoint": "正在导出到 SharePoint…",
-      "sharepoint-slow": "结果较大或 SharePoint 繁忙时，导出可能需要几分钟。Bytebase 会自动重试。"
+      "sharepoint-slow": "结果较大或 SharePoint 繁忙时，导出可能需要几分钟。本平台会自动重试。"
     },
     "sharepoint": {
       "canceled-description": "导出此数据库时导出已取消。SharePoint 中可能已存在文件。",
@@ -1520,7 +1520,7 @@
         "not-configured": "此项目尚未设置导出到 SharePoint。请联系管理员检查 SharePoint 设置。",
         "request-failed": "SharePoint 无法完成导出。请重试；如果仍然失败，请将错误详情提供给管理员。",
         "storage-full": "SharePoint 站点存储空间已满。请联系 SharePoint 管理员释放空间。",
-        "upload-unconfirmed": "Bytebase 无法确认上传是否完成。"
+        "upload-unconfirmed": "本平台无法确认上传是否完成。"
       },
       "exported-title": "已导出到 SharePoint",
       "not-started-description": "导出在此数据库开始前已取消，未导出任何内容。",
@@ -1584,20 +1584,20 @@
         "none-supported": "“部署到”中没有支持基于状态工作流的数据库",
         "placeholder": "选择数据库"
       },
-      "external-url-description": "你的工作流通过此地址访问 Bytebase。你现在就可以完成这些步骤。工作区管理员设置该地址后，工作流文件即完整。",
+      "external-url-description": "你的工作流通过此地址访问本平台。你现在就可以完成这些步骤。工作区管理员设置该地址后，工作流文件即完整。",
       "files": {
         "choice-needs-environment": "需要至少一个有环境的数据库",
         "choice-needs-role": "需要 GitOps 角色",
         "copy-off": "设置外部 URL 之前无法复制",
         "copy-path": "复制文件路径",
         "description": "这些文件已包含你的数据库和工作负载身份。请原样复制。",
-        "description-pending": "设置会根据上面的选择为你的仓库生成工作流文件：一个作业审核对迁移文件夹的每次变更，另一个在合并后部署。Bytebase 不保存任何内容，全部设置都在这些文件中。",
-        "description-pending-state": "设置会根据上面的选择为你的仓库生成工作流文件和 schema 文件：工作流审核对 schema 文件的每次变更，并在合并后部署。Bytebase 不保存任何内容，全部设置都在这些文件中。",
+        "description-pending": "设置会根据上面的选择为你的仓库生成工作流文件：一个作业审核对迁移文件夹的每次变更，另一个在合并后部署。本平台不保存任何内容，全部设置都在这些文件中。",
+        "description-pending-state": "设置会根据上面的选择为你的仓库生成工作流文件和 schema 文件：工作流审核对 schema 文件的每次变更，并在合并后部署。本平台不保存任何内容，全部设置都在这些文件中。",
         "description-state": "工作流文件已包含你的数据库和工作负载身份。schema 文件从你在下方选择的数据库导出。请原样添加两者。",
         "developers-github": "开发者：在拉取请求中添加一个文件，例如 <code>{{file}}</code>。文件名以版本号开头。没有版本号的文件会被工作流跳过。",
         "developers-gitlab": "开发者：在合并请求中添加一个文件，例如 <code>{{file}}</code>。文件名以版本号开头。没有版本号的文件会被工作流跳过。",
-        "developers-state-github": "开发者：在拉取请求中编辑 schema 文件。修改、添加或删除 CREATE 语句，Bytebase 会为每个数据库生成迁移 DDL。",
-        "developers-state-gitlab": "开发者：在合并请求中编辑 schema 文件。修改、添加或删除 CREATE 语句，Bytebase 会为每个数据库生成迁移 DDL。",
+        "developers-state-github": "开发者：在拉取请求中编辑 schema 文件。修改、添加或删除 CREATE 语句，本平台会为每个数据库生成迁移 DDL。",
+        "developers-state-gitlab": "开发者：在合并请求中编辑 schema 文件。修改、添加或删除 CREATE 语句，本平台会为每个数据库生成迁移 DDL。",
         "folder-hint": "工作流审核并部署此文件夹中的 SQL 文件。",
         "folder-invalid": "请输入相对于仓库根目录的文件夹路径，例如 migrations 或 db/migrations。",
         "folder-label": "迁移文件夹",
@@ -1606,10 +1606,10 @@
         "locked-request-step": "说明文件合并后会发生什么。",
         "locked-schema-step": "显示导出的 schema，并提供下载。",
         "locked-workflow-step": "显示根据你的选择填好的文件。",
-        "next-github": "文件进入默认分支后，下一个修改迁移文件夹的拉取请求会收到 Bytebase 审核评论。合并后即部署。",
-        "next-gitlab": "文件进入默认分支后，下一个修改迁移文件夹的合并请求会收到 Bytebase 审核评论。合并后即部署。",
-        "next-state-github": "文件进入默认分支后，下一个修改 schema 文件的拉取请求会收到 Bytebase 审核评论，其中包含每个数据库的迁移 DDL。合并后即部署。",
-        "next-state-gitlab": "文件进入默认分支后，下一个修改 schema 文件的合并请求会收到 Bytebase 审核评论，其中包含每个数据库的迁移 DDL。合并后即部署。",
+        "next-github": "文件进入默认分支后，下一个修改迁移文件夹的拉取请求会收到本平台审核评论。合并后即部署。",
+        "next-gitlab": "文件进入默认分支后，下一个修改迁移文件夹的合并请求会收到本平台审核评论。合并后即部署。",
+        "next-state-github": "文件进入默认分支后，下一个修改 schema 文件的拉取请求会收到本平台审核评论，其中包含每个数据库的迁移 DDL。合并后即部署。",
+        "next-state-gitlab": "文件进入默认分支后，下一个修改 schema 文件的合并请求会收到本平台审核评论，其中包含每个数据库的迁移 DDL。合并后即部署。",
         "repository": "仓库",
         "request-step-description-github": "提交这些文件，并向默认分支创建拉取请求。",
         "request-step-description-gitlab": "提交这些文件，并向默认分支创建合并请求。",
@@ -1622,17 +1622,17 @@
         "schema-step-description": "在第一次 schema 变更之前，该文件夹必须包含完整的 schema。在此导出并解压到 <code>{{folder}}</code>；如果你的仓库已有这些文件，可跳过此步骤。",
         "schema-step-title": "添加 schema 文件",
         "show-all": "显示全部 {{lines}} 行",
-        "url-missing": "文件中 Bytebase 地址的位置显示为 <code>{{placeholder}}</code>。设置外部 URL 之前无法复制，因为没有地址的工作流无法访问 Bytebase。",
+        "url-missing": "文件中本平台地址的位置显示为 <code>{{placeholder}}</code>。设置外部 URL 之前无法复制，因为没有地址的工作流无法访问本平台。",
         "waiting-for": "等待选择",
         "workflow-step-description": "按显示的路径创建每个文件。",
         "workflow-step-title": "添加工作流文件"
       },
       "identity": {
         "create": "创建工作负载身份",
-        "description": "你的工作流以此身份登录 Bytebase，因此仓库中不存储任何密钥。",
+        "description": "你的工作流以此身份登录本平台，因此仓库中不存储任何密钥。",
         "every-repository": "{{owner}} 的所有仓库",
         "field-label": "登录身份",
-        "no-role-description": "其工作流可以登录，但 Bytebase 会拒绝审核和部署。请在成员页面为其授予 GitOps Service Agent 角色。",
+        "no-role-description": "其工作流可以登录，但本平台会拒绝审核和部署。请在成员页面为其授予 GitOps Service Agent 角色。",
         "no-role-title": "此身份没有允许 GitOps 的角色",
         "none": "此项目还没有工作负载身份。",
         "open-members": "打开成员",
@@ -1645,10 +1645,10 @@
         "title": "此项目没有数据库"
       },
       "no-identity": {
-        "description": "你的工作流以此项目的工作负载身份登录 Bytebase。请让项目所有者创建一个。",
+        "description": "你的工作流以此项目的工作负载身份登录本平台。请让项目所有者创建一个。",
         "title": "此项目没有工作负载身份"
       },
-      "outcome": "每个修改 SQL 文件的拉取请求都会获得 Bytebase 审核。合并后即部署。",
+      "outcome": "每个修改 SQL 文件的拉取请求都会获得本平台审核。合并后即部署。",
       "schema-files": {
         "empty": "此数据库没有任何 schema 对象，因此没有可导出的内容。请选择包含 schema 的数据库。",
         "exporting": "正在导出 {{database}} 的 schema",
@@ -1674,7 +1674,7 @@
         "limits-title": "选择基于状态的工作流之前",
         "migration-description": "你编写增量迁移文件，按版本号顺序执行。",
         "migration-title": "基于迁移",
-        "state-description": "你维护完整的 schema 定义。Bytebase 生成迁移 DDL，使每个数据库达到该状态。",
+        "state-description": "你维护完整的 schema 定义。本平台生成迁移 DDL，使每个数据库达到该状态。",
         "state-title": "基于状态（SDL）"
       }
     }
@@ -1724,7 +1724,7 @@
     "authentication": "身份验证",
     "authentication-database": "认证数据库",
     "cloud-sql-ip-type": {
-      "description": "当实例没有公共 IP 且 Bytebase 运行在同一 VPC 内时，请使用私有 IP。",
+      "description": "当实例没有公共 IP 且本平台运行在同一 VPC 内时，请使用私有 IP。",
       "label": "Cloud SQL IP 类型",
       "private": "私有 IP",
       "psc": "Private Service Connect (PSC)",
@@ -1742,18 +1742,18 @@
         "steps": {
           "credentials": "确认用户名、密码、令牌或密钥管理器中的值是最新的。",
           "method": "检查选择的认证方式是否与数据库配置一致。",
-          "retry": "如果凭据在 Bytebase 外部轮换，请先更新密钥来源再重试。"
+          "retry": "如果凭据在本平台外部轮换，请先更新密钥来源再重试。"
         },
         "title": "检查数据库凭据"
       },
       "docs": "打开连接指南",
       "network": {
-        "description-saas": "请确认 Bytebase Cloud 可以访问主机和端口。检查防火墙规则、允许列表、代理、隧道，以及数据库是否只接受私有网络流量。",
-        "description-self-hosted": "请确认部署 Bytebase 的网络可以访问主机和端口。检查防火墙规则、网络路由、代理、隧道，以及数据库是否只接受来自其他网络的流量。",
+        "description-saas": "请确认本平台Cloud 可以访问主机和端口。检查防火墙规则、允许列表、代理、隧道，以及数据库是否只接受私有网络流量。",
+        "description-self-hosted": "请确认部署本平台的网络可以访问主机和端口。检查防火墙规则、网络路由、代理、隧道，以及数据库是否只接受来自其他网络的流量。",
         "steps": {
           "address": "确认主机或 Socket、端口与数据库端点一致。",
-          "firewall-saas": "请在数据库防火墙中将 Bytebase Cloud IP 加入允许列表。",
-          "firewall-self-hosted": "允许来自 Bytebase 部署网络的连接。",
+          "firewall-saas": "请在数据库防火墙中将本平台Cloud IP 加入允许列表。",
+          "firewall-self-hosted": "允许来自本平台部署网络的连接。",
           "private-network": "如果数据库是私有网络，请先配置 VPN、私有网络或 SSH 隧道。"
         },
         "title": "检查网络连通性"
@@ -1768,8 +1768,8 @@
         "title": "检查数据库权限"
       },
       "timeout": {
-        "description-saas": "连接测试未能在规定时间内完成。请检查防火墙规则、端口设置、网络路由，以及数据库是否允许来自 Bytebase Cloud 的连接。",
-        "description-self-hosted": "连接测试未能在规定时间内完成。请检查防火墙规则、端口设置、网络路由，以及数据库是否允许来自 Bytebase 部署网络的连接。",
+        "description-saas": "连接测试未能在规定时间内完成。请检查防火墙规则、端口设置、网络路由，以及数据库是否允许来自本平台Cloud 的连接。",
+        "description-self-hosted": "连接测试未能在规定时间内完成。请检查防火墙规则、端口设置、网络路由，以及数据库是否允许来自本平台部署网络的连接。",
         "steps": {
           "load": "确认数据库在线并接受新连接。",
           "retry": "如果数据库位于防火墙后，请先完成允许列表或隧道配置再重试。",
@@ -1792,8 +1792,8 @@
         "steps": {
           "fields": "检查主机、端口、用户名、密码或密钥来源，以及 SSL/TLS 模式。",
           "help": "如果数据库是私有网络，请先配置 VPN、私有网络或 SSH 隧道后再重试。",
-          "logs-saas": "如果数据库有防火墙规则，请允许 Bytebase Cloud 连接。",
-          "logs-self-hosted": "如果数据库有防火墙规则，请允许来自 Bytebase 部署网络的连接。"
+          "logs-saas": "如果数据库有防火墙规则，请允许本平台Cloud 连接。",
+          "logs-self-hosted": "如果数据库有防火墙规则，请允许来自本平台部署网络的连接。"
         },
         "title": "检查连接配置"
       },
@@ -1802,7 +1802,7 @@
         "steps": {
           "engine": "确认选择的数据库引擎与目标数据库一致。",
           "retry": "选择其他引擎或更新连接配置后重试。",
-          "version": "检查 Bytebase 是否支持该引擎或版本。"
+          "version": "检查本平台是否支持该引擎或版本。"
         },
         "title": "检查数据库引擎支持"
       }
@@ -1867,7 +1867,7 @@
     "database-region": "数据库区域",
     "database-region-placeholder": "数据库区域，例如 us-east-1",
     "default-role": "默认角色",
-    "delete-active-confirmation": "实例“{{name}}”当前处于活动状态。Bytebase 将先归档该实例，然后永久删除它。此操作无法撤销。请输入实例 ID “{{id}}” 以确认。",
+    "delete-active-confirmation": "实例“{{name}}”当前处于活动状态。本平台将先归档该实例，然后永久删除它。此操作无法撤销。请输入实例 ID “{{id}}” 以确认。",
     "delete-confirmation": "这将永久删除实例“{{name}}”。此操作无法撤销。请输入实例 ID “{{id}}” 以确认。",
     "endpoint": "端点",
     "external-id": "外部 ID",
@@ -1914,8 +1914,8 @@
       "vault-url": "Vault URL"
     },
     "failed-to-connect-instance": "连接测试失败。",
-    "failed-to-connect-instance-localhost": "此地址指向 Bytebase 主机。如果数据库运行在 Docker 宿主机上，请尝试使用 \"host.docker.internal\" 作为主机地址。",
-    "failed-to-connect-instance-saas-local-host": "“{{host}}”是仅限本机使用的地址，Bytebase Cloud 无法通过它访问您的数据库。请输入 Bytebase Cloud 可访问的数据库主机名或 IP 地址。",
+    "failed-to-connect-instance-localhost": "此地址指向本平台主机。如果数据库运行在 Docker 宿主机上，请尝试使用 \"host.docker.internal\" 作为主机地址。",
+    "failed-to-connect-instance-saas-local-host": "“{{host}}”是仅限本机使用的地址，本平台Cloud 无法通过它访问您的数据库。请输入本平台Cloud 可访问的数据库主机名或 IP 地址。",
     "filter-instance-name": "过滤实例名称",
     "find-gcp-project-id": "查看 GCP 项目 ID 的方法见",
     "find-gcp-project-id-and-instance-id": "查看 GCP 项目 ID 与实例 ID 的方法见",
@@ -1929,11 +1929,11 @@
       "client-secret": "Client Secret",
       "credential-source": "凭证来源",
       "default-credential": {
-        "aws": "Bytebase 将从环境变量 <awsAccessKeyId>AWS_ACCESS_KEY_ID</awsAccessKeyId>/<awsSecretAccessKey>AWS_SECRET_ACCESS_KEY</awsSecretAccessKey>/<awsSessionToken>AWS_SESSION_TOKEN</awsSessionToken> 读取凭证，回退到共享凭证文件 <awsCredentialsPath>~/.aws/credentials</awsCredentialsPath> 或 AWS ECS 中的 IAM 角色",
-        "azure": "Bytebase 将从环境变量 <azureClientId>AZURE_CLIENT_ID</azureClientId>/<azureTenantId>AZURE_TENANT_ID</azureTenantId>/<azureClientSecret>AZURE_CLIENT_SECRET</azureClientSecret> 或 <azureClientCertificatePath>AZURE_CLIENT_CERTIFICATE_PATH</azureClientCertificatePath> 读取凭证，并回退到 Azure VM 中附加的用户",
-        "gcp": "Bytebase 将从环境变量 <googleApplicationCredentials>GOOGLE_APPLICATION_CREDENTIALS</googleApplicationCredentials> 读取凭证，回退到 GCP GCE 中附加的服务账号"
+        "aws": "本平台将从环境变量 <awsAccessKeyId>AWS_ACCESS_KEY_ID</awsAccessKeyId>/<awsSecretAccessKey>AWS_SECRET_ACCESS_KEY</awsSecretAccessKey>/<awsSessionToken>AWS_SESSION_TOKEN</awsSessionToken> 读取凭证，回退到共享凭证文件 <awsCredentialsPath>~/.aws/credentials</awsCredentialsPath> 或 AWS ECS 中的 IAM 角色",
+        "azure": "本平台将从环境变量 <azureClientId>AZURE_CLIENT_ID</azureClientId>/<azureTenantId>AZURE_TENANT_ID</azureTenantId>/<azureClientSecret>AZURE_CLIENT_SECRET</azureClientSecret> 或 <azureClientCertificatePath>AZURE_CLIENT_CERTIFICATE_PATH</azureClientCertificatePath> 读取凭证，并回退到 Azure VM 中附加的用户",
+        "gcp": "本平台将从环境变量 <googleApplicationCredentials>GOOGLE_APPLICATION_CREDENTIALS</googleApplicationCredentials> 读取凭证，回退到 GCP GCE 中附加的服务账号"
       },
-      "saas-default-credential-restriction": "出于安全考虑，Bytebase Cloud 不支持使用默认凭证。请提供具体凭证。",
+      "saas-default-credential-restriction": "出于安全考虑，本平台Cloud 不支持使用默认凭证。请提供具体凭证。",
       "specific-credential": "指定凭证",
       "tenant-id": "Tenant ID"
     },
@@ -1946,7 +1946,7 @@
       },
       "mongodb": {
         "authentication": {
-          "content": "在 admin 数据库中为 Bytebase 创建一个专用用户 \"{{user}}\"："
+          "content": "在 admin 数据库中为本平台创建一个专用用户 \"{{user}}\"："
         },
         "host": {
           "content": "输入 MongoDB 服务器的主机名或 IP 地址。对于 MongoDB Atlas，请使用集群连接对话框中的连接字符串主机。"
@@ -1960,13 +1960,13 @@
       },
       "mysql": {
         "authentication": {
-          "content": "创建一个专用用户 \"{{user}}\"，供 Bytebase 管理你的数据库。运行以下 SQL："
+          "content": "创建一个专用用户 \"{{user}}\"，供本平台管理你的数据库。运行以下 SQL："
         },
         "host": {
           "content": "输入 MySQL 服务器的主机名或 IP 地址。对于云托管数据库（AWS RDS、Google Cloud SQL），请使用云服务提供商提供的端点。"
         },
         "ssh": {
-          "content": "使用 SSH 隧道连接专用网络中无法由 Bytebase 直接访问的数据库。连接会通过堡垒机/跳板机路由。"
+          "content": "使用 SSH 隧道连接专用网络中无法由本平台直接访问的数据库。连接会通过堡垒机/跳板机路由。"
         },
         "ssl": {
           "content": "云托管 MySQL 数据库（AWS RDS、Google Cloud SQL、Azure Database）通常需要 SSL 连接。请启用 SSL，并上传云服务提供商提供的 CA 证书。"
@@ -1974,13 +1974,13 @@
       },
       "postgresql": {
         "authentication": {
-          "content": "创建一个专用用户 \"{{user}}\"，供 Bytebase 管理你的数据库。以超级用户身份运行以下 SQL："
+          "content": "创建一个专用用户 \"{{user}}\"，供本平台管理你的数据库。以超级用户身份运行以下 SQL："
         },
         "host": {
           "content": "输入 PostgreSQL 服务器的主机名或 IP 地址。对于云托管数据库，请使用云服务提供商提供的端点。"
         },
         "ssh": {
-          "content": "使用 SSH 隧道连接专用网络中无法由 Bytebase 直接访问的数据库。连接会通过堡垒机/跳板机路由。"
+          "content": "使用 SSH 隧道连接专用网络中无法由本平台直接访问的数据库。连接会通过堡垒机/跳板机路由。"
         },
         "ssl": {
           "content": "云托管 PostgreSQL 数据库（AWS RDS、Google Cloud SQL、Azure Database）通常需要 SSL 连接。请启用 SSL，并上传云服务提供商提供的 CA 证书。"
@@ -1993,7 +1993,7 @@
         "link": "SSL/TLS 连接"
       },
       "sync-databases": {
-        "content": "启用后，Bytebase 会在创建实例时发现并同步该实例中的所有数据库。如果现在只想同步选中的数据库，请关闭此选项；之后仍可在实例页面同步更多数据库。"
+        "content": "启用后，本平台会在创建实例时发现并同步该实例中的所有数据库。如果现在只想同步选中的数据库，请关闭此选项；之后仍可在实例页面同步更多数据库。"
       }
     },
     "info-panel": {
@@ -2114,7 +2114,7 @@
           "key-empty": "请输入 Neon API 密钥。",
           "key-invalid": "Neon 拒绝了此 API 密钥，请确认密钥有效且未过期。",
           "other-body": "请求失败，请重试。",
-          "other-title": "Bytebase 无法列出分支",
+          "other-title": "本平台无法列出分支",
           "permission-body": "你的角色无权在 {{destination}} 中创建实例。",
           "permission-title": "你无法向此目标添加实例",
           "project-id-invalid": "请输入有效的 Neon 项目 ID。",
@@ -2150,7 +2150,7 @@
         "rows-selected_other": "已选择 {{count}} 行"
       },
       "destination": {
-        "project": "Bytebase 项目 · {{project}}",
+        "project": "本平台项目 · {{project}}",
         "workspace": "工作空间"
       },
       "edit-settings": "编辑设置",
@@ -2165,7 +2165,7 @@
           "finished-body_one": "已确认 {{count}} 个条目未创建。请在下方修正，准备好后重试。",
           "finished-body_other": "已确认 {{count}} 个条目未创建。请在下方修正，准备好后重试。",
           "finished-title": "所有批次均已返回",
-          "paused-lost-body": "Bytebase 已发送该批次，但连接在结果返回前中断。",
+          "paused-lost-body": "本平台已发送该批次，但连接在结果返回前中断。",
           "paused-lost-title": "导入已暂停：某一批的响应丢失",
           "paused-note": "剩余批次已暂停，点击继续后才会发送。",
           "paused-note-all-sent": "重试前请先检查下方结果未知的条目。",
@@ -2175,7 +2175,7 @@
           "paused-unknown-title_one": "导入已暂停：{{count}} 个结果未知",
           "paused-unknown-title_other": "导入已暂停：{{count}} 个结果未知",
           "rejected-body": "该批次中没有创建任何实例。",
-          "rejected-title": "Bytebase 拒绝了一个批次",
+          "rejected-title": "本平台拒绝了一个批次",
           "running": "导入完成前请勿关闭此标签页。",
           "stopped-created": "已创建的实例会保留。",
           "stopped-title": "你已停止导入",
@@ -2265,7 +2265,7 @@
           "checking": "正在检查…",
           "description": "响应未返回，这些实例可能已创建。重试前请先检查实例列表。",
           "lost": "在响应丢失的批次中发送。",
-          "reported": "Bytebase 无法确认此实例是否已创建。",
+          "reported": "本平台无法确认此实例是否已创建。",
           "retry": "重试此条目",
           "stopped": "在你停止时已发送的批次中。"
         },
@@ -2314,10 +2314,10 @@
       "password-for": "{{role}} 的密码",
       "reason": {
         "access-denied": "Neon 拒绝了此 API 密钥的访问。",
-        "batch-rejected": "Bytebase 在创建任何实例之前拒绝了该批次。",
+        "batch-rejected": "本平台在创建任何实例之前拒绝了该批次。",
         "connection-auth-failed": "数据库拒绝了此角色和密码。",
-        "connection-failed": "Bytebase 无法使用这些设置建立连接。",
-        "connection-unreachable": "Bytebase 未能及时连接到数据库端点。",
+        "connection-failed": "本平台无法使用这些设置建立连接。",
+        "connection-unreachable": "本平台未能及时连接到数据库端点。",
         "database-not-found": "此分支上已不存在该初始连接数据库。",
         "destination-not-found": "目标已不存在。",
         "endpoint-unavailable": "没有直连的读写端点",
@@ -2329,17 +2329,17 @@
         "not-processed": "请求在处理此条目之前已结束，因此没有为它创建任何内容。",
         "other": "请求失败。",
         "password-required": "Neon 无法返回此角色的密码。",
-        "permission-denied": "你的 Bytebase 角色无法在此目标中创建实例。",
+        "permission-denied": "你的本平台角色无法在此目标中创建实例。",
         "rate-limited": "Neon 正在限制此 API 密钥的请求。请稍候再重试。",
         "resource-not-found": "Neon 使用此 API 密钥找不到该资源。",
-        "response-invalid": "Neon 返回了 Bytebase 无法识别的响应。重试无法解决此问题。",
+        "response-invalid": "Neon 返回了本平台无法识别的响应。重试无法解决此问题。",
         "role-not-found": "此分支上已不存在该连接角色。",
-        "session-expired": "在批次被接受之前，你的 Bytebase 会话已过期。请重新登录后重试。",
-        "settings-invalid": "Bytebase 拒绝了这些实例设置。",
+        "session-expired": "在批次被接受之前，你的本平台会话已过期。请重新登录后重试。",
+        "settings-invalid": "本平台拒绝了这些实例设置。",
         "unavailable": "Neon 未及时响应。"
       },
       "retry-unknown": {
-        "body": "{{time}} 检查时，{{id}} 不在实例列表中。如果首次请求仍在 Bytebase 中完成，实例可能会在此次检查之后出现。重试会使用相同的实例 ID。",
+        "body": "{{time}} 检查时，{{id}} 不在实例列表中。如果首次请求仍在本平台中完成，实例可能会在此次检查之后出现。重试会使用相同的实例 ID。",
         "title": "重试 {{name}}？"
       },
       "scope": {
@@ -2472,9 +2472,9 @@
     "parameter-name-placeholder": "参数名称",
     "parameter-value-placeholder": "参数值",
     "password-source": {
-      "bytebase": "Bytebase",
+      "bytebase": "本平台",
       "self": "密码来源",
-      "stored-in-bytebase": "存储在 Bytebase 中"
+      "stored-in-bytebase": "存储在本平台中"
     },
     "password-type": {
       "aws-iam": "AWS RDS IAM",
@@ -2500,11 +2500,11 @@
     "sample-expiration-expired": "示例实例已于 {{time}} 过期，即将被移除。",
     "sample-expiration-future_one": "示例实例将在 {{count}} 天后的 {{time}} 被移除。",
     "sample-expiration-future_other": "示例实例将在 {{count}} 天后的 {{time}} 被移除。",
-    "sample-project-instance-description": "使用示例项目实例探索 Bytebase，并在 7 天内使用预配置的数据库。",
-    "sample-project-instance-description-self-host": "使用带有预配置数据库的示例项目实例探索 Bytebase。",
+    "sample-project-instance-description": "使用示例项目实例探索本平台，并在 7 天内使用预配置的数据库。",
+    "sample-project-instance-description-self-host": "使用带有预配置数据库的示例项目实例探索本平台。",
     "sample-project-instance-title": "试用示例项目实例",
     "scan-interval": {
-      "description": "Bytebase 会定期同步实例的 schema 以及进行异常检测。",
+      "description": "本平台会定期同步实例的 schema 以及进行异常检测。",
       "min-value": "最小值 {{value}} 分钟",
       "self": "扫描间隔"
     },
@@ -2527,10 +2527,10 @@
       "console": {
         "snowflake": "\b管理该实例的外部控制台 URL（如 AWS RDS 控制台，您的数据库控制台）"
       },
-      "create-admin-user": "这是 Bytebase 用于连接数据库，执行 DDL 和 DML (非 SELECT) 操作的用户。",
-      "create-admin-user-non-sql": "这是 Bytebase 用于连接数据库，执行写和管理操作的用户。",
-      "create-readonly-user": "这是 Bytebase 用于连接数据库，执行诸如 SELECT 的只读操作的用户。",
-      "create-readonly-user-non-sql": "这是 Bytebase 用于连接数据库，执行只读操作的用户。",
+      "create-admin-user": "这是本平台用于连接数据库，执行 DDL 和 DML (非 SELECT) 操作的用户。",
+      "create-admin-user-non-sql": "这是本平台用于连接数据库，执行写和管理操作的用户。",
+      "create-readonly-user": "这是本平台用于连接数据库，执行诸如 SELECT 的只读操作的用户。",
+      "create-readonly-user-non-sql": "这是本平台用于连接数据库，执行只读操作的用户。",
       "create-user-example": {
         "clickhouse": {
           "sql-driven-workflow": "SQL 工作流",
@@ -2538,14 +2538,14 @@
         },
         "mysql": {
           "template": "创建用户 {{user}}，密码 {{password}}，并授予必要权限的例子如下。",
-          "warn": "如需让 Bytebase 执行将 DEFINER 设为其他账户的变更，还需授予 MySQL 8.0 的 SET_USER_ID 或 MySQL 8.4 及以上版本的 SET_ANY_DEFINER。部分云服务商会限制这些权限。"
+          "warn": "如需让本平台执行将 DEFINER 设为其他账户的变更，还需授予 MySQL 8.0 的 SET_USER_ID 或 MySQL 8.4 及以上版本的 SET_ANY_DEFINER。部分云服务商会限制这些权限。"
         },
         "oracle": {
           "warn": "GRANT ALL PRIVILEGES 在 Amazon RDS for Oracle 上无法执行。"
         },
         "postgresql": {
           "template": "创建用户 {{user}}，密码 {{password}}，并授予必要权限的例子如下。如果您将要连接到的实例是自己托管的，那么您可以 grant SUPERUSER。",
-          "warn": "如果您将要连接到的实例是由云服务供应商管理的话，那么 SUPERUSER 是不可用的，您需要通过供应商的管理员控制台来创建用户。您所创建的用户会拥有供应商特定的 semi-SUPERUSER 的权限。 您应该对所有 role 用 'GRANT role_name TO bytebase;' 语句赋予 Bytebase 权限，否则 Bytebase 可能没有权限操作已有的数据库或者表导致操作失败。"
+          "warn": "如果您将要连接到的实例是由云服务供应商管理的话，那么 SUPERUSER 是不可用的，您需要通过供应商的管理员控制台来创建用户。您所创建的用户会拥有供应商特定的 semi-SUPERUSER 的权限。 您应该对所有 role 用 'GRANT role_name TO bytebase;' 语句赋予本平台权限，否则本平台可能没有权限操作已有的数据库或者表导致操作失败。"
         },
         "redis": {
           "template": "创建用户 {{user}}，密码 {{password}}，并授予必要权限的例子如下。"
@@ -2554,7 +2554,7 @@
           "template": "创建用户 {{user}}，密码 {{password}}，warehouse 为{{warehouse}}，并授予必要权限的例子如下。"
         }
       },
-      "firewall-info": "请在数据库防火墙中将 Bytebase Cloud IP 加入允许列表。",
+      "firewall-info": "请在数据库防火墙中将本平台Cloud IP 加入允许列表。",
       "google-cloud-sql": {
         "instance-name": "实例连接名称",
         "instance-name-tips": "实例连接名称应为 {{instance}}。",
@@ -2603,7 +2603,7 @@
     "test-connection": "测试连接",
     "testing-connection": "测试连接中...",
     "type-or-paste-credentials-write-only": "输入或粘贴 CREDENTIALS - 仅写入",
-    "unable-to-connect": "Bytebase 无法使用这些设置连接数据库。请检查上方指引，或继续操作并稍后更新连接。\n\n技术详情：{{0}}",
+    "unable-to-connect": "本平台无法使用这些设置连接数据库。请检查上方指引，或继续操作并稍后更新连接。\n\n技术详情：{{0}}",
     "use-sample-instance": "使用示例实例（可用 7 天）",
     "use-sample-instance-self-host": "使用示例实例",
     "users": "用户",
@@ -2611,7 +2611,7 @@
       "absolute-path": "请输入以 / 开头的绝对路径。",
       "aws-credential": "请输入访问密钥 ID 或角色 ARN。",
       "cloud-sql-host": "请输入格式为 project:region:instance 的实例名称。",
-      "forbidden-parameter": "不允许使用 allowAllFiles 参数，因为它会暴露 Bytebase 服务器上的文件。",
+      "forbidden-parameter": "不允许使用 allowAllFiles 参数，因为它会暴露本平台服务器上的文件。",
       "gcp-instance": "请使用小写字母、数字或连字符。",
       "gcp-project": "请使用小写字母、数字、句点、冒号或连字符。",
       "keytab-resupply": "连接目标已更改，请重新上传 keytab 文件。",
@@ -2620,7 +2620,7 @@
       "pem-certificate": "请输入 PEM 格式的证书，包含 BEGIN 和 END CERTIFICATE 行。",
       "pem-key": "请输入 PEM 格式的私钥（PKCS#1、PKCS#8 或 EC）。",
       "required": "此字段为必填项。",
-      "specific-credential": "请提供指定凭证。Bytebase Cloud 不支持默认凭证。",
+      "specific-credential": "请提供指定凭证。本平台Cloud 不支持默认凭证。",
       "tls-pair": "请同时提供客户端证书和私钥。",
       "tls-source-conflict": "请选择 PEM 内容或文件路径，不可同时使用。"
     },
@@ -2917,12 +2917,12 @@
           },
           "policy-label": "工作空间策略",
           "undisclosable": {
-            "description": "本工作空间的 MCP 策略是此页面无法表述的值。它可能比您打开的页面更新，也可能不是此 Bytebase 版本支持的策略，若是后者，所有 MCP 连接都会被拒绝。",
+            "description": "本工作空间的 MCP 策略是此页面无法表述的值。它可能比您打开的页面更新，也可能不是此本平台版本支持的策略，若是后者，所有 MCP 连接都会被拒绝。",
             "line": "请重新加载以获取当前版本。如果此页面再次出现，请让工作空间管理员设置受支持的策略",
             "title": "此页面无法显示本工作空间的 MCP 策略允许的内容"
           },
           "unknown": {
-            "description": "Bytebase 目前无法读取本工作空间的 MCP 访问策略。",
+            "description": "本平台目前无法读取本工作空间的 MCP 访问策略。",
             "line": "无法显示本次会话将被允许执行的操作",
             "retry": "重新检查",
             "title": "无法确认 MCP 策略"
@@ -3013,9 +3013,9 @@
       "approval": "审批",
       "approval-from": "{{role}} 的审批",
       "approval-rejected": "审批被拒绝",
-      "auto-create": "以上各项全部通过后，Bytebase 会自动创建发布。",
+      "auto-create": "以上各项全部通过后，本平台会自动创建发布。",
       "creating-rollout": "全部通过，正在创建发布…",
-      "manual-rollout": "Bytebase 不会为此计划自动创建发布；以上条件通过后请手动部署。",
+      "manual-rollout": "本平台不会为此计划自动创建发布；以上条件通过后请手动部署。",
       "open-discussions_one": "{{count}} 个未解决的讨论",
       "open-discussions_other": "{{count}} 个未解决的讨论",
       "overridden_one": "{{reviewer}} 中有 {{count}} 个 P0 问题未修改就被解决",
@@ -3143,9 +3143,9 @@
     },
     "phase": {
       "create-rollout-action": "手动创建发布",
-      "deploy-description": "当所有检查都通过且工单审批完成后，Bytebase 会自动创建发布。",
+      "deploy-description": "当所有检查都通过且工单审批完成后，本平台会自动创建发布。",
       "deploy-description-gitops": "此计划已就绪，可以发布。创建一个发布以部署关联的 Release。",
-      "deploy-description-v2": "当所有检查都通过、所有讨论都已解决且工单审批完成后，Bytebase 会自动创建发布。",
+      "deploy-description-v2": "当所有检查都通过、所有讨论都已解决且工单审批完成后，本平台会自动创建发布。",
       "hide-details": "隐藏详情",
       "review-description": "提交审批以继续",
       "show-details": "显示详情"
@@ -3405,7 +3405,7 @@
     },
     "connect-instance": "连接实例",
     "connect-instance-empty-placeholder": "连接实例，将数据库同步到此项目",
-    "connect-instance-intro-description": "连接实例后，Bytebase 会将数据库同步到这个项目中。",
+    "connect-instance-intro-description": "连接实例后，本平台会将数据库同步到这个项目中。",
     "connect-instance-intro-title": "连接实例",
     "create-modal": {
       "project-name": "项目名称",
@@ -3649,8 +3649,8 @@
       },
       "destination": "外部应用",
       "direct-messages": "私信通知",
-      "direct-messages-description": "启用后，Bytebase 将私信通知相关用户（通过电子邮箱匹配）。仅支持：",
-      "direct-messages-tip": "如果没有匹配的用户或者消息发送失败，Bytebase 将回退发布 webhook 消息。",
+      "direct-messages-description": "启用后，本平台将私信通知相关用户（通过电子邮箱匹配）。仅支持：",
+      "direct-messages-tip": "如果没有匹配的用户或者消息发送失败，本平台将回退发布 webhook 消息。",
       "direct-messages-warning": "您需要配置 IM 集成才能使其正常工作。",
       "enable-direct-messages": "启用私信通知",
       "fail-tested-title": "测试 webhook 事件失败.",
@@ -3681,7 +3681,7 @@
       "show-fewer": "收起"
     },
     "empty": {
-      "description": "CI 流水线发布到 Bytebase 的变更会连同部署进度显示在这里。",
+      "description": "CI 流水线发布到本平台的变更会连同部署进度显示在这里。",
       "read-guide": "阅读 GitOps 指南",
       "set-up": "设置 GitOps",
       "title": "暂无 GitOps 变更"
@@ -3955,7 +3955,7 @@
             "find-my-key": "找到我的 Key",
             "self": "API Key"
           },
-          "available-in-saas": "AI 助手已在此工作空间中启用，并由 Bytebase 管理。",
+          "available-in-saas": "AI 助手已在此工作空间中启用，并由本平台管理。",
           "description": "使用 AI 来辅助数据库开发任务。",
           "enable-ai-assistant": "启用 AI 助手",
           "endpoint": {
@@ -3979,7 +3979,7 @@
             "self": "AI 提供方"
           },
           "self": "AI 助手",
-          "unavailable-in-saas": "此工作空间尚未启用 AI 助手。请联系 Bytebase 管理员。"
+          "unavailable-in-saas": "此工作空间尚未启用 AI 助手。请联系本平台管理员。"
         },
         "allow-admin-data-source": {
           "description": "启用时，用户可以在主数据源和只读数据源之间进行选择。禁用时，如果配置了只读数据源，则强制用户使用只读数据源，否则回退到使用主数据源。",
@@ -4078,7 +4078,7 @@
         },
         "external-url": {
           "cannot-edit-flag": "外部 URL 无法更改，因为它是通过 --external-url 命令行参数设置的",
-          "description": "用户或回调能访问到的 Bytebase URL，必须以 http:// 或 https:// 开头。",
+          "description": "用户或回调能访问到的本平台URL，必须以 http:// 或 https:// 开头。",
           "self": "External URL"
         },
         "extra-link": {
@@ -4133,7 +4133,7 @@
           "self": "密码限制"
         },
         "product-improvement": {
-          "description": "通过分享匿名使用数据帮助改进 Bytebase",
+          "description": "通过分享匿名使用数据帮助改进本平台",
           "participate": "参与改进计划",
           "self": "产品改进"
         },
@@ -4205,15 +4205,15 @@
         "prompt-title": "向 AI 工具提问",
         "setup-guide": "设置指南",
         "sign-in": {
-          "claude-code": "在 Claude Code 中运行 /mcp，选择 bytebase，然后选择 Authenticate。在打开的浏览器窗口中登录 Bytebase，然后点击“{{allow}}”。",
-          "claude-desktop": "重新打开 Claude Desktop。在打开的浏览器窗口中登录 Bytebase，然后点击“{{allow}}”。",
-          "codex": "该命令会打开浏览器窗口。登录 Bytebase，然后点击“{{allow}}”。如果没有打开窗口，请运行 codex mcp login bytebase。",
-          "copilot-cli": "启动 Copilot CLI。在打开的浏览器窗口中登录 Bytebase，然后点击“{{allow}}”。如果没有打开窗口，请在 Copilot CLI 中运行 /mcp auth bytebase。",
-          "default": "AI 工具首次使用 Bytebase 时会打开浏览器窗口。登录 Bytebase，然后点击“{{allow}}”。",
-          "gemini-cli": "在 Gemini CLI 中运行 /mcp auth bytebase。在打开的浏览器窗口中登录 Bytebase，然后点击“{{allow}}”。"
+          "claude-code": "在 Claude Code 中运行 /mcp，选择 bytebase，然后选择 Authenticate。在打开的浏览器窗口中登录本平台，然后点击“{{allow}}”。",
+          "claude-desktop": "重新打开 Claude Desktop。在打开的浏览器窗口中登录本平台，然后点击“{{allow}}”。",
+          "codex": "该命令会打开浏览器窗口。登录本平台，然后点击“{{allow}}”。如果没有打开窗口，请运行 codex mcp login bytebase。",
+          "copilot-cli": "启动 Copilot CLI。在打开的浏览器窗口中登录本平台，然后点击“{{allow}}”。如果没有打开窗口，请在 Copilot CLI 中运行 /mcp auth bytebase。",
+          "default": "AI 工具首次使用本平台时会打开浏览器窗口。登录本平台，然后点击“{{allow}}”。",
+          "gemini-cli": "在 Gemini CLI 中运行 /mcp auth bytebase。在打开的浏览器窗口中登录本平台，然后点击“{{allow}}”。"
         },
         "step": {
-          "add": "把 Bytebase 添加到你的 AI 工具",
+          "add": "把本平台添加到你的 AI 工具",
           "prompt": "试一个提示词",
           "sign-in": "登录"
         },
@@ -4225,9 +4225,9 @@
           "off": "设置外部 URL 之前无法安装。"
         }
       },
-      "description": "使用模型上下文协议将 AI 工具连接到 Bytebase。",
+      "description": "使用模型上下文协议将 AI 工具连接到本平台。",
       "first-prompt": {
-        "example": "列出我的 Bytebase 实例中的所有项目"
+        "example": "列出我的本平台实例中的所有项目"
       },
       "ladder": {
         "disabled": "不允许任何操作；MCP 会话无法连接。",
@@ -4293,7 +4293,7 @@
       },
       "policy": {
         "audit": "通过 MCP 执行的所有操作都会记录在审计日志中。",
-        "bound": "每个 MCP 会话都受连接用户的 Bytebase 权限限制。",
+        "bound": "每个 MCP 会话都受连接用户的本平台权限限制。",
         "current": "当前策略：{{mode}}",
         "description": "{{bound}}{{audit}}",
         "edit": "编辑策略",
@@ -4317,7 +4317,7 @@
           }
         },
         "read-failed": {
-          "description": "请重新加载重试。如果持续失败，说明已存储的策略是 Bytebase 无法解析的，需要运维人员直接修复该行。在无法读取期间，所有 MCP 连接都会被拒绝。",
+          "description": "请重新加载重试。如果持续失败，说明已存储的策略是本平台无法解析的，需要运维人员直接修复该行。在无法读取期间，所有 MCP 连接都会被拒绝。",
           "title": "无法读取访问策略"
         },
         "save": "保存策略",
@@ -4361,7 +4361,7 @@
         "reset-mfa-recovery-first": "如果对方还有恢复码，可以直接用恢复码登录并自行重新绑定，无需重置。",
         "reset-mfa-required": "{{user}} 将失去当前的验证器和恢复码。此工作空间要求两步验证，因此对方下次登录时必须重新绑定验证器。",
         "reset-password": "重置密码",
-        "reset-password-deliver": "请通过可信渠道发送给对方。Bytebase 不会通过邮件发送。",
+        "reset-password-deliver": "请通过可信渠道发送给对方。本平台不会通过邮件发送。",
         "reset-password-description": "为 {{user}} 设置新密码。该用户的所有会话都会退出登录，需要使用新密码重新登录。",
         "reset-password-issued": "{{user}} 的新密码。仅显示一次，之后无法再次查看。",
         "saas-read-only": "云端账号资料由账号本人管理。请在成员页面管理工作空间访问权限。"
@@ -4371,9 +4371,9 @@
       "cannot-revoke-self": "您不能撤销自己",
       "copy-service-key": "复制 Service Key",
       "entra-sync": {
-        "description": "将 Entra ID（前 Azure AD）或 Okta 中的用户和组同步到您的 Bytebase 实例。",
+        "description": "将 Entra ID（前 Azure AD）或 Okta 中的用户和组同步到您的本平台实例。",
         "endpoint": "端点",
-        "endpoint-tip": "用户和组将通过此端点同步到 Bytebase。",
+        "endpoint-tip": "用户和组将通过此端点同步到本平台。",
         "generate-token": "生成密钥",
         "regenerate-token": "重新生成密钥",
         "regenerate-token-warning": "当前密钥将立即失效，您需要更新应用程序配置。是否继续？",
@@ -4429,7 +4429,7 @@
       "view-by-roles": "按角色查看",
       "workload-identities": "工作负载身份",
       "workload-identity": "工作负载标识",
-      "workload-identity-config-rejected": "Bytebase 无法接受此配置：",
+      "workload-identity-config-rejected": "本平台无法接受此配置：",
       "workload-identity-generic-oidc": "通用 OIDC"
     },
     "profile": {
@@ -4584,7 +4584,7 @@
         "title": "移除 SharePoint？"
       },
       "setup": {
-        "grant": "为该应用授予每个目标文档库的写入权限。Bytebase 不管理 SharePoint 的权限、保留或删除。",
+        "grant": "为该应用授予每个目标文档库的写入权限。本平台不管理 SharePoint 的权限、保留或删除。",
         "project": "在项目设置中为每个项目设置目标文件夹。",
         "register": "在 Microsoft Entra ID 中注册应用，授予 Lists.SelectedOperations.Selected 应用程序权限，并创建客户端密钥。",
         "title": "开始之前"
@@ -4628,7 +4628,7 @@
         "configuration": "配置",
         "configuration-description": "配置身份提供商的连接设置",
         "custom-template-description": "配置自定义 OAuth 2.0 提供商",
-        "display-name": "Bytebase 用户的昵称",
+        "display-name": "本平台用户的昵称",
         "display-name-placeholder": "例如，title、nickname",
         "domain": "域名",
         "domain-description": "OAuth 提供商的域名",
@@ -4637,11 +4637,11 @@
         "github-template-description": "使用 GitHub 帐户登录",
         "gitlab-template-description": "使用 GitLab 帐户登录",
         "google-template-description": "使用 Google 帐户登录",
-        "groups": "Bytebase 用户的群组",
+        "groups": "本平台用户的群组",
         "groups-description": "用于基于组的访问控制（仅限 OIDC 提供商）",
         "groups-placeholder": "例如，groups",
         "host-placeholder": "例如 ldap.example.com",
-        "identifier": "Bytebase 用户的邮箱",
+        "identifier": "本平台用户的邮箱",
         "identifier-placeholder": "例如，username、email",
         "identifier-tips": "邮箱应该具有唯一性。如果实际值不是邮箱格式，将会和 domain 进行拼接。",
         "identity-provider-needed-information": "用以下信息创建您的 SSO 应用程序。",
@@ -4662,7 +4662,7 @@
         "oauth2-description": "适用于 OAuth 2.0 提供商，例如 Google、GitHub、GitLab 以及自部署等。",
         "oidc-description": "适用于 OpenID Connect 提供商，例如 Microsoft Entra ID (Azure AD)、Okta、Auth0",
         "openid-scopes-description": "以空格分隔的 OIDC 范围列表（需要 openid）",
-        "phone": "Bytebase 用户的手机号",
+        "phone": "本平台用户的手机号",
         "phone-placeholder": "例如，phone、mobile",
         "provider-type-readonly-hint": "提供商类型创建后无法更改",
         "redirect-url": "回调地址",
@@ -5155,7 +5155,7 @@
     "contact-to-upgrade": "请联系工作空间所有者来升级到试用版。",
     "contact-us": "联系我们",
     "current": "当前版本",
-    "description": "您可以在这里上传您购买的 Bytebase 证书来解锁专业版/企业版功能。",
+    "description": "您可以在这里上传您购买的本平台证书来解锁专业版/企业版功能。",
     "disabled-feature": "禁用功能",
     "enterprise-free-trial": "企业版 {{days}} 天免费试用",
     "expired": "已过期",
@@ -5242,7 +5242,7 @@
       "update": "更新订阅"
     },
     "request-n-days-trial": "申请 {{days}} 天试用 (无需信用卡)",
-    "require-subscription": "这个功能需要{{requiredPlan}}订阅，请购买 Bytebase 证书来解锁该功能。",
+    "require-subscription": "这个功能需要{{requiredPlan}}订阅，请购买本平台证书来解锁该功能。",
     "required-plan-with-trial": "这个功能需要{{requiredPlan}}订阅，{{startTrial}}",
     "trial-for-days": "您可以开启 {{days}} 天的免费试用 - 无需任何信用卡或预付费。",
     "trialing": "试用期",
@@ -5536,7 +5536,7 @@
       "email-used": "已被其他工作负载身份使用。",
       "no-permission-project": "你无法在此项目中授予角色。该身份将在没有角色的情况下创建，在项目所有者授予角色前无法执行任何操作。",
       "no-permission-workspace": "你无法在此工作空间中授予角色。该身份将在没有角色的情况下创建，在工作空间管理员授予角色前无法执行任何操作。",
-      "question": "它在 Bytebase 中是谁？",
+      "question": "它在本平台中是谁？",
       "role-hint-project": "此账号在该项目中可以做什么。GitOps Service Agent 是 GitOps 工作流所需的角色。",
       "role-hint-workspace": "此账号在该工作空间的每个项目中可以做什么。",
       "role-required": "请选择一个角色。"
@@ -5550,7 +5550,7 @@
       "description-workspace": "{{target}} 中的任务现在可以以此身份登录此工作空间。",
       "email-hint": "在工作流中将其设置为 <code>BYTEBASE_WORKLOAD_IDENTITY</code>。GitOps 页面生成的工作流已在使用它。",
       "external-url-placeholder": "尚未设置外部 URL，因此此文件使用了占位符。请将 {{placeholder}} 替换为 CI 任务可以访问的地址，或设置外部 URL。",
-      "github-caption": "将此文件提交到 {{repository}} 的任意分支并推送。它仅在此文件变化时运行，而不是每次推送都运行。任务成功表示身份可以登录；任务失败会打印 Bytebase 拒绝令牌的原因。",
+      "github-caption": "将此文件提交到 {{repository}} 的任意分支并推送。它仅在此文件变化时运行，而不是每次推送都运行。任务成功表示身份可以登录；任务失败会打印本平台拒绝令牌的原因。",
       "gitlab-caption": "在任意分支提交，然后在流水线中对该任务点击运行。",
       "gitlab-file-hint": "添加此任务",
       "role-not-granted": "身份已创建，但角色未授予：{{error}}。请在成员页面授予。",
@@ -5614,7 +5614,7 @@
       "audiences-hint": "令牌的受众必须是其中之一。GitOps 页面生成的工作流请求的是 <code>bytebase</code>。",
       "audiences-placeholder": "输入后按回车",
       "audiences-required": "请至少添加一个受众。",
-      "description": "选择为任务签发令牌的 CI 提供方。工作负载身份让这些任务无需存储密钥即可登录 Bytebase。",
+      "description": "选择为任务签发令牌的 CI 提供方。工作负载身份让这些任务无需存储密钥即可登录本平台。",
       "github-issuer-hint": "仅在使用 GitHub Enterprise Server、GHE.com 或企业自定义签发方时修改。",
       "github-note": "GitHub 用同一个全局签发方为每个 Actions 任务签发令牌。GitHub 一侧无需任何配置。",
       "github-subtitle": "CI/CD 工作流",
@@ -5626,7 +5626,7 @@
       "issuer": "签发方 URL",
       "issuer-required": "请输入签发方 URL。",
       "jwks-url": "JWKS URL",
-      "jwks-url-hint": "Bytebase 下载签发方公钥的地址。如果签发方发布了 <code>/.well-known/openid-configuration</code>，可留空。",
+      "jwks-url-hint": "本平台下载签发方公钥的地址。如果签发方发布了 <code>/.well-known/openid-configuration</code>，可留空。",
       "oidc-audiences-hint": "令牌的受众必须是其中之一。",
       "oidc-subtitle": "使用你自己的签发方",
       "oidc-title": "其他 OIDC",
@@ -5682,7 +5682,7 @@
         "title": "设置完成后连接我自己的实例"
       },
       "sample": {
-        "description": "一个包含员工示例数据的 PostgreSQL 数据库，由 Bytebase Cloud 托管。无需安装，可用 7 天。",
+        "description": "一个包含员工示例数据的 PostgreSQL 数据库，由本平台Cloud 托管。无需安装，可用 7 天。",
         "description-self-host": "一个包含员工示例数据的 PostgreSQL 数据库，运行在本服务器上。无需安装。",
         "prepared": "示例数据库已在该项目中就绪。",
         "recommended": "推荐",
@@ -5725,7 +5725,7 @@
       "progress": "正在创建 {{project}}…",
       "progress-sample": "正在创建 {{project}} 及其示例数据库…",
       "remove-address": "移除 {{email}}",
-      "size": "有多少人会使用 Bytebase？",
+      "size": "有多少人会使用本平台？",
       "sizes": {
         "11-50": "11–50",
         "2-10": "2–10",
@@ -5757,14 +5757,14 @@
       "add-teammate": "邀请团队成员并授予工作空间访问权限。",
       "create-database-change": "定义数据库变更并创建对应工单。",
       "database": "打开数据库，浏览其中的 schema 和表。",
-      "instance": "连接实例，以便 Bytebase 同步其中的数据库。",
+      "instance": "连接实例，以便本平台同步其中的数据库。",
       "mark-sensitive-data": "打开所选数据库，为敏感列分配语义类型。",
       "project": "创建项目来组织数据库和变更。",
       "query-data": "在 SQL Editor 中打开所选数据库并运行任意语句。"
     },
     "dismiss": "关闭指南",
     "generic": {
-      "title": "设置 Bytebase"
+      "title": "设置本平台"
     },
     "getting-started": "入门指南",
     "intro": {
@@ -5774,9 +5774,9 @@
       "database-title": "创建数据库",
       "grant-access-description": "邀请团队成员并分配工作空间角色。",
       "grant-access-title": "授予工作空间访问权限",
-      "instance-description": "创建实例，让 Bytebase 可以连接到你的数据库服务器。",
+      "instance-description": "创建实例，让本平台可以连接到你的数据库服务器。",
       "instance-title": "连接实例",
-      "mark-sensitive-data-description": "选择一列并分配语义类型，以便 Bytebase 应用数据脱敏。",
+      "mark-sensitive-data-description": "选择一列并分配语义类型，以便本平台应用数据脱敏。",
       "mark-sensitive-data-title": "标记敏感数据",
       "mark-sensitive-fields-description": "打开表或集合，在其目录中为敏感字段分配语义类型。",
       "project-description": "先创建一个项目。实例连接后，数据库可以同步到该项目中。",
@@ -5786,7 +5786,7 @@
     },
     "prepare-database-tip": "选择数据库并转移到项目。",
     "previous-step-required": "你需要先完成上一步。",
-    "product-model": "Bytebase 的运作方式",
+    "product-model": "本平台的运作方式",
     "scenarios": {
       "create-database-change": {
         "title": "创建数据库变更"

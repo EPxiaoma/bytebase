@@ -642,11 +642,13 @@ export function InstanceDetailView({
 
         <TabsPanel value="overview">
           <InstanceFormProvider instance={instance} project={project}>
-            <ResponsiveFormLayout>
-              <InstanceFormBody />
-              <InstanceFormButtons />
-              <UnsavedChangesGuard />
-            </ResponsiveFormLayout>
+            <div className="mx-auto w-full max-w-5xl">
+              <ResponsiveFormLayout>
+                <InstanceFormBody />
+                <InstanceFormButtons />
+                <UnsavedChangesGuard />
+              </ResponsiveFormLayout>
+            </div>
           </InstanceFormProvider>
         </TabsPanel>
 

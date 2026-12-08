@@ -3,6 +3,7 @@ import { Plus } from "lucide-react";
 import { memo, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { rolloutServiceClientConnect } from "@/api";
+import { confirmDialog } from "@/components/ConfirmDialogHost";
 import { Button } from "@/components/ui/button";
 import { pushNotification } from "@/stores";
 import type { Stage } from "@/types/proto-es/v1/rollout_service_pb";
@@ -77,7 +78,7 @@ export const DeployStageContentView = memo(function DeployStageContentView({
             <div className="flex shrink-0 items-center gap-x-2">
               <Button
                 onClick={async () => {
-                  const confirmed = window.confirm(
+                  const confirmed = await confirmDialog(
                     t("rollout.stage.confirm-create")
                   );
                   if (!confirmed) return;

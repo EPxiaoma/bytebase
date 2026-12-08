@@ -52,14 +52,9 @@ export type InfoSnippet = {
 };
 
 const learnMoreLink = (
-  titleKey: InfoSnippetLinkTitleKey,
-  anchor = ""
-): InfoSnippet["learnMoreLinks"] => [
-  {
-    titleKey,
-    url: `https://docs.bytebase.com/get-started/instance?source=console${anchor}`,
-  },
-];
+  _titleKey: InfoSnippetLinkTitleKey,
+  _anchor = ""
+): InfoSnippet["learnMoreLinks"] => [];
 const HOST_LINKS = learnMoreLink("instance.info.connect-instance.link");
 const USER_LINKS = learnMoreLink(
   "instance.info.configure-database-user.link",
@@ -141,7 +136,7 @@ const mysqlOnlyContent: Partial<Record<InfoSection, InfoSnippet>> = {
     ...mysqlAuthentication,
     warning: {
       key: "instance.sentence.create-user-example.mysql.warn",
-      url: "https://docs.bytebase.com/get-started/connect/mysql?source=console#create-a-user-for-bytebase",
+      url: "",
     },
   },
 };

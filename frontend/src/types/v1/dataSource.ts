@@ -15,6 +15,6 @@ export const unknownDataSource = () => {
     type: DataSourceType.ADMIN,
     id: uuidv4(),
     authenticationType: DataSource_AuthenticationType.PASSWORD,
-    username: DATASOURCE_ADMIN_USER_NAME,
+    username: "",
   });
 };
