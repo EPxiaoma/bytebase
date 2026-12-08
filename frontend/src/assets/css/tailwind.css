@@ -487,3 +487,48 @@ body[data-bb-screenshot-active] [data-screenshot-hide] {
 .plan-statement--monaco-transparent .monaco-editor .margin {
   background-color: transparent !important;
 }
+
+/* Schema Sync DiffEditor revert arrow buttons (both `.revertButton` on modified
+   hunks and `.arrow-revert-change` on deleted-line view zones): uniform compact
+   shadowed pill that darkens smoothly on hover. */
+.monaco-diff-editor .revertButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.monaco-diff-editor .revertButton .codicon-arrow-right,
+.monaco-diff-editor .arrow-revert-change {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  font-size: 13px !important;
+  line-height: 18px;
+  border-radius: var(--radius-xs);
+  background-color: rgba(0, 0, 0, 0.05);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  color: rgba(0, 0, 0, 0.72);
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    box-shadow 150ms ease,
+    color 150ms ease;
+}
+
+.monaco-diff-editor .revertButton:hover .codicon-arrow-right,
+.monaco-diff-editor .arrow-revert-change:hover {
+  background-color: rgba(0, 0, 0, 0.15);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+  color: rgba(0, 0, 0, 0.92);
+}
+
+.monaco-diff-editor .revertButton:active .codicon-arrow-right,
+.monaco-diff-editor .arrow-revert-change:active {
+  background-color: rgba(0, 0, 0, 0.22);
+}

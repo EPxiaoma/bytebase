@@ -18,7 +18,6 @@ import { DatabaseSelect } from "@/components/DatabaseSelect";
 import { EngineIcon } from "@/components/EngineIcon";
 import { EnvironmentSelect } from "@/components/EnvironmentSelect";
 import { HumanizeTs } from "@/components/HumanizeTs";
-import { LearnMoreLink } from "@/components/LearnMoreLink";
 import {
   createMonacoDiffEditor,
   createMonacoEditor,
@@ -27,7 +26,6 @@ import {
 } from "@/components/monaco/core";
 import {
   ProjectPageContent,
-  ProjectPageInfo,
   ProjectPageLayout,
 } from "@/components/ProjectPageLayout";
 import { Button } from "@/components/ui/button";
@@ -421,15 +419,6 @@ export function ProjectSyncSchemaPage({ projectId }: { projectId: string }) {
 
   return (
     <ProjectPageLayout className="h-full">
-      <ProjectPageInfo
-        description={
-          <>
-            {t("database.sync-schema.description")}{" "}
-            <LearnMoreLink href="https://docs.bytebase.com/change-database/synchronize-schema?source=console" />
-          </>
-        }
-      />
-
       {isLoading ? (
         <div className="flex items-center justify-center py-2 text-control-placeholder text-sm">
           <div className="animate-spin rounded-full size-5 border-b-2 border-control-placeholder" />
@@ -1516,7 +1505,6 @@ function SelectTargetDatabasesView({
             <DiffViewPanel
               selectedDatabaseName={selectedDatabaseName}
               statement={schemaDiffCache[selectedDatabaseName]?.edited ?? ""}
-              rawStatement={schemaDiffCache[selectedDatabaseName]?.raw ?? ""}
               engine={sourceEngine}
               targetDatabaseSchema={targetSchemaDisplayString}
               sourceDatabaseSchema={sourceSchemaDisplayString}
@@ -1558,7 +1546,6 @@ function SelectTargetDatabasesView({
 function DiffViewPanel({
   selectedDatabaseName,
   statement,
-  rawStatement,
   engine,
   targetDatabaseSchema,
   sourceDatabaseSchema,
@@ -1568,7 +1555,6 @@ function DiffViewPanel({
 }: {
   selectedDatabaseName?: string;
   statement: string;
-  rawStatement: string;
   engine: Engine;
   targetDatabaseSchema: string;
   sourceDatabaseSchema: string;
@@ -1579,14 +1565,24 @@ function DiffViewPanel({
   const { t } = useTranslation();
   const [tab, setTab] = useState<"diff" | "ddl">("diff");
   const [modifiedByDb, setModifiedByDb] = useState<Record<string, string>>({});
+  const [historyByDb, setHistoryByDb] = useState<
+    Record<string, Array<{ modified: string; statement: string }>>
+  >({});
 
   const dbKey = selectedDatabaseName ?? "unknown";
   const effectiveModified = modifiedByDb[dbKey] ?? sourceDatabaseSchema;
-  const hasRevertedHunks =
-    dbKey in modifiedByDb && modifiedByDb[dbKey] !== sourceDatabaseSchema;
+  const canUndo = (historyByDb[dbKey]?.length ?? 0) > 0;
 
   const handleModifiedChange = useCallback(
     (nextModified: string, reverted: RevertedHunkLines) => {
+      const currentModified = modifiedByDb[dbKey] ?? sourceDatabaseSchema;
+      setHistoryByDb((prev) => ({
+        ...prev,
+        [dbKey]: [
+          ...(prev[dbKey] ?? []),
+          { modified: currentModified, statement },
+        ],
+      }));
       setModifiedByDb((prev) => ({ ...prev, [dbKey]: nextModified }));
       if (
         reverted.removedLines.length > 0 ||
@@ -1598,17 +1594,28 @@ function DiffViewPanel({
         }
       }
     },
-    [dbKey, statement, onStatementChange]
+    [dbKey, modifiedByDb, sourceDatabaseSchema, statement, onStatementChange]
   );
 
-  const handleResetAll = useCallback(() => {
+  const handleUndoLast = useCallback(() => {
+    const stack = historyByDb[dbKey];
+    if (!stack || stack.length === 0) return;
+    const previous = stack[stack.length - 1];
+    setHistoryByDb((prev) => ({
+      ...prev,
+      [dbKey]: (prev[dbKey] ?? []).slice(0, -1),
+    }));
     setModifiedByDb((prev) => {
       const next = { ...prev };
-      delete next[dbKey];
+      if (previous.modified === sourceDatabaseSchema) {
+        delete next[dbKey];
+      } else {
+        next[dbKey] = previous.modified;
+      }
       return next;
     });
-    onStatementChange(rawStatement);
-  }, [dbKey, rawStatement, onStatementChange]);
+    onStatementChange(previous.statement);
+  }, [dbKey, historyByDb, sourceDatabaseSchema, onStatementChange]);
 
   return (
     <div className="w-full h-full flex flex-col gap-y-2">
@@ -1650,9 +1657,9 @@ function DiffViewPanel({
               title={previewSchemaChangeMessage}
               original={targetDatabaseSchema}
               modified={effectiveModified}
-              hasRevertedHunks={hasRevertedHunks}
+              canUndo={canUndo}
               onModifiedChange={handleModifiedChange}
-              onResetAll={handleResetAll}
+              onUndo={handleUndoLast}
               showFullscreen
             />
           ) : (
@@ -1726,20 +1733,20 @@ export function SchemaDiffViewer({
   title,
   original,
   modified,
-  hasRevertedHunks = false,
+  canUndo = false,
   onModifiedChange,
-  onResetAll,
+  onUndo,
   showFullscreen,
 }: {
   title: string;
   original: string;
   modified: string;
-  hasRevertedHunks?: boolean;
+  canUndo?: boolean;
   onModifiedChange?: (
     nextModified: string,
     reverted: RevertedHunkLines
   ) => void;
-  onResetAll?: () => void;
+  onUndo?: () => void;
   showFullscreen?: boolean;
 }) {
   const normalizedOriginal = useMemo(
@@ -1883,7 +1890,7 @@ export function SchemaDiffViewer({
 
     const localizeRevertTitles = () => {
       for (const el of container.querySelectorAll<HTMLElement>(
-        ".revertButton[title]"
+        ".revertButton[title], .arrow-revert-change[title]"
       )) {
         if (el.title === "Revert Change") {
           el.title = "撤回此变更";
@@ -1922,15 +1929,15 @@ export function SchemaDiffViewer({
       <div className="w-full flex flex-row justify-between items-center">
         <span>{title}</span>
         <div className="flex gap-x-2 shrink-0">
-          {hasRevertedHunks && onResetAll && (
+          {canUndo && onUndo && (
             <Button
               appearance="outline"
               size="sm"
-              title="恢复全部已撤回的差异"
-              onClick={onResetAll}
+              title="撤回上一步操作"
+              onClick={onUndo}
             >
               <RotateCcw className="size-4" />
-              <span>重置</span>
+              <span>撤回</span>
             </Button>
           )}
           <Button
@@ -2094,7 +2101,7 @@ function MonacoEditorPanel({
 
     const localizeRevertTitles = () => {
       for (const el of container.querySelectorAll<HTMLElement>(
-        ".revertButton[title]"
+        ".revertButton[title], .arrow-revert-change[title]"
       )) {
         if (el.title === "Revert Change") {
           el.title = "撤回此变更";
