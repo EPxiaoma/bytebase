@@ -1,137 +1,105 @@
-<p align="center">
-  <a href="https://docs.bytebase.com/get-started/self-host-vs-cloud" target="_blank">⚙️ Install</a> •
-  <a href="https://docs.bytebase.com">📚 Docs</a> •
-  <a href="https://www.bytebase.com/contact-us/">🙋‍♀️ Book Demo</a>
-</p>
+# Bytebase
 
-![banner](https://raw.githubusercontent.com/bytebase/bytebase/main/docs/assets/banner.jpg)
+数据库研发协作与变更管理平台。以下说明如何在本地运行与构建本项目。
 
-## What is Bytebase?
+## 环境要求
 
-Bytebase is the open-source database governance platform. It acts as a single control plane between your users — humans and AI agents — and your databases, governing change management, access control, and compliance so every change and query is reviewed, controlled, and recorded.
+- **Go**：1.27+（项目使用 `go 1.27.4`）
+- **Node.js & pnpm**：Node.js 26+，建议安装 `pnpm@12.23.0`（见 `frontend/package.json`）
+- **PostgreSQL**：用于存储元数据（推荐通过 `PG_URL` 连接外部 PostgreSQL；若未配置，则需本机提供 PostgreSQL 可执行文件以启动内嵌实例）
 
-![middleware](https://raw.githubusercontent.com/bytebase/bytebase/main/docs/assets/middleware.svg)
+### 安装 Go
 
-It replaces the disparate tools stitched across migration scripts, SQL clients, and ticketing systems, unifying database operations in a single platform.
+- **macOS（Homebrew）**：
+  ```bash
+  brew install go
+  ```
+- **官网安装包（macOS / Linux / Windows）**：前往 [https://go.dev/dl/](https://go.dev/dl/) 下载对应系统安装包（Linux 可解压到 `/usr/local/go` 并将 `/usr/local/go/bin` 加入 `PATH`）。
+- 验证安装：
+  ```bash
+  go version
+  ```
 
-<p align="center">
-  <img alt="venn" src="https://raw.githubusercontent.com/bytebase/bytebase/main/docs/assets/venn.svg" width="480" />
-</p>
+### 安装 Node.js 与 pnpm
 
-## Supported Databases and Integrations
+- **macOS（Homebrew）**：
+  ```bash
+  brew install node
+  ```
+- **nvm（macOS / Linux）**：
+  ```bash
+  nvm install 26 && nvm use 26
+  ```
+- **官网安装包（macOS / Linux / Windows）**：前往 [https://nodejs.org/](https://nodejs.org/) 下载安装。
+- 安装 `pnpm`（二选一）：
+  ```bash
+  corepack enable && corepack prepare pnpm@12.23.0 --activate
+  # 或
+  npm install -g pnpm@12.23.0
+  ```
+- 验证安装：
+  ```bash
+  node -v && pnpm -v
+  ```
 
-Bytebase supports PostgreSQL, MySQL, SQL Server, Oracle, MongoDB, Redis, MariaDB, TiDB, Snowflake, ClickHouse, Spanner, OceanBase, and [more](https://docs.bytebase.com/introduction/supported-databases) — plus [integrations](https://www.bytebase.com/integrations/) spanning IaC, AI, identity providers, collaboration, ITSM, log streaming, and secret managers.
+## 环境变量配置（可选）
 
-![integrations](https://raw.githubusercontent.com/bytebase/bytebase/main/docs/assets/integrations.webp)
-
-## Key Features
-
-### Change Management
-
-- **GUI-Based Workflow**: Request, review, deploy, and rollback changes through a web console
-- **GitOps Integration**: Native GitHub/GitLab integration for database-as-code workflows
-- **SQL Review**: 200+ lint rules to enforce SQL standards and best practices
-
-### Access Control
-
-- **Fine-Grained RBAC**: Project and workspace-level roles and permissions
-- **Just-in-Time Access**: Time-boxed database access grants with automatic revocation
-- **Dynamic Data Masking**: Column-level masking applied based on user role at query time
-
-### Compliance
-
-- **Audit Logging**: Complete audit trail of all database activities
-- **Codified Policy**: Manage policies as code via Terraform Provider and API
-- **Data Classification**: Identify and tag sensitive data across your databases
-
-### AI
-
-- **MCP Server**: Connect AI agents and IDEs to Bytebase through the Model Context Protocol
-- **Text-to-SQL**: Generate and refine queries in the SQL Editor with AI assistance
-- **Page Agent**: Built-in AI assistant that guides or executes workflows from plain language requests
-
-## Quick Start
-
-### Docker
+如需使用外部 PostgreSQL 存储元数据，可基于模板创建 `.env`：
 
 ```bash
-docker run --init \
-  --name bytebase \
-  --publish 8080:8080 \
-  --volume ~/.bytebase/data:/var/opt/bytebase \
-  bytebase/bytebase:latest
+cp .env.example .env
 ```
 
-### Kubernetes
+按需填写 `PG_URL` 等配置。服务端启动时会自动从当前工作目录加载 `.env`，已存在的系统环境变量优先级更高。
+
+## 本地开发运行（前后端分离）
+
+### 1. 启动后端（默认端口 `8080`）
+
+若已在 `.env` 或环境变量中配置了 `PG_URL`：
 
 ```bash
-helm install bytebase bytebase/bytebase
+go run ./backend/bin/server/main.go --port 8080
 ```
 
-Visit [http://localhost:8080](http://localhost:8080) and follow the setup wizard.
-
-## Documentation
-
-- [Installation Guide](https://docs.bytebase.com/get-started/self-host-vs-cloud)
-- [Tutorials](https://docs.bytebase.com/tutorials)
-- [Terraform Provider](https://registry.terraform.io/providers/bytebase/bytebase)
-- [API Reference](https://api.bytebase.com)
-
-## Use Cases
-
-### For Development Teams
-
-- Implement database schema version control
-- Automate database deployments through CI/CD pipelines
-- Collaborate on database changes with review workflows
-
-### For DBAs
-
-- Centralize database management across all environments
-- Enforce organization-wide SQL standards and policies
-- Monitor and audit all database activities
-
-### For Security Teams
-
-- Control data access with column-level permissions
-- Implement data masking for sensitive information
-- Maintain compliance with audit trails
-
-## Community & Support
-
-- [Twitter](https://twitter.com/Bytebase)
-- [Issue Tracker](https://github.com/bytebase/bytebase/issues)
-- [FAQ](https://docs.bytebase.com/faq)
-
-## Contributing
-
-We welcome contributions!
+若使用本地数据目录（未配置 `PG_URL`），请先创建目录并传入**绝对路径**（`go run` 会将相对 `--data` 解析到临时编译目录下）：
 
 ```bash
-# Setup a postgres database with user bbdev and database bbdev
-export PG_URL=postgresql://bbdev@localhost/bbdev
-
-# Start backend
-alias r='go build -ldflags "-w -s" -p=16 -o ./bytebase-build/bytebase ./backend/bin/server/main.go && ./bytebase-build/bytebase --port 8080 --data . --debug'
-
-# Start frontend
-alias y="pnpm --dir frontend i && pnpm --dir frontend dev"
+mkdir -p ./bytebase-build/data
+go run ./backend/bin/server/main.go --port 8080 --data "$(pwd)/bytebase-build/data"
 ```
 
-## Comparisons
+### 2. 启动前端（默认端口 `3000`）
 
-- [Bytebase vs Liquibase](https://www.bytebase.com/blog/bytebase-vs-liquibase/)
-- [Bytebase vs Flyway](https://www.bytebase.com/blog/bytebase-vs-flyway/)
-- [Bytebase vs Jira](https://www.bytebase.com/blog/use-jira-for-database-change/)
-- [Bytebase vs DBeaver](https://www.bytebase.com/blog/bytebase-vs-dbeaver/)
-- [Bytebase vs DataGrip](https://www.bytebase.com/blog/bytebase-vs-datagrip/)
-- [Bytebase vs Navicat](https://www.bytebase.com/blog/bytebase-vs-navicat/)
-- [Bytebase vs CloudBeaver](https://www.bytebase.com/blog/bytebase-vs-cloudbeaver/)
+前端开发服务器会自动将 `/api`、`/v1`、`/hook`、`/lsp` 请求代理到 `http://localhost:8080`：
 
-<a href="https://www.star-history.com/?repos=bytebase%2Fbytebase%2Cliquibase%2Fliquibase%2Cflyway%2Fflyway%2Cdbeaver%2Fcloudbeaver&type=date&legend=top-left">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=bytebase/bytebase%2Cliquibase/liquibase%2Cflyway/flyway%2Cdbeaver/cloudbeaver&type=date&theme=dark&legend=top-left" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=bytebase/bytebase%2Cliquibase/liquibase%2Cflyway/flyway%2Cdbeaver/cloudbeaver&type=date&legend=top-left" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=bytebase/bytebase%2Cliquibase/liquibase%2Cflyway/flyway%2Cdbeaver/cloudbeaver&type=date&legend=top-left" />
- </picture>
-</a>
+```bash
+pnpm --dir frontend install
+pnpm --dir frontend dev
+```
+
+启动后访问：[http://localhost:3000](http://localhost:3000)
+
+## 打包单二进制运行（前后端一体）
+
+构建包含前端静态资源的单二进制产物：
+
+```bash
+./scripts/build_bytebase.sh ./bytebase-build
+```
+
+运行服务端（默认监听 `8080`，可通过 `--data <dir>` 指定数据目录，默认位于二进制同级目录；同时会自动加载当前工作目录下的 `.env`）：
+
+```bash
+./bytebase-build/bytebase --port 8080
+```
+
+启动后访问：[http://localhost:8080](http://localhost:8080)
+
+## Docker 运行（可选）
+
+构建镜像：
+
+```bash
+./scripts/build_bytebase_docker.sh
+```
