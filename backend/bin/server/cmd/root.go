@@ -154,7 +154,14 @@ func start() {
 	}
 	slog.SetDefault(slog.New(log.NewContextHandler(handler)))
 
-	var err error
+	loaded, err := loadDotEnv(".env")
+	if err != nil {
+		slog.Error("failed to load .env", log.BBError(err))
+		return
+	}
+	if loaded > 0 {
+		slog.Info("Loaded environment variables from .env", "path", ".env", "count", loaded)
+	}
 
 	if flags.externalURL != "" {
 		flags.externalURL, err = config.NormalizeExternalURL(flags.externalURL)
