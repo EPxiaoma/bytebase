@@ -1367,6 +1367,8 @@
     "sync-database": "データベース同期",
     "sync-schema": {
       "copy-schema": "スキーマをコピー",
+      "filter-ignore-owner": "OWNER TO 文を無視",
+      "filter-settings": "フィルター設定",
       "generated-ddl-statement": "生成された DDL ステートメント",
       "message": {
         "no-diff-found": "差分が見つかりませんでした。",

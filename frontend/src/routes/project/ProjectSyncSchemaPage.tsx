@@ -9,6 +9,7 @@ import {
   Minus,
   Plus,
   RotateCcw,
+  SlidersHorizontal,
 } from "lucide-react";
 import {
   type ComponentProps,
@@ -35,6 +36,7 @@ import {
   ProjectPageContent,
   ProjectPageLayout,
 } from "@/components/ProjectPageLayout";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Combobox, type ComboboxOption } from "@/components/ui/combobox";
@@ -48,6 +50,7 @@ import {
 } from "@/components/ui/popover";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { SearchInput } from "@/components/ui/search-input";
+import { Separator } from "@/components/ui/separator";
 import {
   Sheet,
   SheetBody,
@@ -99,9 +102,17 @@ import {
   mockLatestChangelog,
 } from "@/utils/v1/changelog";
 import {
+  applySchemaDiffFilter,
   compactDDL,
+  countActiveSchemaDiffFilters,
+  DEFAULT_SCHEMA_DIFF_FILTER_CONFIG,
+  filterGeneratedDDL,
   getRevertedHunkLines,
+  patchFilteredDDLEdit,
+  patchFilteredSchemaEdit,
   type RevertedHunkLines,
+  type SchemaDiffFilterConfig,
+  type SchemaDiffFilterOption,
   stripRevertedDiffFromDDL,
 } from "./syncSchemaDiffUtils";
 
@@ -193,6 +204,7 @@ export function ProjectSyncSchemaPage({ projectId }: { projectId: string }) {
     setRawSQLState({ engine: Engine.MYSQL, statement: "" });
     setSelectedDatabaseNameList([]);
     setSchemaDiffCache({});
+    setFilterConfig(DEFAULT_SCHEMA_DIFF_FILTER_CONFIG);
     setSelectedDatabaseName(undefined);
     setSourceSchemaString("");
   }, [projectId]);
@@ -204,6 +216,9 @@ export function ProjectSyncSchemaPage({ projectId }: { projectId: string }) {
   const [schemaDiffCache, setSchemaDiffCache] = useState<
     Record<string, SchemaDiffEntry>
   >({});
+  const [filterConfig, setFilterConfig] = useState<SchemaDiffFilterConfig>(
+    DEFAULT_SCHEMA_DIFF_FILTER_CONFIG
+  );
   const [selectedDatabaseName, setSelectedDatabaseName] = useState<
     string | undefined
   >();
@@ -331,6 +346,15 @@ export function ProjectSyncSchemaPage({ projectId }: { projectId: string }) {
     [t]
   );
 
+  const getFilteredDDLForDatabase = useCallback(
+    (dbName: string) => {
+      const rawEdited = schemaDiffCache[dbName]?.edited || "";
+      if (!rawEdited) return "";
+      return filterGeneratedDDL(rawEdited, filterConfig);
+    },
+    [schemaDiffCache, filterConfig]
+  );
+
   const allowNext = useMemo(() => {
     if (currentStep === Step.SELECT_SOURCE_SCHEMA) {
       if (sourceSchemaType === SourceSchemaType.SCHEMA_HISTORY_VERSION) {
@@ -345,7 +369,7 @@ export function ProjectSyncSchemaPage({ projectId }: { projectId: string }) {
     const targetDatabaseDiffList = selectedDatabaseNameList
       .map((name) => ({
         name,
-        diff: schemaDiffCache[name]?.edited || "",
+        diff: getFilteredDDLForDatabase(name),
       }))
       .filter((item) => item.diff !== "");
     return targetDatabaseDiffList.length > 0;
@@ -355,7 +379,7 @@ export function ProjectSyncSchemaPage({ projectId }: { projectId: string }) {
     changelogSource,
     rawSQLState.statement,
     selectedDatabaseNameList,
-    schemaDiffCache,
+    getFilteredDDLForDatabase,
   ]);
 
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
@@ -383,6 +407,7 @@ export function ProjectSyncSchemaPage({ projectId }: { projectId: string }) {
     setShowConfirmDialog(false);
     setSelectedDatabaseNameList([]);
     setSchemaDiffCache({});
+    setFilterConfig(DEFAULT_SCHEMA_DIFF_FILTER_CONFIG);
     setSelectedDatabaseName(undefined);
     setCurrentStep(Step.SELECT_SOURCE_SCHEMA);
   }, []);
@@ -397,9 +422,9 @@ export function ProjectSyncSchemaPage({ projectId }: { projectId: string }) {
     };
     const sqlMap: Record<string, string> = {};
     targetDatabases.forEach((db) => {
-      const diff = schemaDiffCache[db.name];
-      if (diff?.edited) {
-        sqlMap[db.name] = diff.edited;
+      const filtered = getFilteredDDLForDatabase(db.name);
+      if (filtered) {
+        sqlMap[db.name] = filtered;
       }
     });
     query.databaseList = Object.keys(sqlMap).join(",");
@@ -430,7 +455,7 @@ export function ProjectSyncSchemaPage({ projectId }: { projectId: string }) {
     } finally {
       previewDestination.current = null;
     }
-  }, [selectedDatabaseNameList, schemaDiffCache, project, t]);
+  }, [selectedDatabaseNameList, getFilteredDDLForDatabase, project, t]);
 
   if (!project) return null;
 
@@ -473,6 +498,8 @@ export function ProjectSyncSchemaPage({ projectId }: { projectId: string }) {
                 onSelectedDatabaseNameListChange={setSelectedDatabaseNameList}
                 schemaDiffCache={schemaDiffCache}
                 onSchemaDiffCacheChange={setSchemaDiffCache}
+                filterConfig={filterConfig}
+                onFilterConfigChange={setFilterConfig}
                 selectedDatabaseName={selectedDatabaseName}
                 onSelectedDatabaseNameChange={setSelectedDatabaseName}
               />
@@ -1126,6 +1153,8 @@ function SelectTargetDatabasesView({
   onSelectedDatabaseNameListChange,
   schemaDiffCache,
   onSchemaDiffCacheChange,
+  filterConfig,
+  onFilterConfigChange,
   selectedDatabaseName,
   onSelectedDatabaseNameChange,
 }: {
@@ -1138,6 +1167,8 @@ function SelectTargetDatabasesView({
   onSelectedDatabaseNameListChange: (list: string[]) => void;
   schemaDiffCache: Record<string, SchemaDiffEntry>;
   onSchemaDiffCacheChange: (cache: Record<string, SchemaDiffEntry>) => void;
+  filterConfig: SchemaDiffFilterConfig;
+  onFilterConfigChange: (config: SchemaDiffFilterConfig) => void;
   selectedDatabaseName?: string;
   onSelectedDatabaseNameChange: (name: string | undefined) => void;
 }) {
@@ -1542,6 +1573,8 @@ function SelectTargetDatabasesView({
               sourceDatabaseSchema={sourceSchemaDisplayString}
               shouldShowDiff={shouldShowDiff}
               previewSchemaChangeMessage={previewSchemaChangeMessage}
+              filterConfig={filterConfig}
+              onFilterConfigChange={onFilterConfigChange}
               onStatementChange={onStatementChange}
             />
           ) : (
@@ -1583,6 +1616,8 @@ function DiffViewPanel({
   sourceDatabaseSchema,
   shouldShowDiff,
   previewSchemaChangeMessage,
+  filterConfig,
+  onFilterConfigChange,
   onStatementChange,
 }: {
   selectedDatabaseName?: string;
@@ -1592,6 +1627,8 @@ function DiffViewPanel({
   sourceDatabaseSchema: string;
   shouldShowDiff: boolean;
   previewSchemaChangeMessage: string;
+  filterConfig: SchemaDiffFilterConfig;
+  onFilterConfigChange: (config: SchemaDiffFilterConfig) => void;
   onStatementChange: (statement: string) => void;
 }) {
   const { t } = useTranslation();
@@ -1605,9 +1642,29 @@ function DiffViewPanel({
   const effectiveModified = modifiedByDb[dbKey] ?? sourceDatabaseSchema;
   const canUndo = (historyByDb[dbKey]?.length ?? 0) > 0;
 
+  const filteredModified = useMemo(
+    () =>
+      applySchemaDiffFilter(
+        targetDatabaseSchema,
+        effectiveModified,
+        filterConfig
+      ),
+    [targetDatabaseSchema, effectiveModified, filterConfig]
+  );
+  const filteredStatement = useMemo(
+    () => filterGeneratedDDL(statement, filterConfig),
+    [statement, filterConfig]
+  );
+
   const handleModifiedChange = useCallback(
-    (nextModified: string, reverted: RevertedHunkLines) => {
+    (nextFilteredModified: string, reverted: RevertedHunkLines) => {
       const currentModified = modifiedByDb[dbKey] ?? sourceDatabaseSchema;
+      const nextFullModified = patchFilteredSchemaEdit(
+        targetDatabaseSchema,
+        currentModified,
+        nextFilteredModified,
+        filterConfig
+      );
       setHistoryByDb((prev) => ({
         ...prev,
         [dbKey]: [
@@ -1615,7 +1672,7 @@ function DiffViewPanel({
           { modified: currentModified, statement },
         ],
       }));
-      setModifiedByDb((prev) => ({ ...prev, [dbKey]: nextModified }));
+      setModifiedByDb((prev) => ({ ...prev, [dbKey]: nextFullModified }));
       if (
         reverted.removedLines.length > 0 ||
         reverted.restoredLines.length > 0
@@ -1626,7 +1683,27 @@ function DiffViewPanel({
         }
       }
     },
-    [dbKey, modifiedByDb, sourceDatabaseSchema, statement, onStatementChange]
+    [
+      dbKey,
+      modifiedByDb,
+      targetDatabaseSchema,
+      sourceDatabaseSchema,
+      filterConfig,
+      statement,
+      onStatementChange,
+    ]
+  );
+
+  const handleFilteredStatementChange = useCallback(
+    (nextFilteredStatement: string) => {
+      const nextFullStatement = patchFilteredDDLEdit(
+        statement,
+        nextFilteredStatement,
+        filterConfig
+      );
+      onStatementChange(nextFullStatement);
+    },
+    [statement, filterConfig, onStatementChange]
   );
 
   const handleUndoLast = useCallback(() => {
@@ -1688,8 +1765,10 @@ function DiffViewPanel({
               key={dbKey}
               title={previewSchemaChangeMessage}
               original={targetDatabaseSchema}
-              modified={effectiveModified}
+              modified={filteredModified}
               canUndo={canUndo}
+              filterConfig={filterConfig}
+              onFilterConfigChange={onFilterConfigChange}
               onModifiedChange={handleModifiedChange}
               onUndo={handleUndoLast}
               showFullscreen
@@ -1704,16 +1783,16 @@ function DiffViewPanel({
             <div className="w-full flex flex-col justify-start">
               <div className="flex flex-row justify-start items-center gap-x-2">
                 <span>{t("database.sync-schema.synchronize-statements")}</span>
-                <CopyButton content={statement} size="sm" />
+                <CopyButton content={filteredStatement} size="sm" />
               </div>
               <div className="textinfolabel">
                 {t("database.sync-schema.synchronize-statements-description")}
               </div>
             </div>
             <MonacoEditorPanel
-              content={statement}
+              content={filteredStatement}
               language={languageOfEngineV1(engine)}
-              onChange={onStatementChange}
+              onChange={handleFilteredStatementChange}
             />
           </>
         )}
@@ -1761,11 +1840,96 @@ function disposeDiffEditorSafely(
   }
 }
 
+function SchemaDiffFilterPopover({
+  value,
+  onChange,
+}: {
+  value: SchemaDiffFilterConfig;
+  onChange: (next: SchemaDiffFilterConfig) => void;
+}) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const activeCount = countActiveSchemaDiffFilters(value);
+
+  const options: Array<{ key: SchemaDiffFilterOption; label: string }> = [
+    {
+      key: "ignoreOwner",
+      label: t("database.sync-schema.filter-ignore-owner"),
+    },
+  ];
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        render={
+          <Button
+            appearance="outline"
+            size="sm"
+            type="button"
+            className={cn(activeCount > 0 && "border-accent text-accent")}
+          />
+        }
+      >
+        <SlidersHorizontal className="size-3.5" />
+        <span>{t("database.sync-schema.filter-settings")}</span>
+        {activeCount > 0 && (
+          <Badge variant="secondary" size="xs">
+            {activeCount}
+          </Badge>
+        )}
+        <ChevronDown
+          className={cn(
+            "size-3.5 shrink-0 text-control-light transition-transform",
+            open && "rotate-180"
+          )}
+        />
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-64 p-3 flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-medium text-control-light">
+            {t("database.sync-schema.filter-settings")}
+          </span>
+          {activeCount > 0 && (
+            <Button
+              appearance="link"
+              size="xs"
+              type="button"
+              onClick={() => onChange(DEFAULT_SCHEMA_DIFF_FILTER_CONFIG)}
+            >
+              {t("common.reset")}
+            </Button>
+          )}
+        </div>
+        <Separator />
+        <div className="flex flex-col gap-1">
+          {options.map((option) => (
+            <label
+              key={option.key}
+              className="flex cursor-pointer items-center gap-2 rounded-xs px-2 py-1.5 text-sm text-main hover:bg-control-bg"
+            >
+              <Checkbox
+                size="sm"
+                checked={value[option.key]}
+                onCheckedChange={(checked) =>
+                  onChange({ ...value, [option.key]: checked })
+                }
+              />
+              <span>{option.label}</span>
+            </label>
+          ))}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 export function SchemaDiffViewer({
   title,
   original,
   modified,
   canUndo = false,
+  filterConfig,
+  onFilterConfigChange,
   onModifiedChange,
   onUndo,
   showFullscreen,
@@ -1774,6 +1938,8 @@ export function SchemaDiffViewer({
   original: string;
   modified: string;
   canUndo?: boolean;
+  filterConfig?: SchemaDiffFilterConfig;
+  onFilterConfigChange?: (config: SchemaDiffFilterConfig) => void;
   onModifiedChange?: (
     nextModified: string,
     reverted: RevertedHunkLines
@@ -1954,7 +2120,7 @@ export function SchemaDiffViewer({
     <div className="w-full h-full flex flex-col gap-2">
       <div className="w-full flex flex-row justify-between items-center">
         <span>{title}</span>
-        <div className="flex gap-x-2 shrink-0">
+        <div className="flex items-center gap-x-2 shrink-0">
           {canUndo && onUndo && (
             <Button
               appearance="outline"
@@ -1965,6 +2131,12 @@ export function SchemaDiffViewer({
               <RotateCcw className="size-4" />
               <span>撤回</span>
             </Button>
+          )}
+          {filterConfig && onFilterConfigChange && (
+            <SchemaDiffFilterPopover
+              value={filterConfig}
+              onChange={onFilterConfigChange}
+            />
           )}
           <Button
             appearance="outline"
@@ -2001,6 +2173,8 @@ export function SchemaDiffViewer({
           original={normalizedOriginal}
           modified={normalizedModified}
           canUndo={canUndo}
+          filterConfig={filterConfig}
+          onFilterConfigChange={onFilterConfigChange}
           onModifiedChange={onModifiedChange}
           onUndo={onUndo}
           onClose={() => setShowModal(false)}

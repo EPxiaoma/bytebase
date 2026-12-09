@@ -1367,6 +1367,8 @@
     "sync-database": "同步数据库",
     "sync-schema": {
       "copy-schema": "粘贴 Schema 文本",
+      "filter-ignore-owner": "忽略 OWNER TO 语句",
+      "filter-settings": "筛选配置",
       "generated-ddl-statement": "生成的 DDL 语句",
       "message": {
         "no-diff-found": "未发现差异。",

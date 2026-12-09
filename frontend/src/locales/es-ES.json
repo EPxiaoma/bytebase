@@ -1367,6 +1367,8 @@
     "sync-database": "Sincronizar base de datos",
     "sync-schema": {
       "copy-schema": "Copiar esquema",
+      "filter-ignore-owner": "Ignorar sentencias OWNER TO",
+      "filter-settings": "Configuración de filtros",
       "generated-ddl-statement": "Sentencia DDL generada",
       "message": {
         "no-diff-found": "No se encontraron diferencias.",

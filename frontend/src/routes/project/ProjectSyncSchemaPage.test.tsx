@@ -7,17 +7,22 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 ).IS_REACT_ACT_ENVIRONMENT = true;
 
 const mocks = vi.hoisted(() => ({
+  buildPlanCreateRoute: vi.fn((project: string) => `/${project}/plans/create`),
   createMonacoDiffEditor: vi.fn(),
   createMonacoEditor: vi.fn(),
+  diffSchema: vi.fn(async () => ({ diff: "" })),
+  fetchDatabaseSchema: vi.fn(async () => ({ schema: "" })),
   fetchDatabases: vi.fn(),
   loadMonacoEditor: vi.fn(),
   getOrFetchChangelogByName: vi.fn(async () => ({
     name: "instances/source/databases/source-db/changelogs/1",
     schema: "CREATE TABLE t(id INT);",
   })),
+  routePush: vi.fn(async () => {}),
   routeQuery: {
     changelog: "instances/source/databases/source-db/changelogs/1",
   } as Record<string, string>,
+  saveInitialSQL: vi.fn(() => "mock-storage-key"),
   sourceDatabase: {
     name: "instances/source/databases/source-db",
     effectiveEnvironment: "",
@@ -43,12 +48,17 @@ vi.mock("@/app/router", () => ({
         return { query: mocks.routeQuery };
       },
     },
-    push: vi.fn(),
+    push: mocks.routePush,
+    resolve: vi.fn((fullPath: string) => ({ fullPath })),
   },
 }));
 
 vi.mock("@/app/router/routeHelpers", () => ({
-  buildPlanCreateRoute: vi.fn(),
+  buildPlanCreateRoute: mocks.buildPlanCreateRoute,
+}));
+
+vi.mock("@/lib/plan/initialSQLStorage", () => ({
+  saveInitialSQL: mocks.saveInitialSQL,
 }));
 
 vi.mock("@/components/EngineIcon", () => ({
@@ -135,7 +145,8 @@ vi.mock("@/stores/app", () => {
   };
   const getState = () => ({
     ...state,
-    fetchDatabaseSchema: vi.fn(async () => ({ schema: "" })),
+    diffSchema: mocks.diffSchema,
+    fetchDatabaseSchema: mocks.fetchDatabaseSchema,
     fetchDatabases: mocks.fetchDatabases,
     getDatabaseByName: () => mocks.sourceDatabase,
     getEnvironmentByName: vi.fn(),
@@ -172,6 +183,7 @@ import {
   ProjectSyncSchemaPage,
   SchemaDiffViewer,
 } from "./ProjectSyncSchemaPage";
+import { DEFAULT_SCHEMA_DIFF_FILTER_CONFIG } from "./syncSchemaDiffUtils";
 
 const flush = async () => {
   await act(async () => {
@@ -196,7 +208,38 @@ describe("ProjectSyncSchemaPage target database search", () => {
 
   beforeEach(() => {
     mocks.useUnsavedChangesGuard.mockReset();
+    mocks.createMonacoDiffEditor.mockReset();
+    mocks.createMonacoDiffEditor.mockResolvedValue({
+      dispose: vi.fn(),
+      getModel: () => null,
+      goToDiff: vi.fn(),
+      layout: vi.fn(),
+      setModel: vi.fn(),
+    });
     mocks.createMonacoEditor.mockReset();
+    mocks.loadMonacoEditor.mockReset();
+    mocks.loadMonacoEditor.mockResolvedValue({
+      editor: {
+        createModel: vi.fn((value: string) => ({
+          dispose: vi.fn(),
+          getValue: () => value,
+          onDidChangeContent: vi.fn(() => ({ dispose: vi.fn() })),
+          setValue: vi.fn(),
+        })),
+      },
+    });
+    mocks.diffSchema.mockReset();
+    mocks.diffSchema.mockResolvedValue({ diff: "" });
+    mocks.fetchDatabaseSchema.mockReset();
+    mocks.fetchDatabaseSchema.mockResolvedValue({ schema: "" });
+    mocks.saveInitialSQL.mockReset();
+    mocks.saveInitialSQL.mockReturnValue("mock-storage-key");
+    mocks.routePush.mockReset();
+    mocks.getOrFetchChangelogByName.mockReset();
+    mocks.getOrFetchChangelogByName.mockResolvedValue({
+      name: "instances/source/databases/source-db/changelogs/1",
+      schema: "CREATE TABLE t(id INT);",
+    });
     mocks.routeQuery = {
       changelog: "instances/source/databases/source-db/changelogs/1",
     };
@@ -469,5 +512,195 @@ describe("ProjectSyncSchemaPage target database search", () => {
     });
     expect(disposeFns[1]).toHaveBeenCalledOnce();
     expect(container.querySelector("[data-keybinding-context]")).toBeNull();
+  });
+
+  test("SchemaDiffViewer renders filter settings popover with ignoreOwner option and reset", async () => {
+    const onFilterConfigChange = vi.fn();
+    let currentConfig = { ...DEFAULT_SCHEMA_DIFF_FILTER_CONFIG };
+
+    const renderViewer = () => {
+      root.render(
+        <SchemaDiffViewer
+          title="Preview"
+          original="CREATE TABLE t(id INT);"
+          modified="CREATE TABLE t(id INT);"
+          filterConfig={currentConfig}
+          onFilterConfigChange={(next) => {
+            currentConfig = next;
+            onFilterConfigChange(next);
+            renderViewer();
+          }}
+          showFullscreen
+        />
+      );
+    };
+
+    act(() => {
+      renderViewer();
+    });
+    await flush();
+
+    const toolbarButtons = Array.from(container.querySelectorAll("button"));
+    const filterTrigger = toolbarButtons.find((button) =>
+      button.textContent?.includes("database.sync-schema.filter-settings")
+    );
+    expect(filterTrigger).toBeDefined();
+    expect(toolbarButtons[0]).toBe(filterTrigger);
+
+    await click(filterTrigger!);
+
+    const labels = Array.from(document.body.querySelectorAll("label"));
+    expect(labels).toHaveLength(1);
+    expect(labels[0].textContent).toBe(
+      "database.sync-schema.filter-ignore-owner"
+    );
+
+    await click(labels[0]);
+
+    expect(onFilterConfigChange).toHaveBeenLastCalledWith({
+      ignoreOwner: true,
+    });
+    expect(filterTrigger?.textContent).toContain("1");
+
+    const resetButton = Array.from(
+      document.body.querySelectorAll("button")
+    ).find((button) => button.textContent === "common.reset");
+    expect(resetButton).toBeDefined();
+    await click(resetButton!);
+
+    expect(onFilterConfigChange).toHaveBeenLastCalledWith(
+      DEFAULT_SCHEMA_DIFF_FILTER_CONFIG
+    );
+  });
+
+  test("toggling ignoreOwner filters diff viewer models and preview DDL non-destructively", async () => {
+    const sourceSchema = [
+      'CREATE TABLE "public"."orders" (',
+      '  "id" bigint NOT NULL,',
+      '  "status" text NOT NULL',
+      ");",
+      'ALTER TABLE "public"."orders" OWNER TO "prod_owner";',
+    ].join("\n");
+    const targetSchema = [
+      'CREATE TABLE "public"."orders" (',
+      '  "id" bigint NOT NULL',
+      ");",
+      'ALTER TABLE "public"."orders" OWNER TO "app_owner";',
+    ].join("\n");
+    const fullDiff = [
+      'ALTER TABLE "public"."orders" DROP CONSTRAINT "orders_ref_fkey";',
+      'ALTER TABLE "public"."orders" ADD COLUMN "status" text NOT NULL;',
+      'ALTER TABLE "public"."orders" OWNER TO "prod_owner";',
+    ].join("\n");
+
+    let originalValue = "";
+    let modifiedValue = "";
+    const originalModel = {
+      dispose: vi.fn(),
+      getValue: () => originalValue,
+      setValue: vi.fn((next: string) => {
+        originalValue = next;
+      }),
+    };
+    const modifiedModel = {
+      dispose: vi.fn(),
+      getValue: () => modifiedValue,
+      setValue: vi.fn((next: string) => {
+        modifiedValue = next;
+      }),
+      onDidChangeContent: vi.fn(() => ({ dispose: vi.fn() })),
+    };
+    let currentModel: {
+      original: typeof originalModel;
+      modified: typeof modifiedModel;
+    } | null = null;
+
+    mocks.createMonacoDiffEditor.mockImplementation(async () => ({
+      dispose: vi.fn(),
+      getModel: () => currentModel,
+      goToDiff: vi.fn(),
+      layout: vi.fn(),
+      setModel: (next: typeof currentModel) => {
+        currentModel = next;
+      },
+    }));
+    mocks.loadMonacoEditor.mockResolvedValue({
+      editor: {
+        createModel: vi.fn((value: string) => {
+          if (originalModel.getValue() === "" && value === targetSchema) {
+            originalValue = value;
+            return originalModel;
+          }
+          if (value === sourceSchema) {
+            modifiedValue = value;
+            return modifiedModel;
+          }
+          originalValue = value;
+          return originalModel;
+        }),
+      },
+    });
+    mocks.getOrFetchChangelogByName.mockResolvedValue({
+      name: "instances/source/databases/source-db/changelogs/1",
+      schema: sourceSchema,
+    });
+    mocks.fetchDatabaseSchema.mockResolvedValue({ schema: targetSchema });
+    mocks.diffSchema.mockResolvedValue({ diff: fullDiff });
+    mocks.routeQuery = {
+      changelog: "instances/source/databases/source-db/changelogs/1",
+      target: "instances/source/databases/source-db",
+    };
+
+    act(() => {
+      root.render(<ProjectSyncSchemaPage projectId="project" />);
+    });
+    await flush();
+
+    expect(originalValue).toContain('OWNER TO "app_owner"');
+    expect(modifiedValue).toContain('OWNER TO "prod_owner"');
+
+    const filterTrigger = Array.from(container.querySelectorAll("button")).find(
+      (button) =>
+        button.textContent?.includes("database.sync-schema.filter-settings")
+    );
+    expect(filterTrigger).toBeDefined();
+    await click(filterTrigger!);
+
+    const ownerLabel = Array.from(document.body.querySelectorAll("label")).find(
+      (el) => el.textContent === "database.sync-schema.filter-ignore-owner"
+    );
+    expect(ownerLabel).toBeDefined();
+    await click(ownerLabel!);
+
+    expect(originalValue).toContain('OWNER TO "app_owner"');
+    expect(modifiedValue).toContain('OWNER TO "app_owner"');
+    expect(modifiedValue).not.toContain('OWNER TO "prod_owner"');
+    expect(modifiedValue).toContain('"status" text NOT NULL');
+
+    const previewButton = Array.from(container.querySelectorAll("button")).find(
+      (button) => button.textContent === "database.sync-schema.preview-issue"
+    );
+    expect(previewButton).toBeDefined();
+    await click(previewButton!);
+
+    expect(mocks.saveInitialSQL).toHaveBeenCalledWith({
+      "instances/source/databases/source-db": [
+        'ALTER TABLE "public"."orders" DROP CONSTRAINT "orders_ref_fkey";',
+        'ALTER TABLE "public"."orders" ADD COLUMN "status" text NOT NULL;',
+      ].join("\n"),
+    });
+
+    // Reopen the filter popover and uncheck the filter to verify hidden
+    // statements are restored non-destructively.
+    await click(filterTrigger!);
+    const reopenedOwnerLabel = Array.from(
+      document.body.querySelectorAll("label")
+    ).find(
+      (el) => el.textContent === "database.sync-schema.filter-ignore-owner"
+    );
+    expect(reopenedOwnerLabel).toBeDefined();
+    await click(reopenedOwnerLabel!);
+    expect(originalValue).toContain('OWNER TO "app_owner"');
+    expect(modifiedValue).toContain('OWNER TO "prod_owner"');
   });
 });

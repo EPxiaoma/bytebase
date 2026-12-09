@@ -1367,6 +1367,8 @@
     "sync-database": "Đồng bộ cơ sở dữ liệu",
     "sync-schema": {
       "copy-schema": "Sao chép schema",
+      "filter-ignore-owner": "Bỏ qua câu lệnh OWNER TO",
+      "filter-settings": "Cấu hình bộ lọc",
       "generated-ddl-statement": "Câu lệnh DDL được tạo",
       "message": {
         "no-diff-found": "Không tìm thấy khác biệt.",

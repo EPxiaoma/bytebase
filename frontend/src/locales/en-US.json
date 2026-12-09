@@ -1367,6 +1367,8 @@
     "sync-database": "Sync Database",
     "sync-schema": {
       "copy-schema": "Copy schema",
+      "filter-ignore-owner": "Ignore OWNER TO statements",
+      "filter-settings": "Filter settings",
       "generated-ddl-statement": "Generated DDL statement",
       "message": {
         "no-diff-found": "No diff found.",
