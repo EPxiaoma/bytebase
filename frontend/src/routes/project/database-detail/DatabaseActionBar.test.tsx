@@ -23,7 +23,6 @@ beforeEach(() => {
     let width = 0;
     if (this.classList.contains("relative")) width = availableWidth;
     else if (this.parentElement?.closest("[inert]")) width = this.textContent === "common.more" ? 60 : 100;
-    else if (this.querySelector("a")) width = 140;
     return { width, height: 36, top: 0, left: 0, bottom: 36, right: width, x: 0, y: 0, toJSON() {} };
   });
 });
@@ -41,20 +40,21 @@ test("keeps actions visible when they fit and overflows by priority as space shr
     { key: "sync", label: "Sync Database", onClick: sync },
     { key: "export", label: "Export Schema", options: [{ key: "single", label: "Single file", onClick: exportSchema }] },
     { key: "transfer", label: "Transfer Project", disabled: true },
-  ].map((action) => ({ ...action, icon: Pencil, wrap: (content) => content }));
-  render(<DatabaseActionBar actions={actions} primary={<a href="/sql-editor">Open SQL Editor</a>} />);
+  ].map<DatabaseAction>((action) => ({ ...action, icon: Pencil, wrap: (content) => content }));
+  availableWidth = 424;
+  render(<DatabaseActionBar actions={actions} />);
   expect(screen.queryByRole("button", { name: "common.more" })).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Transfer Project" })).toBeDisabled();
 
   expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual([
     "Transfer Project", "Export Schema", "Sync Database", "Change Database",
   ]);
-  resize(450);
+  resize(300);
   expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual([
     "common.more", "Sync Database", "Change Database",
   ]);
 
-  resize(350);
+  resize(200);
   expect(screen.getByRole("button", { name: "Change Database" })).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Sync Database" })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "common.more" }));
@@ -67,9 +67,9 @@ test("keeps actions visible when they fit and overflows by priority as space shr
   fireEvent.click(await screen.findByRole("menuitem", { name: "Single file" }));
   expect(exportSchema).toHaveBeenCalledOnce();
 
-  resize(220);
+  resize(150);
   expect(screen.queryByRole("button", { name: "Change Database" })).not.toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Open SQL Editor" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "common.more" })).toBeInTheDocument();
   resize(600);
   expect(screen.queryByRole("button", { name: "common.more" })).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Sync Database" })).toBeInTheDocument();

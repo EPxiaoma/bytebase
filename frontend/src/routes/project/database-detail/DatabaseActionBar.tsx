@@ -29,23 +29,19 @@ export interface DatabaseAction {
 
 export function DatabaseActionBar({
   actions,
-  primary,
 }: {
   // Actions are ordered by retention priority, highest first.
   actions: DatabaseAction[];
-  primary: ReactNode;
 }) {
   const { t } = useTranslation();
   const containerRef = useRef<HTMLDivElement>(null);
   const measureRef = useRef<HTMLDivElement>(null);
-  const primaryRef = useRef<HTMLDivElement>(null);
   const [visibleCount, setVisibleCount] = useState(actions.length);
 
   useLayoutEffect(() => {
     const container = containerRef.current;
     const measurement = measureRef.current;
-    const primaryElement = primaryRef.current;
-    if (!container || !measurement || !primaryElement) return;
+    if (!container || !measurement) return;
     const update = () => {
       const available = container.getBoundingClientRect().width;
       if (!available) return;
@@ -55,15 +51,13 @@ export function DatabaseActionBar({
         (child) => child.getBoundingClientRect().width
       );
       const moreWidth = widths.pop() ?? 0;
-      const primaryWidth = primaryElement.getBoundingClientRect().width;
       let count = widths.length;
       while (count > 0) {
         const hasOverflow = count < widths.length;
         const required =
-          primaryWidth +
           widths.slice(0, count).reduce((sum, width) => sum + width, 0) +
           (hasOverflow ? moreWidth : 0) +
-          gap * (count + Number(hasOverflow));
+          gap * (count + Number(hasOverflow) - 1);
         if (required <= available) break;
         count--;
       }
@@ -72,7 +66,6 @@ export function DatabaseActionBar({
     update();
     const observer = new ResizeObserver(update);
     observer.observe(container);
-    observer.observe(primaryElement);
     for (const child of measurement.children) observer.observe(child);
     return () => observer.disconnect();
   }, [actions]);
@@ -183,9 +176,6 @@ export function DatabaseActionBar({
           )}
         </div>
       ))}
-      <div ref={primaryRef} className="shrink-0">
-        {primary}
-      </div>
     </div>
   );
 }

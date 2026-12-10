@@ -10,7 +10,6 @@ import type { Database } from "@/types/proto-es/v1/database_service_pb";
 import { isProjectInstanceDatabase } from "@/utils/v1/database";
 import { type DatabaseAction, DatabaseActionBar } from "./DatabaseActionBar";
 import { useDatabaseSchemaExport } from "./DatabaseExportSchemaButton";
-import { DatabaseSQLEditorButton } from "./DatabaseSQLEditorButton";
 import { useDatabaseSync } from "./DatabaseSyncButton";
 
 const DATABASE_CHANGE_PERMISSIONS: Permission[] = [
@@ -118,10 +117,5 @@ export function DatabaseDetailActions({
       wrap: guard(["bb.databases.update"]),
     });
   }
-  return (
-    <DatabaseActionBar
-      actions={actions}
-      primary={<DatabaseSQLEditorButton database={database} />}
-    />
-  );
+  return <DatabaseActionBar actions={actions} />;
 }

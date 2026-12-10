@@ -1,3 +1,4 @@
+import { within } from "@testing-library/react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
@@ -34,7 +35,6 @@ vi.mock("./DatabaseExportSchemaButton", () => ({
   useDatabaseSchemaExport: () => ({ exporting: false, options: [], exportSchema: vi.fn() }),
 }));
 vi.mock("./DatabaseSyncButton", () => ({ useDatabaseSync: () => ({ syncing: false, sync: vi.fn() }) }));
-vi.mock("./DatabaseSQLEditorButton", () => ({ DatabaseSQLEditorButton: () => <a href="/sql-editor">Open SQL Editor</a> }));
 globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} };
 
 import { DatabaseDetailActions } from "./DatabaseDetailActions";
@@ -52,7 +52,7 @@ afterEach(() => {
 });
 
 describe("DatabaseDetailActions", () => {
-  test("hides transfer for a project instance database", () => {
+  test("shows export, sync, and change actions for a project instance database", () => {
     act(() => {
       root.render(
         <DatabaseDetailActions
@@ -68,6 +68,13 @@ describe("DatabaseDetailActions", () => {
       );
     });
 
-    expect(container.textContent).not.toContain("database.transfer-project");
+    const actions = within(container);
+    expect(actions.queryAllByRole("link")).toHaveLength(0);
+    expect(actions.getAllByRole("button").map((button) => button.textContent))
+      .toEqual([
+        "database.export-schema",
+        "database.sync-database",
+        "database.change-database",
+      ]);
   });
 });

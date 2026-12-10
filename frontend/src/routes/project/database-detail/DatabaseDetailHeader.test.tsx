@@ -39,10 +39,6 @@ vi.mock("@/utils", () => ({
   hexToRgb: () => [0, 0, 0],
 }));
 
-vi.mock("./DatabaseSQLEditorButton", () => ({
-  DatabaseSQLEditorButton: () => <button type="button">SQL Editor</button>,
-}));
-
 import { DatabaseDetailHeader } from "./DatabaseDetailHeader";
 
 describe("DatabaseDetailHeader", () => {

@@ -86,6 +86,7 @@ pnpm --dir frontend dev
 
 ```bash
 ./scripts/build_bytebase.sh ./bytebase-build
+go build -o ./bytebase-build/bytebase ./backend/bin/server/main.go
 ```
 
 运行服务端（默认监听 `8080`，可通过 `--data <dir>` 指定数据目录，默认位于二进制同级目录；同时会自动加载当前工作目录下的 `.env`）：
