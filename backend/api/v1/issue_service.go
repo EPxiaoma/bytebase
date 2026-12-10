@@ -296,7 +296,6 @@ func (s *IssueService) ListIssues(ctx context.Context, req *connect.Request[v1pb
 		return nil, err
 	}
 	issueFind.ProjectIDs = []string{projectID}
-	issueFind.ExcludeDraft = true
 	if err := s.setNextApproverRoles(ctx, issueFind, approver); err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
@@ -403,7 +402,6 @@ func (s *IssueService) SearchIssues(ctx context.Context, req *connect.Request[v1
 		projectIDs = append(projectIDs, projectID)
 	}
 	issueFind.ProjectIDs = projectIDs
-	issueFind.ExcludeDraft = true
 	if err := s.setNextApproverRoles(ctx, issueFind, approver); err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}

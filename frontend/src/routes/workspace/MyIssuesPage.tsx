@@ -119,20 +119,25 @@ export function MyIssuesPage() {
   // Selection
   const [selectedNames, setSelectedNames] = useState<Set<string>>(new Set());
 
+  const selectableIssues = useMemo(
+    () => paged.dataList.filter((i) => !i.draft),
+    [paged.dataList]
+  );
+
   useEffect(() => {
     setSelectedNames((prev) => {
-      const current = new Set(paged.dataList.map((i) => i.name));
+      const current = new Set(selectableIssues.map((i) => i.name));
       const next = new Set<string>();
       for (const name of prev) {
         if (current.has(name)) next.add(name);
       }
       return next.size === prev.size ? prev : next;
     });
-  }, [paged.dataList]);
+  }, [selectableIssues]);
 
   const selectedIssues = useMemo(
-    () => paged.dataList.filter((i) => selectedNames.has(i.name)),
-    [paged.dataList, selectedNames]
+    () => selectableIssues.filter((i) => selectedNames.has(i.name)),
+    [selectableIssues, selectedNames]
   );
 
   const toggleSelection = useCallback((name: string) => {
@@ -146,12 +151,12 @@ export function MyIssuesPage() {
   const toggleSelectAll = useCallback(() => {
     setSelectedNames((prev) => {
       const allSelected =
-        paged.dataList.length > 0 &&
-        paged.dataList.every((i) => prev.has(i.name));
+        selectableIssues.length > 0 &&
+        selectableIssues.every((i) => prev.has(i.name));
       if (allSelected) return new Set();
-      return new Set(paged.dataList.map((i) => i.name));
+      return new Set(selectableIssues.map((i) => i.name));
     });
-  }, [paged.dataList]);
+  }, [selectableIssues]);
 
   // Batch actions
   const [batchAction, setBatchAction] = useState<
@@ -204,8 +209,8 @@ export function MyIssuesPage() {
         <BatchActionBar
           issues={selectedIssues}
           allSelected={
-            paged.dataList.length > 0 &&
-            paged.dataList.every((i) => selectedNames.has(i.name))
+            selectableIssues.length > 0 &&
+            selectableIssues.every((i) => selectedNames.has(i.name))
           }
           onToggleSelectAll={toggleSelectAll}
           onStartAction={setBatchAction}

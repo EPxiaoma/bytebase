@@ -791,8 +791,8 @@ describe("AutomatedReviewSection", () => {
       />
     );
     expect(
-      screen.getByRole("button", { name: "common.configure" })
-    ).toBeInTheDocument();
+      screen.queryByRole("button", { name: "common.configure" })
+    ).toBeNull();
     expect(screen.getByTestId("automated-review-policy")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "common.more" })

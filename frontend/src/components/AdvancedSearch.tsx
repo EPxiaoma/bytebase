@@ -180,6 +180,10 @@ export function AdvancedSearch({
   const asyncRequestRef = useRef(0);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   const scrollPendingMenuIndexRef = useRef(false);
+  const currentScopeRef = useRef(currentScope);
+  currentScopeRef.current = currentScope;
+  const paramsQueryRef = useRef(params.query);
+  paramsQueryRef.current = params.query;
 
   // Sync external query changes
   useEffect(() => {
@@ -198,6 +202,9 @@ export function AdvancedSearch({
         !containerRef.current.contains(target) &&
         !menuRef.current?.contains(target)
       ) {
+        if (currentScopeRef.current) {
+          setInputText(paramsQueryRef.current);
+        }
         setMenuView(undefined);
         setCurrentScope(undefined);
         setFocusedTagIndex(undefined);

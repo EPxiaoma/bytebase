@@ -162,4 +162,30 @@ describe("IssueListItem", () => {
     });
     expect(onOpenIssue).not.toHaveBeenCalled();
   });
+
+  test("renders draft badge and disables selection checkbox for draft issues", () => {
+    const onToggleSelection = vi.fn();
+    const draftIssue = create(IssueSchema, {
+      name: "projects/foo/issues/2",
+      title: "Draft Issue",
+      creator: "users/creator@example.com",
+      status: IssueStatus.OPEN,
+      draft: true,
+    });
+
+    render(
+      <IssueListItem
+        issue={draftIssue}
+        selected={false}
+        onToggleSelection={onToggleSelection}
+      />
+    );
+
+    expect(screen.getByText("common.draft")).toBeInTheDocument();
+    const checkbox = screen.getByRole("checkbox");
+    expect(checkbox).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(checkbox);
+    fireEvent.click(checkbox.parentElement!);
+    expect(onToggleSelection).not.toHaveBeenCalled();
+  });
 });

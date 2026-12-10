@@ -248,4 +248,32 @@ describe("AdvancedSearch", () => {
     expect(engineValue?.className).toContain("inline-flex");
     expect(engineValue?.className).toContain("items-center");
   });
+
+  test("resets unfinished scope prefix when clicking outside", () => {
+    render(
+      <AdvancedSearch
+        params={{
+          query: "",
+          scopes: [{ id: "current-approver", value: "me@example.com" }],
+        }}
+        scopeOptions={[
+          {
+            id: "current-approver",
+            title: "Current Approver",
+            options: [{ value: "me@example.com", keywords: ["me"] }],
+          },
+        ]}
+        onParamsChange={vi.fn()}
+      />
+    );
+
+    const tag = document.querySelector(
+      '[data-search-scope-id="current-approver"]'
+    ) as HTMLElement;
+    fireEvent.click(tag);
+    expect(screen.getByRole("textbox")).toHaveValue("current-approver:");
+
+    fireEvent.mouseDown(document.body);
+    expect(screen.getByRole("textbox")).toHaveValue("");
+  });
 });

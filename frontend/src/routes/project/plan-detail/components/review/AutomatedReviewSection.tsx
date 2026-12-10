@@ -42,6 +42,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tooltip } from "@/components/ui/tooltip";
+import { isInternalAllowedRoute } from "@/lib/internalEdition";
 import { cn } from "@/lib/utils";
 import { AgentDiagnosticHelpButton } from "@/modules/agent/components/AgentDiagnosticHelpButton";
 import { normalizeAgentDiagnosticCapability } from "@/modules/agent/logic/diagnosticCapability";
@@ -203,19 +204,21 @@ export function AutomatedReviewSection({
           {t("plan.automated-review.self")}
         </h4>
         <div className="flex-1" />
-        <Button
-          appearance="link"
-          className="text-control-light"
-          onClick={() =>
-            void router.push({
-              name: PROJECT_V1_ROUTE_SQL_REVIEW,
-              params: { projectId: page.projectId },
-            })
-          }
-          size="xs"
-        >
-          {t("common.configure")}
-        </Button>
+        {isInternalAllowedRoute(PROJECT_V1_ROUTE_SQL_REVIEW) && (
+          <Button
+            appearance="link"
+            className="text-control-light"
+            onClick={() =>
+              void router.push({
+                name: PROJECT_V1_ROUTE_SQL_REVIEW,
+                params: { projectId: page.projectId },
+              })
+            }
+            size="xs"
+          >
+            {t("common.configure")}
+          </Button>
+        )}
         {allowRunChecks && (
           <DropdownMenu>
             <DropdownMenuTrigger

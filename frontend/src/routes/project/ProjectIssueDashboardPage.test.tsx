@@ -132,6 +132,21 @@ afterEach(() => {
 });
 
 describe("ProjectIssueDashboardPage time range", () => {
+  test("defaults to status:OPEN without approval or current-approver filters", async () => {
+    renderPage();
+
+    expect(screen.getByRole("tab", { name: "issue.table.open" })).toHaveAttribute(
+      "aria-selected",
+      "true"
+    );
+    expect(await lastIssueFind()).toMatchObject({
+      project: "projects/foo",
+      statusList: [1],
+      approvalStatus: undefined,
+      currentApprover: "",
+    });
+  });
+
   test("applies a picked range to the URL and the issue filter", async () => {
     renderPage();
 
@@ -176,9 +191,9 @@ describe("ProjectIssueDashboardPage time range", () => {
       );
     });
 
-    await waitFor(() => expect(q).not.toContain("created:"));
-    expect(q).toContain("status:OPEN");
+    await waitFor(() => expect(q).toBe(""));
     expect(await lastIssueFind()).toMatchObject({
+      statusList: [1],
       createdTsAfter: undefined,
       createdTsBefore: undefined,
     });

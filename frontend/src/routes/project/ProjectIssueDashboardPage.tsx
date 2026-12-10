@@ -19,14 +19,13 @@ import {
   ProjectPageInfo,
   ProjectPageLayout,
 } from "@/components/ProjectPageLayout";
-import { useCurrentUser } from "@/hooks/useAppState";
 import { PagedTableFooter, usePagedData } from "@/hooks/usePagedData";
 import { useURLSearchParam } from "@/hooks/useURLSearchParam";
 import { refreshIssueList } from "@/lib/issue/issueListRefresh";
 import { projectIssuesPagedDataCacheScope } from "@/lib/projectPagedDataCache";
 import { useAppStore } from "@/stores/app";
 import { projectNamePrefix } from "@/stores/modules/v1/common";
-import { ApprovalStatus, IssueStatus } from "@/types/proto-es/v1/common_pb";
+import { IssueStatus } from "@/types/proto-es/v1/common_pb";
 import type { Issue } from "@/types/proto-es/v1/issue_service_pb";
 import {
   buildIssueFilterBySearchParams,
@@ -52,7 +51,6 @@ export function ProjectIssueDashboardPage({
   const batchGetOrFetchUsers = useAppStore(
     (state) => state.batchGetOrFetchUsers
   );
-  const me = useCurrentUser();
 
   const projectName = `${projectNamePrefix}${projectId}`;
 
@@ -63,20 +61,14 @@ export function ProjectIssueDashboardPage({
   );
 
   const defaultSearchParams = useMemo((): SearchParams => {
-    const myEmail = me?.email ?? "";
     return {
       query: "",
       scopes: [
         ...readonlyScopes,
         { id: "status", value: IssueStatus[IssueStatus.OPEN] },
-        {
-          id: "approval",
-          value: ApprovalStatus[ApprovalStatus.PENDING],
-        },
-        { id: "current-approver", value: myEmail },
       ],
     };
-  }, [readonlyScopes, me]);
+  }, [readonlyScopes]);
 
   const parseSearchParams = useCallback(
     (query: string): SearchParams => {
@@ -156,20 +148,25 @@ export function ProjectIssueDashboardPage({
   // Selection state
   const [selectedNames, setSelectedNames] = useState<Set<string>>(new Set());
 
+  const selectableIssues = useMemo(
+    () => paged.dataList.filter((i) => !i.draft),
+    [paged.dataList]
+  );
+
   useEffect(() => {
     setSelectedNames((prev) => {
-      const current = new Set(paged.dataList.map((i) => i.name));
+      const current = new Set(selectableIssues.map((i) => i.name));
       const next = new Set<string>();
       for (const name of prev) {
         if (current.has(name)) next.add(name);
       }
       return next.size === prev.size ? prev : next;
     });
-  }, [paged.dataList]);
+  }, [selectableIssues]);
 
   const selectedIssues = useMemo(
-    () => paged.dataList.filter((i) => selectedNames.has(i.name)),
-    [paged.dataList, selectedNames]
+    () => selectableIssues.filter((i) => selectedNames.has(i.name)),
+    [selectableIssues, selectedNames]
   );
 
   const toggleSelection = useCallback((name: string) => {
@@ -183,12 +180,12 @@ export function ProjectIssueDashboardPage({
   const toggleSelectAll = useCallback(() => {
     setSelectedNames((prev) => {
       const allSelected =
-        paged.dataList.length > 0 &&
-        paged.dataList.every((i) => prev.has(i.name));
+        selectableIssues.length > 0 &&
+        selectableIssues.every((i) => prev.has(i.name));
       if (allSelected) return new Set();
-      return new Set(paged.dataList.map((i) => i.name));
+      return new Set(selectableIssues.map((i) => i.name));
     });
-  }, [paged.dataList]);
+  }, [selectableIssues]);
 
   // Batch actions
   const [batchAction, setBatchAction] = useState<
@@ -243,8 +240,8 @@ export function ProjectIssueDashboardPage({
         <BatchActionBar
           issues={selectedIssues}
           allSelected={
-            paged.dataList.length > 0 &&
-            paged.dataList.every((i) => selectedNames.has(i.name))
+            selectableIssues.length > 0 &&
+            selectableIssues.every((i) => selectedNames.has(i.name))
           }
           onToggleSelectAll={toggleSelectAll}
           onStartAction={setBatchAction}

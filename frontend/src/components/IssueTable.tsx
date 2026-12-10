@@ -701,15 +701,25 @@ export const IssueListItem = memo(function IssueListItem({
       onClick={onRowClick}
     >
       <div
-        className="shrink-0 self-stretch cursor-pointer"
+        className={cn(
+          "shrink-0 self-stretch",
+          !issue.draft && "cursor-pointer"
+        )}
         onClick={(e) => {
           e.stopPropagation();
-          onToggleSelection(issue.name);
+          if (!issue.draft) {
+            onToggleSelection(issue.name);
+          }
         }}
       >
         <Checkbox
           checked={selected}
-          onCheckedChange={() => onToggleSelection(issue.name)}
+          disabled={issue.draft}
+          onCheckedChange={() => {
+            if (!issue.draft) {
+              onToggleSelection(issue.name);
+            }
+          }}
           onClick={(e) => e.stopPropagation()}
         />
       </div>
@@ -868,6 +878,15 @@ function RiskLevelIcon({ riskLevel }: { riskLevel: RiskLevel }) {
 function IssueApprovalStatusTag({ issue }: { issue: Issue }) {
   const { t } = useTranslation();
   const roleList = useAppStore((state) => state.roleList);
+
+  if (issue.draft) {
+    return (
+      <span className="shrink-0 mt-1 inline-flex items-center rounded-xs border border-transparent bg-control-bg px-1.5 py-0.5 text-xs text-control-light">
+        {t("common.draft")}
+      </span>
+    );
+  }
+
   const approvalSteps = issue.approvalTemplate?.flow?.roles ?? [];
 
   if (issue.approvalStatus === ApprovalStatus.CHECKING) {
