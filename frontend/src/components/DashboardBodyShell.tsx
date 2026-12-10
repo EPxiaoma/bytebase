@@ -48,7 +48,6 @@ export function DashboardBodyShell({
     useState<HTMLDivElement | null>(null);
   const mobileSidebarOpenerRef = useRef<HTMLElement | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
-  const quickstartRef = useRef<HTMLDivElement>(null);
   const mainContainerRef = useRef<HTMLDivElement>(null);
   const isDesktop = useDesktopViewport();
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
@@ -96,7 +95,6 @@ export function DashboardBodyShell({
       mobileSidebarOpen:
         showWorkspaceChrome && isMobileSidebarOpen && !isDesktop,
       content: contentRef.current,
-      quickstart: quickstartRef.current,
       mainContainer: mainContainerRef.current,
     };
     onReady?.(targets);
@@ -172,8 +170,6 @@ export function DashboardBodyShell({
           </div>
         </div>
       </div>
-
-      <div ref={quickstartRef} />
     </div>
   );
 }

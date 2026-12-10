@@ -1,6 +1,17 @@
 import { create } from "@bufbuild/protobuf";
 import { describe, expect, test, vi } from "vitest";
 import {
+  begin,
+  commit,
+  databaseSync,
+  failedAttempt,
+  LOCK_TIMEOUT,
+  passedAttempt,
+  priorBackup,
+  retry,
+  rollback,
+} from "@/test-utils/taskRunLogEntries";
+import {
   Task_ReleaseStateSchema,
   TaskRun_Status,
   type TaskRunLogEntry,
@@ -26,17 +37,6 @@ import {
   type TaskRunLogDetailText,
   windowSpine,
 } from "./model";
-import {
-  begin,
-  commit,
-  databaseSync,
-  failedAttempt,
-  LOCK_TIMEOUT,
-  passedAttempt,
-  priorBackup,
-  retry,
-  rollback,
-} from "./taskRunLogEntries";
 import type {
   AttemptGroup,
   LogRow,

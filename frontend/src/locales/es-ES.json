@@ -1175,8 +1175,7 @@
       "risk-level-high": "Las operaciones de alto riesgo incluyen cambios destructivos como DROP TABLE, TRUNCATE o modificaciones de datos a gran escala.",
       "risk-level-low": "Las operaciones de bajo riesgo incluyen consultas SELECT y cambios menores en el esquema que es poco probable que causen problemas.",
       "risk-level-moderate": "Las operaciones de riesgo moderado incluyen cambios DDL estándar como agregar columnas o índices.",
-      "risk-levels": "Niveles de Riesgo",
-      "self": "Evaluación de Riesgos"
+      "risk-levels": "Niveles de Riesgo"
     },
     "risk-rule": {
       "risk": {
@@ -1202,8 +1201,7 @@
       },
       "first-match-wins": "Las reglas se evalúan en orden. Se aplica la primera regla coincidente.",
       "self": "Regla de aprobación personalizada"
-    },
-    "self": "Aprobación personalizada"
+    }
   },
   "data-source": {
     "additional-node-addresses": "Direcciones de nodos adicionales",
@@ -2829,13 +2827,6 @@
       "value-necessary": "Se requiere un valor"
     }
   },
-  "landing": {
-    "onboarding": {
-      "completed-progress": "{{completed}} de {{total}} completados",
-      "connect-action": "Conectar una instancia",
-      "connect-description": "Conecta un servidor de bases de datos a {{project}}."
-    }
-  },
   "masking": {
     "algorithms": {
       "full-mask": "Enmascaramiento completo",
@@ -4373,7 +4364,6 @@
           "title": "Título"
         },
         "n-members": "{{n}} miembros",
-        "self": "Grupos",
         "workspace-domain-required": "Primero configure un dominio de espacio de trabajo."
       },
       "inactive-users": "Usuarios inactivos",

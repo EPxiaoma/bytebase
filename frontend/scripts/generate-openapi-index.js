@@ -326,6 +326,8 @@ lines.push(
   ""
 );
 
+fs.mkdirSync(path.dirname(OUTPUT_FILE), { recursive: true });
+
 // Write-then-rename: the frontend gate regenerates this while tsc and the
 // bundler are already reading it, and an in-place write is observable
 // half-finished. rename(2) within a directory is atomic, so a reader sees

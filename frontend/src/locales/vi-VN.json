@@ -1175,8 +1175,7 @@
       "risk-level-high": "Các thao tác rủi ro cao bao gồm các thay đổi phá hủy như DROP TABLE, TRUNCATE hoặc sửa đổi dữ liệu quy mô lớn.",
       "risk-level-low": "Các thao tác rủi ro thấp bao gồm các truy vấn SELECT và các thay đổi schema nhỏ không có khả năng gây ra sự cố.",
       "risk-level-moderate": "Các thao tác rủi ro trung bình bao gồm các thay đổi DDL tiêu chuẩn như thêm cột hoặc chỉ mục.",
-      "risk-levels": "Các Mức độ Rủi ro",
-      "self": "Đánh giá Rủi ro"
+      "risk-levels": "Các Mức độ Rủi ro"
     },
     "risk-rule": {
       "risk": {
@@ -1202,8 +1201,7 @@
       },
       "first-match-wins": "Các quy tắc được đánh giá theo thứ tự. Quy tắc phù hợp đầu tiên sẽ được áp dụng.",
       "self": "Quy tắc phê duyệt tùy chỉnh"
-    },
-    "self": "Phê duyệt tùy chỉnh"
+    }
   },
   "data-source": {
     "additional-node-addresses": "Địa chỉ nút bổ sung",
@@ -2829,13 +2827,6 @@
       "value-necessary": "Giá trị là bắt buộc"
     }
   },
-  "landing": {
-    "onboarding": {
-      "completed-progress": "Đã hoàn thành {{completed}}/{{total}}",
-      "connect-action": "Kết nối một instance",
-      "connect-description": "Kết nối máy chủ cơ sở dữ liệu với {{project}}."
-    }
-  },
   "masking": {
     "algorithms": {
       "full-mask": "Che giấu toàn bộ",
@@ -4373,7 +4364,6 @@
           "title": "Tiêu đề"
         },
         "n-members": "{{n}} thành viên",
-        "self": "Nhóm",
         "workspace-domain-required": "Vui lòng thiết lập tên miền không gian làm việc trước."
       },
       "inactive-users": "Người dùng không hoạt động",

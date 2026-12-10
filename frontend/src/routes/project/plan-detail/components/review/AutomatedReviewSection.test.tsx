@@ -901,11 +901,11 @@ describe("AutomatedReviewSection", () => {
     mocks.comments = [
       create(IssueCommentSchema, {
         name: "projects/p/issues/1/issueComments/run-1",
-        event: { case: "reviewRunCompletion", value: {} },
+        event: { case: "reviewRunCompletion", value: { postedCount: 1 } },
       }),
       create(IssueCommentSchema, {
         name: "projects/p/issues/1/issueComments/run-2",
-        event: { case: "reviewRunCompletion", value: {} },
+        event: { case: "reviewRunCompletion", value: { postedCount: 1 } },
       }),
     ];
     mocks.review = {
@@ -943,6 +943,32 @@ describe("AutomatedReviewSection", () => {
     );
     expect(screen.getByTestId("checks-drawer")).toBeDefined();
     expect(mocks.drawerStatus).toBeUndefined();
+  });
+
+  test("the review hides Details when the latest run posted no findings", () => {
+    mocks.comments = [
+      create(IssueCommentSchema, {
+        name: "projects/p/issues/1/issueComments/run-1",
+        event: { case: "reviewRunCompletion", value: { postedCount: 1 } },
+      }),
+      create(IssueCommentSchema, {
+        name: "projects/p/issues/1/issueComments/run-2",
+        event: { case: "reviewRunCompletion", value: {} },
+      }),
+    ];
+    mocks.review = {
+      loadFailed: false,
+      reload: mocks.reload,
+      run: reviewRun(ReviewRun_State.SUCCEEDED),
+    };
+    renderSection([row("review", "passed")]);
+
+    expect(
+      screen.queryByRole("button", { name: "plan.automated-review.details" })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "plan.automated-review.rerun" })
+    ).toBeEnabled();
   });
 
   test("the review offers no Details before it has a run to show", () => {

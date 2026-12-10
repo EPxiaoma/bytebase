@@ -6,7 +6,7 @@ import {
   passedAttempt,
   releaseFile,
   ts,
-} from "@/components/task-run-log/taskRunLogEntries";
+} from "@/test-utils/taskRunLogEntries";
 import {
   TaskRun_Status as Status,
   type TaskRunLogEntry,

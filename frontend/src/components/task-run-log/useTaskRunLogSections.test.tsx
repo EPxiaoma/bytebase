@@ -12,7 +12,7 @@ import {
   releaseFile,
   rollback,
   runningCommand,
-} from "./taskRunLogEntries";
+} from "@/test-utils/taskRunLogEntries";
 import {
   TaskRun_Status,
   type TaskRunLogEntry,

@@ -1175,8 +1175,7 @@
       "risk-level-high": "高リスクの操作には、DROP TABLE、TRUNCATE、または大規模なデータ変更などの破壊的な変更が含まれます。",
       "risk-level-low": "低リスクの操作には、SELECTクエリや問題を引き起こす可能性が低い軽微なスキーマ変更が含まれます。",
       "risk-level-moderate": "中リスクの操作には、カラムやインデックスの追加などの標準的なDDL変更が含まれます。",
-      "risk-levels": "リスクレベル",
-      "self": "リスク評価"
+      "risk-levels": "リスクレベル"
     },
     "risk-rule": {
       "risk": {
@@ -1202,8 +1201,7 @@
       },
       "first-match-wins": "ルールは順番に評価されます。最初に一致するルールが適用されます。",
       "self": "カスタム承認ルール"
-    },
-    "self": "カスタム承認"
+    }
   },
   "data-source": {
     "additional-node-addresses": "追加のノードアドレス",
@@ -2829,13 +2827,6 @@
       "value-necessary": "値を指定する必要があります"
     }
   },
-  "landing": {
-    "onboarding": {
-      "completed-progress": "{{total}} 件中 {{completed}} 件完了",
-      "connect-action": "インスタンスを接続",
-      "connect-description": "データベースサーバーを {{project}} に接続します。"
-    }
-  },
   "masking": {
     "algorithms": {
       "full-mask": "完全マスク",
@@ -4373,7 +4364,6 @@
           "title": "タイトル"
         },
         "n-members": "{{n}} 人のメンバー",
-        "self": "グループ",
         "workspace-domain-required": "まずワークスペースドメインを設定してください。"
       },
       "inactive-users": "非アクティブユーザー",

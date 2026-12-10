@@ -12,7 +12,6 @@ const mocks = vi.hoisted(() => ({
     desktopSidebar: null,
     mobileSidebar: null,
     content: null,
-    quickstart: null,
     mainContainer: null,
   } as DashboardShellTargets,
 }));
@@ -38,11 +37,9 @@ function SidebarProbe() {
   return <div data-visible={String(visible)}><input aria-label="Sidebar filter" /></div>;
 }
 
-vi.mock("@/components/DashboardSidebar", () => ({ DashboardSidebar: () => <SidebarProbe /> }));
 vi.mock("@/components/ProjectSidebar", () => ({ ProjectSidebar: () => <SidebarProbe /> }));
 vi.mock("@/components/RoutePermissionGuardShell", () => ({ RoutePermissionGuardShell: () => null }));
 vi.mock("@/modules/workspace-setup-guide/GuideContextProvider", () => ({ GuideContextProvider: ({ children }: { children: React.ReactNode }) => children }));
-vi.mock("@/modules/workspace-setup-guide/WorkspaceSetupGuide", () => ({ WorkspaceSetupGuide: () => null }));
 
 let container: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;

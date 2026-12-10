@@ -11,7 +11,7 @@ import {
   TaskRunLogEntrySchema,
 } from "@/types/proto-es/v1/rollout_service_pb";
 import { ReleaseSpineView, type ReleaseSpineViewProps } from "./ReleaseSpineView";
-import { command, databaseSync, releaseFile, retry, ts } from "./taskRunLogEntries";
+import { command, databaseSync, releaseFile, retry, ts } from "@/test-utils/taskRunLogEntries";
 
 (
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }

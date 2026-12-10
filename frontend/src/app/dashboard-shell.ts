@@ -12,7 +12,6 @@ export type DashboardShellTargets = {
   mobileSidebar: HTMLDivElement | null;
   mobileSidebarOpen?: boolean;
   content: HTMLDivElement | null;
-  quickstart: HTMLDivElement | null;
   mainContainer: HTMLDivElement | null;
 };
 

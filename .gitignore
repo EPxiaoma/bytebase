@@ -1,4 +1,4 @@
-# OS & Editor
+# OS and editors
 .DS_Store
 Thumbs.db
 .idea/
@@ -6,14 +6,16 @@ Thumbs.db
 *.swo
 *~
 
-# Local environment & secrets (e.g. deploy/internal/.env)
+# Local environment and credentials
 .env
 .env.local
 .env.*.local
 
-# Build outputs & binaries
-bytebase-build/
-dist/
+# Dependencies and build outputs
+node_modules/
+/bytebase-build/
+/backend/server/dist/
+/dist/
 /main
 *.exe
 *.exe~
@@ -21,22 +23,22 @@ dist/
 *.so
 *.dylib
 
-# Go test, coverage & cache
+# Go test, coverage and cache
 *.test
 *.out
 *.cov
 coverage/
 .gocache/
 
-# Logs & runtime
+# Logs and runtime
 *.log
 *.pid
 
-# Playwright & E2E artifacts
+# Playwright tooling
 .playwright-cli/
 .playwright-mcp/
 
-# Git worktrees & local AI tool state
+# Git worktrees and local AI tool state
 .worktrees/
 .claude/settings.local.json
 .claude/scheduled_tasks.lock

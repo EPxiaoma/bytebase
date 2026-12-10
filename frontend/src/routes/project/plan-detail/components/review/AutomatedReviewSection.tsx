@@ -450,15 +450,17 @@ function ReviewerRow({
       );
     }
   }
-  // Details sits before Rerun on every row, so both line up down the rows:
-  // the review's latest run in Activity, which lists its findings, or the
-  // check results.
+  // A review run without new findings only has a summary line in Activity.
   const latestRun = isReview
     ? comments.findLast(
         (comment) => comment.event.case === "reviewRunCompletion"
       )
     : undefined;
-  if (!isReview || latestRun) {
+  if (
+    !isReview ||
+    (latestRun?.event.case === "reviewRunCompletion" &&
+      latestRun.event.value.postedCount > 0)
+  ) {
     actions.unshift(
       <Button
         appearance="link"

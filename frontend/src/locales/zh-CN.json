@@ -1175,8 +1175,7 @@
       "risk-level-high": "高风险操作包括破坏性变更，如 DROP TABLE、TRUNCATE 或大规模数据修改。",
       "risk-level-low": "低风险操作包括 SELECT 查询和不太可能造成问题的小型模式变更。",
       "risk-level-moderate": "中风险操作包括标准 DDL 变更，如添加列或索引。",
-      "risk-levels": "风险等级",
-      "self": "风险评估"
+      "risk-levels": "风险等级"
     },
     "risk-rule": {
       "risk": {
@@ -1202,8 +1201,7 @@
       },
       "first-match-wins": "规则按顺序评估，第一个匹配的规则将被应用。",
       "self": "审批规则"
-    },
-    "self": "自定义审批"
+    }
   },
   "data-source": {
     "additional-node-addresses": "附加节点地址",
@@ -2829,13 +2827,6 @@
       "value-necessary": "需要指定值"
     }
   },
-  "landing": {
-    "onboarding": {
-      "completed-progress": "已完成 {{completed}} / {{total}} 项",
-      "connect-action": "连接实例",
-      "connect-description": "将数据库服务器连接到 {{project}}。"
-    }
-  },
   "masking": {
     "algorithms": {
       "full-mask": "全遮掩",
@@ -4373,7 +4364,6 @@
           "title": "名称"
         },
         "n-members": "{{n}} 位成员",
-        "self": "群组",
         "workspace-domain-required": "请先设置工作空间的域名。"
       },
       "inactive-users": "未激活用户",

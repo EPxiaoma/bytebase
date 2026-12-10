@@ -6,7 +6,7 @@ import { createRoot } from "react-dom/client";
 import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import i18n from "@/lib/i18n";
 import { useAgentStore } from "@/modules/agent/store/agent";
-import { retry, runningCommand } from "./taskRunLogEntries";
+import { retry, runningCommand } from "@/test-utils/taskRunLogEntries";
 import {
   Task_ReleaseStateSchema,
   TaskRun_Status,

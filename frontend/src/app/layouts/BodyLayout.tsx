@@ -15,11 +15,6 @@ import { ProjectSidebar } from "@/components/ProjectSidebar";
 import { RoutePermissionGuardShell } from "@/components/RoutePermissionGuardShell";
 import { GuideContextProvider } from "@/modules/workspace-setup-guide/GuideContextProvider";
 
-// Mounts the workspace `DashboardBodyShell` (header + sidebar slot + body slot)
-// and portals the sidebar, routed body (`<Outlet/>`, gated by
-// `RoutePermissionGuardShell` on non-project routes), and quickstart into the
-// shell's reported targets. The shell owns the responsive sidebar / mobile
-// drawer.
 export function BodyLayout() {
   const matches = useMatches();
   const location = useLocation();
@@ -30,8 +25,6 @@ export function BodyLayout() {
   // Workspace "My Issues" is a standalone full-width page: header (with logo)
   // but no sidebar (the shell's `issues` variant).
   const isMyIssues = currentRouteName === WORKSPACE_ROUTE_MY_ISSUES;
-  // Project-scoped routes (`workspace.project.*`) get the project sidebar; the
-  // bare projects list (`workspace.project`) keeps the workspace sidebar.
   const isProjectRoute = Boolean(
     currentRouteName?.startsWith(`${PROJECT_V1_ROUTE_DASHBOARD}.`)
   );
@@ -42,15 +35,12 @@ export function BodyLayout() {
     desktopSidebar: null,
     mobileSidebar: null,
     content: null,
-    quickstart: null,
     mainContainer: null,
   });
 
   const [permissionTarget, setPermissionTarget] =
     useState<HTMLDivElement | null>(null);
 
-  // Single-project internal edition: only render the streamlined ProjectSidebar
-  // on project routes (never flash the legacy workspace sidebar on /landing).
   const showSidebar = !isRootPath && isProjectRoute;
   const sidebarTargets = [targets.desktopSidebar, targets.mobileSidebar];
 

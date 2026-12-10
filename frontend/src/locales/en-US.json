@@ -1175,8 +1175,7 @@
       "risk-level-high": "High risk operations include destructive changes like DROP TABLE, TRUNCATE, or large-scale data modifications.",
       "risk-level-low": "Low risk operations include SELECT queries and minor schema changes that are unlikely to cause issues.",
       "risk-level-moderate": "Moderate risk operations include standard DDL changes like adding columns or indexes.",
-      "risk-levels": "Risk Levels",
-      "self": "Risk Assessment"
+      "risk-levels": "Risk Levels"
     },
     "risk-rule": {
       "risk": {
@@ -1202,8 +1201,7 @@
       },
       "first-match-wins": "Rules are evaluated in order. First matching rule applies.",
       "self": "Custom Approval Rule"
-    },
-    "self": "Custom Approval"
+    }
   },
   "data-source": {
     "additional-node-addresses": "Additional Node Addresses",
@@ -2829,13 +2827,6 @@
       "value-necessary": "Value is required"
     }
   },
-  "landing": {
-    "onboarding": {
-      "completed-progress": "{{completed}} of {{total}} complete",
-      "connect-action": "Connect an instance",
-      "connect-description": "Connect a database server to {{project}}."
-    }
-  },
   "masking": {
     "algorithms": {
       "full-mask": "Full mask",
@@ -4373,7 +4364,6 @@
           "title": "Title"
         },
         "n-members": "{{n}} members",
-        "self": "Groups",
         "workspace-domain-required": "Please set a workspace domain first."
       },
       "inactive-users": "Inactive users",

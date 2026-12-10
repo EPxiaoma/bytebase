@@ -105,7 +105,6 @@ describe("DashboardBodyShell", () => {
     expect(targets.desktopSidebar).toBeInstanceOf(HTMLDivElement);
     expect(targets.mobileSidebar).toBeInstanceOf(HTMLDivElement);
     expect(targets.content).toBeInstanceOf(HTMLDivElement);
-    expect(targets.quickstart).toBeInstanceOf(HTMLDivElement);
     expect(targets.mainContainer?.id).toBe("bb-layout-main");
     expect(targets.mainContainer?.className).toContain("overscroll-y-contain");
     expect(targets.mainContainer?.className).toContain("overflow-x-auto");
