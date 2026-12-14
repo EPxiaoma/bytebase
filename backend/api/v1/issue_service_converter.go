@@ -47,6 +47,9 @@ func (*IssueService) convertToIssue(issue *store.IssueMessage) (*v1pb.Issue, err
 	if issuePayload.AccessGrantId != "" {
 		issueV1.AccessGrant = common.FormatAccessGrant(issue.ProjectID, issuePayload.AccessGrantId)
 	}
+	if submitter := issuePayload.GetSubmitter(); submitter != "" {
+		issueV1.Submitter = common.FormatUserEmail(submitter)
+	}
 
 	if issue.PlanUID != nil {
 		issueV1.Plan = common.FormatPlan(issue.ProjectID, *issue.PlanUID)

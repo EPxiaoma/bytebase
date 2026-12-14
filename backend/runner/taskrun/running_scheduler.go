@@ -13,6 +13,7 @@ import (
 	"github.com/bytebase/bytebase/backend/common/log"
 	"github.com/bytebase/bytebase/backend/component/bus"
 	"github.com/bytebase/bytebase/backend/component/productmetrics"
+	"github.com/bytebase/bytebase/backend/component/review"
 	"github.com/bytebase/bytebase/backend/component/webhook"
 	storepb "github.com/bytebase/bytebase/backend/generated-go/store"
 	"github.com/bytebase/bytebase/backend/store"
@@ -102,9 +103,13 @@ func (s *Scheduler) executeTaskRun(ctx context.Context, projectID string, taskRu
 		return errors.Errorf("task %v not found", taskUID)
 	}
 
-	// Validate task freshness before execution.
-	if err := s.validateTaskFreshness(ctx, task); err != nil {
-		slog.WarnContext(ctx, "task run blocked by drift validation", log.BBError(err))
+	// An existing task run can be queued before the project's approval policy changes.
+	validationErr := s.validateTaskApproval(ctx, task)
+	if validationErr == nil {
+		validationErr = s.validateTaskFreshness(ctx, task)
+	}
+	if validationErr != nil {
+		slog.WarnContext(ctx, "task run blocked before execution", log.BBError(validationErr))
 		taskRunStatusPatch := &store.TaskRunStatusPatch{
 			ID:        taskRunUID,
 			ProjectID: task.ProjectID,
@@ -113,14 +118,14 @@ func (s *Scheduler) executeTaskRun(ctx context.Context, projectID string, taskRu
 				storepb.TaskRun_RUNNING,
 			},
 			ResultProto: &storepb.TaskRunResult{
-				Detail: err.Error(),
+				Detail: validationErr.Error(),
 			},
 		}
 		if _, patchErr := s.store.UpdateTaskRunStatus(ctx, taskRunStatusPatch); patchErr != nil {
 			if common.ErrorCode(patchErr) == common.Conflict {
 				return nil
 			}
-			return errors.Wrapf(patchErr, "failed to mark task run as failed after drift detection")
+			return errors.Wrapf(patchErr, "failed to mark task run as failed after validation")
 		}
 		return nil
 	}
@@ -136,6 +141,44 @@ func (s *Scheduler) executeTaskRun(ctx context.Context, projectID string, taskRu
 	}
 
 	s.runs.Go(func() { s.runTaskRunOnce(ctx, taskRunUID, task, executor) })
+	return nil
+}
+
+func (s *Scheduler) validateTaskApproval(ctx context.Context, task *store.TaskMessage) error {
+	project, err := s.store.GetProjectByResourceID(ctx, task.ProjectID)
+	if err != nil {
+		return errors.Wrap(err, "failed to read project approval policy")
+	}
+	if project == nil {
+		return errors.Errorf("project %q not found", task.ProjectID)
+	}
+	if !project.Setting.GetRequireIssueApproval() {
+		return nil
+	}
+	plan, err := s.store.GetPlan(ctx, &store.FindPlanMessage{Workspace: project.Workspace, ProjectID: task.ProjectID, UID: &task.PlanID})
+	if err != nil {
+		return errors.Wrap(err, "failed to get plan for approval validation")
+	}
+	if plan == nil {
+		return errors.Errorf("plan %d not found", task.PlanID)
+	}
+	issue, err := s.store.GetIssue(ctx, &store.FindIssueMessage{Workspace: project.Workspace, ProjectIDs: []string{task.ProjectID}, PlanUID: &task.PlanID})
+	if err != nil {
+		return errors.Wrap(err, "failed to get issue for approval validation")
+	}
+	if issue == nil {
+		if review.IssueRequiredForRollout(project, plan) {
+			return errors.New("cannot execute task without a required issue")
+		}
+		return nil
+	}
+	approved, err := review.CheckIssueApprovedForDeployment(project, issue, plan)
+	if err != nil {
+		return errors.Wrap(err, "failed to check issue approval")
+	}
+	if issue.Payload.GetDraft() || !approved {
+		return errors.New("cannot execute task because issue approval is required but the issue is not approved")
+	}
 	return nil
 }
 

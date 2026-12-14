@@ -345,6 +345,9 @@ func (x *Issue) Equal(y *Issue) bool {
 	if x.Draft != y.Draft {
 		return false
 	}
+	if x.Submitter != y.Submitter {
+		return false
+	}
 	return true
 }
 

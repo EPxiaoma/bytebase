@@ -1,14 +1,23 @@
-import { useEffect } from "react";
+import { create } from "@bufbuild/protobuf";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { issueServiceClientConnect } from "@/api";
+import { Button } from "@/components/ui/button";
+import { pushNotification } from "@/stores";
 import { useAppStore } from "@/stores/app";
 import { projectNamePrefix } from "@/stores/modules/v1/common";
-import { ApprovalStatus } from "@/types/proto-es/v1/common_pb";
-import type { IssueComment } from "@/types/proto-es/v1/issue_service_pb";
+import { ApprovalStatus, IssueStatus } from "@/types/proto-es/v1/common_pb";
+import {
+  type IssueComment,
+  RetryIssueApprovalRequestSchema,
+} from "@/types/proto-es/v1/issue_service_pb";
+import { needsProjectOwnerApprovalFlow } from "../../../approvalEligibility";
 import {
   useAIReviewBesideV1,
   usePlanReviewState,
 } from "../../hooks/usePlanReviewState";
 import { usePlanDetailContext } from "../../shell/PlanDetailContext";
+import { getFrontierStage } from "../lifecycle/frontierStage";
 import { AutomatedReviewSection } from "./AutomatedReviewSection";
 import { ReviewActivityTimeline } from "./ReviewActivityTimeline";
 import { ReviewApprovalFlow } from "./ReviewApprovalFlow";
@@ -23,6 +32,7 @@ export function PlanReviewSection() {
   const page = usePlanDetailContext();
   const issue = page.issue;
   const issueName = issue?.name ?? "";
+  const [requestingApproval, setRequestingApproval] = useState(false);
   const loadProjectIamPolicy = useAppStore(
     (state) => state.loadProjectIamPolicy
   );
@@ -70,13 +80,39 @@ export function PlanReviewSection() {
     );
   }
 
+  const needsApproval =
+    issue.status !== IssueStatus.CANCELED &&
+    (!page.plan.hasRollout || Boolean(getFrontierStage(page.rollout))) &&
+    needsProjectOwnerApprovalFlow(issue, page.projectRequireIssueApproval);
+
+  const requestApproval = async () => {
+    setRequestingApproval(true);
+    try {
+      const response = await issueServiceClientConnect.retryIssueApproval(
+        create(RetryIssueApprovalRequestSchema, { name: issue.name })
+      );
+      page.patchState({ issue: response });
+    } catch (error) {
+      pushNotification({
+        module: "bytebase",
+        style: "CRITICAL",
+        title: t("common.failed"),
+        description: String(error),
+      });
+    } finally {
+      setRequestingApproval(false);
+    }
+  };
+
   const generatingFlow = (
     <div className="flex items-center gap-x-2 p-4 text-sm text-control-placeholder">
       <div className="size-4 animate-spin rounded-full border-2 border-control-border border-t-accent" />
       <span>{t("custom-approval.issue-review.generating-approval-flow")}</span>
     </div>
   );
-  const generating = issue.approvalStatus === ApprovalStatus.CHECKING;
+  const generating =
+    issue.approvalStatus === ApprovalStatus.CHECKING &&
+    !(needsApproval && page.plan.hasRollout);
   if (generating && !automatedReview) return generatingFlow;
 
   // The automated reviewers stay reachable while the approval flow is being
@@ -85,6 +121,20 @@ export function PlanReviewSection() {
     <div className="flex flex-col">
       {generating ? (
         generatingFlow
+      ) : needsApproval ? (
+        <div className="flex flex-wrap items-center gap-2 px-4 py-3 text-sm">
+          <span>{t("plan.review.footer.waiting-on-review")}</span>
+          {!page.readonly && page.currentUser?.name === issue.creator && (
+            <Button
+              appearance="outline"
+              disabled={requestingApproval}
+              onClick={() => void requestApproval()}
+              size="sm"
+            >
+              {t("custom-approval.issue-review.re-request-review")}
+            </Button>
+          )}
+        </div>
       ) : (
         <>
           <PlanReviewSectionHeader issue={issue} />
@@ -101,7 +151,9 @@ export function PlanReviewSection() {
         issue={issue}
         plan={page.plan}
       />
-      {!reviewState && <ReviewReadinessFooter issue={issue} plan={page.plan} />}
+      {!reviewState && !needsApproval && (
+        <ReviewReadinessFooter issue={issue} plan={page.plan} />
+      )}
     </div>
   );
 }

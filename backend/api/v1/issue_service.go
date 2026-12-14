@@ -765,21 +765,8 @@ func (s *IssueService) getSubmittedIssueForApprovalAction(ctx context.Context, n
 	return issue, nil
 }
 
-// RetryIssueApproval re-runs approval-template finding for an issue stuck
-// in CHECKING. The synchronous workflow-start path in `startIssueWorkflow`
-// swallows errors (e.g. CEL evaluation failure against a malformed
-// workspace approval rule), and there is no event-driven retry for
-// non-DATABASE_CHANGE issue types — once stuck, only this RPC (or a
-// direct DB edit) gets the issue back into a resolved state.
-//
-// Authorization mirrors `RequestIssue`: only the issue creator may
-// retry. The action is a self-service for "my issue is stuck"; an
-// operator who needs to unstick someone else's issue should fix the
-// underlying workspace approval rule and (if necessary) ask the issue
-// creator to click Retry.
-//
-// Idempotent: returns the existing issue unchanged when approval-finding
-// has already completed.
+// RetryIssueApproval lets the issue creator retry failed approval finding or
+// request project owner approval for a change that still needs to be deployed.
 func (s *IssueService) RetryIssueApproval(ctx context.Context, req *connect.Request[v1pb.RetryIssueApprovalRequest]) (*connect.Response[v1pb.Issue], error) {
 	issue, err := s.getSubmittedIssueForApprovalAction(ctx, req.Msg.Name)
 	if err != nil {
@@ -794,49 +781,26 @@ func (s *IssueService) RetryIssueApproval(ctx context.Context, req *connect.Requ
 		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("only the issue creator can retry approval finding"))
 	}
 
-	approvalFindingCurrent := true
-	var plan *store.PlanMessage
-	if issue.Type == storepb.Issue_DATABASE_CHANGE && issue.PlanUID != nil {
-		plan, err = s.store.GetPlan(ctx, &store.FindPlanMessage{ProjectID: issue.ProjectID, UID: issue.PlanUID})
-		if err != nil {
-			return nil, connect.NewError(connect.CodeInternal, errors.Wrap(err, "failed to get plan"))
-		}
-		if plan == nil {
-			return nil, connect.NewError(connect.CodeNotFound, errors.New("plan not found"))
-		}
-		approvalFindingCurrent = issue.Payload.GetApproval().GetApprovalInputVersion() == plan.Config.GetApprovalInputVersion()
+	approvalResult, err := review.NewApprovalEvaluator(s.store, s.licenseService).ApplyApprovalTemplate(ctx, review.ApplyApprovalTemplateInput{
+		Workspace: common.GetWorkspaceIDFromContext(ctx),
+		ProjectID: issue.ProjectID,
+		IssueUID:  issue.UID,
+		Retry:     true,
+	})
+	if err != nil {
+		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.Wrap(err, "approval finding still failing"))
 	}
-
-	// No-op fast path: nothing to retry if the previous attempt completed for the current approval input.
-	if issue.Payload.GetApproval().GetApprovalFindingDone() && approvalFindingCurrent {
-		issueV1, err := s.convertToIssue(issue)
+	if !approvalResult.Applied {
+		issueV1, err := s.convertToIssue(approvalResult.Issue)
 		if err != nil {
-			return nil, connect.NewError(connect.CodeInternal, errors.Wrapf(err, "failed to convert to issue"))
+			return nil, connect.NewError(connect.CodeInternal, errors.Wrap(err, "failed to convert to issue"))
 		}
 		return connect.NewResponse(issueV1), nil
 	}
-
-	approvalResult, err := review.FindAndApplyApprovalTemplate(ctx, s.store, s.licenseService, issue)
-	if err != nil {
-		// Surface the underlying cause (e.g. CEL error in the workspace
-		// approval rule) so the operator can fix it.
-		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.Wrap(err, "approval finding still failing"))
-	}
 	review.DispatchApprovalEvents(ctx, s.store, s.webhookManager, approvalResult)
 
-	uid := issue.UID
-	refreshed, err := s.store.GetIssue(ctx, &store.FindIssueMessage{
-		Workspace:  common.GetWorkspaceIDFromContext(ctx),
-		ProjectIDs: []string{issue.ProjectID},
-		UID:        &uid,
-	})
-	if err != nil {
-		return nil, connect.NewError(connect.CodeInternal, errors.Wrap(err, "failed to refresh issue"))
-	}
-	if refreshed == nil {
-		return nil, connect.NewError(connect.CodeNotFound, errors.New("issue not found after retry"))
-	}
-
+	refreshed := approvalResult.Issue
+	var plan *store.PlanMessage
 	// Mirror the post-approval side effects that `postCreateIssue` and the
 	// approval runner perform when finding completes — without these, an
 	// auto-approved (template-less / SKIPPED) retry result would leave the
@@ -844,7 +808,7 @@ func (s *IssueService) RetryIssueApproval(ctx context.Context, req *connect.Requ
 	//   * ACCESS_GRANT / ROLE_GRANT → activate the grant via
 	//     `completeAccessRequestIssue`.
 	//   * DATABASE_CHANGE with a plan → enqueue rollout creation.
-	if plan == nil && refreshed.Type == storepb.Issue_DATABASE_CHANGE && refreshed.PlanUID != nil {
+	if refreshed.Type == storepb.Issue_DATABASE_CHANGE && refreshed.PlanUID != nil {
 		plan, err = s.store.GetPlan(ctx, &store.FindPlanMessage{ProjectID: refreshed.ProjectID, UID: refreshed.PlanUID})
 		if err != nil {
 			return nil, connect.NewError(connect.CodeInternal, errors.Wrap(err, "failed to get plan"))
@@ -853,7 +817,7 @@ func (s *IssueService) RetryIssueApproval(ctx context.Context, req *connect.Requ
 			return nil, connect.NewError(connect.CodeNotFound, errors.New("plan not found"))
 		}
 	}
-	approved, err := utils.CheckIssueApprovedForPlan(refreshed, plan)
+	approved, err := review.CheckIssueApprovedForDeployment(approvalResult.Project, refreshed, plan)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, errors.Wrap(err, "failed to check approval state"))
 	}
@@ -1009,6 +973,7 @@ func (s *IssueService) UpdateIssue(ctx context.Context, req *connect.Request[v1p
 			Workspace: common.GetWorkspaceIDFromContext(ctx),
 			ProjectID: issue.ProjectID,
 			IssueUID:  issue.UID,
+			Submitter: user.Email,
 			Labels:    labelsForSubmission,
 			LabelsSet: labelsSetForSubmission,
 		})

@@ -1181,9 +1181,14 @@ func TestRolloutMakesPendingApprovalFindingStale(t *testing.T) {
 	approved := &storepb.IssuePayloadApproval{
 		ApprovalFindingDone:  true,
 		ApprovalInputVersion: 2,
+		ApprovalTemplate:     &storepb.ApprovalTemplate{Flow: &storepb.ApprovalFlow{Roles: []string{projectOwnerApprovalRole}}},
+		Approvers: []*storepb.IssuePayloadApproval_Approver{{
+			Principal: common.FormatUserEmail("reviewer@example.com"),
+			Status:    storepb.IssuePayloadApproval_Approver_APPROVED,
+		}},
 	}
 	_, err = stores.UpdateIssue(ctx, issue.ProjectID, issue.UID, &store.UpdateIssueMessage{
-		PayloadUpsert: &storepb.Issue{Approval: approved},
+		PayloadUpsert: &storepb.Issue{Approval: approved, Submitter: issue.CreatorEmail},
 	})
 	require.NoError(t, err)
 	_, err = NewWorkflow(stores).CreateRollout(ctx, CreateRolloutInput{

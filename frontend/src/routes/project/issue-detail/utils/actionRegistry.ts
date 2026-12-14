@@ -19,7 +19,10 @@ import {
   isValidIssueName,
   isValidPlanName,
 } from "@/utils";
-import { getApprovalEligibility } from "../../approvalEligibility";
+import {
+  getApprovalEligibility,
+  needsProjectOwnerApprovalFlow,
+} from "../../approvalEligibility";
 import { isApprovalCompleted } from "./approval";
 import { candidatesOfApprovalStepV1 } from "./approvalCandidates";
 
@@ -97,7 +100,11 @@ const computeApprovalEligibility = (
   plan: Plan,
   project: Project
 ) => {
-  if (!issue || isApprovalCompleted(issue)) {
+  if (
+    !issue ||
+    isApprovalCompleted(issue) ||
+    needsProjectOwnerApprovalFlow(issue, project.requireIssueApproval)
+  ) {
     return { canApprove: false, canReview: false };
   }
 
@@ -125,6 +132,8 @@ const computeApprovalEligibility = (
   return getApprovalEligibility({
     actor: currentUser.name,
     issueCreator: issue.creator,
+    issueSubmitter: issue.submitter,
+    issueType: issue.type,
     lastPlanEditor: plan.lastPlanEditor,
     project,
   });

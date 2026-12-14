@@ -15999,6 +15999,13 @@ components:
           type: boolean
           title: draft
           description: (OPTIONAL) Whether this issue is a Draft Review Issue.
+        submitter:
+          type: string
+          title: submitter
+          description: |-
+            The principal who submitted the draft for review, if recorded.
+             Format: users/{email}
+          readOnly: true
       title: Issue
       additionalProperties: false
     bytebase.v1.Issue.Approver:

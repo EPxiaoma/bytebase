@@ -3556,7 +3556,7 @@
           "self": "Chế độ đối tượng thuê cơ sở dữ liệu Postgres"
         },
         "require-issue-approval": {
-          "description": "Issue phải được phê duyệt trước khi tạo triển khai.",
+          "description": "Chủ sở hữu dự án khác người gửi phải phê duyệt issue trước khi triển khai. Khi thay đổi SQL, cần phê duyệt lại.",
           "self": "Yêu cầu phê duyệt issue trước khi tạo triển khai"
         },
         "require-plan-check-no-error": {

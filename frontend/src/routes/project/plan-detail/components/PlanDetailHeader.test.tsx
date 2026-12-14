@@ -852,6 +852,8 @@ describe("PlanDetailHeader draft ownership", () => {
 
     const create = screen.getByRole("button", { name: "common.create" });
     expect(create).toBeEnabled();
+    expect(screen.getByText("*")).toHaveClass("text-error");
+    expect(screen.getByRole("textbox", { name: "common.title" })).toBeRequired();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 
     fireEvent.click(create);
@@ -860,6 +862,17 @@ describe("PlanDetailHeader draft ownership", () => {
     const notice = screen.getByRole("alert");
     expect(notice).toHaveTextContent("plan.cannot-create");
     expect(notice).toHaveTextContent("plan.title-required");
+  });
+
+  test("does not mark the title as required on an existing issue", () => {
+    mocks.page = makePage({ draft: false });
+
+    render(<PlanDetailHeader />);
+
+    expect(
+      screen.getByRole("textbox", { name: "common.title" })
+    ).not.toBeRequired();
+    expect(screen.queryByText("*")).not.toBeInTheDocument();
   });
 
   test("lists a database change with no targets instead of creating it", () => {

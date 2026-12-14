@@ -585,6 +585,14 @@ export declare type Issue = Message<"bytebase.v1.Issue"> & {
    * @generated from field: bool draft = 20;
    */
   draft: boolean;
+
+  /**
+   * The principal who submitted the draft for review, if recorded.
+   * Format: users/{email}
+   *
+   * @generated from field: string submitter = 21;
+   */
+  submitter: string;
 };
 
 /**

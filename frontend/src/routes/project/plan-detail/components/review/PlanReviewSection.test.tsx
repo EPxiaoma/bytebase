@@ -7,8 +7,15 @@ import {
   IssueStatus,
 } from "@/types/proto-es/v1/common_pb";
 import type { Issue, IssueComment } from "@/types/proto-es/v1/issue_service_pb";
-import { IssueComment_Approval_Status } from "@/types/proto-es/v1/issue_service_pb";
+import {
+  Issue_Type,
+  IssueComment_Approval_Status,
+} from "@/types/proto-es/v1/issue_service_pb";
 import type { Plan } from "@/types/proto-es/v1/plan_service_pb";
+import {
+  RolloutSchema,
+  Task_Status,
+} from "@/types/proto-es/v1/rollout_service_pb";
 import type { PlanDetailPageState } from "../../shell/hooks/types";
 import { PlanDetailProvider } from "../../shell/PlanDetailContext";
 import { PlanReviewSection } from "./PlanReviewSection";
@@ -41,6 +48,7 @@ const mocks = vi.hoisted(() => ({
     allowSelfApproval: true,
   })),
   requestIssue: vi.fn(async () => ({})),
+  retryIssueApproval: vi.fn(async () => ({})),
   approveIssue: vi.fn(async () => ({})),
   rejectIssue: vi.fn(async () => ({})),
   createRollout: vi.fn(async () => ({ name: "rollouts/r1", stages: [] })),
@@ -105,6 +113,7 @@ vi.mock("@/stores/app", () => ({
 vi.mock("@/api", () => ({
   issueServiceClientConnect: {
     requestIssue: mocks.requestIssue,
+    retryIssueApproval: mocks.retryIssueApproval,
     approveIssue: mocks.approveIssue,
     rejectIssue: mocks.rejectIssue,
   },
@@ -668,6 +677,43 @@ describe("PlanReviewSection — five review states", () => {
     unmount();
   });
 
+  test("re-requests approval before running a legacy rollout", async () => {
+    const issue = {
+      ...makeIssue({
+        approvalStatus: ApprovalStatus.SKIPPED,
+        roles: [],
+        status: IssueStatus.DONE,
+      }),
+      creator: mocks.currentUser.name,
+      type: Issue_Type.DATABASE_CHANGE,
+    };
+    const page = makePageState(issue, makePlan({ hasRollout: true }), {
+      projectRequireIssueApproval: true,
+      rollout: create(RolloutSchema, {
+        stages: [{ tasks: [{ status: Task_Status.NOT_STARTED }] }],
+      }),
+    });
+    const { container, render, unmount } = renderIntoContainer(
+      <PlanDetailProvider value={page}>
+        <PlanReviewSection />
+      </PlanDetailProvider>
+    );
+    render();
+
+    expect(container.textContent).toContain("plan.review.footer.waiting-on-review");
+    const request = Array.from(container.querySelectorAll("button")).find(
+      (button) =>
+        button.textContent === "custom-approval.issue-review.re-request-review"
+    );
+    expect(request).toBeDefined();
+    await act(async () => request?.click());
+    expect(mocks.retryIssueApproval).toHaveBeenCalledWith(
+      expect.objectContaining({ name: issue.name })
+    );
+
+    unmount();
+  });
+
   test("footer disappears once a rollout exists (hasRollout true → no bypass action)", () => {
     const issue = makeIssue({ approvalStatus: ApprovalStatus.PENDING });
     const plan = makePlan({ hasRollout: true });
@@ -769,3 +815,4 @@ describe("PlanReviewSection — five review states", () => {
     }
   );
 });
+import { create } from "@bufbuild/protobuf";

@@ -3556,7 +3556,7 @@
           "self": "Postgres database tenant mode"
         },
         "require-issue-approval": {
-          "description": "Issue must be approved before creating rollout.",
+          "description": "A project owner other than the submitter must approve the issue before deployment. SQL changes require a new approval.",
           "self": "Require issue approval before creating rollout"
         },
         "require-plan-check-no-error": {

@@ -7,12 +7,17 @@ import { useMemo } from "react";
 import { ApprovalStatus } from "@/types/proto-es/v1/common_pb";
 import type { Issue } from "@/types/proto-es/v1/issue_service_pb";
 import { IssueSchema } from "@/types/proto-es/v1/issue_service_pb";
+import {
+  needsProjectOwnerApprovalFlow,
+  requiresProjectOwnerApproval,
+} from "../../../approvalEligibility";
 import { useApprovalCandidates } from "../../../useApprovalCandidates";
 import { useReviewHold, withReviewRun } from "../../hooks/useSqlReviewV2";
 import type { PlanDetailPageState } from "../../shell/hooks/types";
 import { getPlanCheckSummary } from "../../utils/phaseSummary";
 import { isReleaseBackedPlan } from "../../utils/spec";
 import { deriveSteps } from "../review/ReviewApprovalFlow";
+import { getFrontierStage } from "./frontierStage";
 import {
   type PlanLifecycleHeaderState,
   resolvePlanLifecycleHeaderState,
@@ -26,13 +31,17 @@ export function usePlanLifecycleHeader(
   page: PlanDetailPageState
 ): PlanLifecycleHeaderState {
   const issue = page.issue;
+  const needsApprovalFlow =
+    issue &&
+    (!page.plan.hasRollout || getFrontierStage(page.rollout)) &&
+    needsProjectOwnerApprovalFlow(issue, page.projectRequireIssueApproval);
   const currentRole = useMemo(
     () =>
-      issue
+      issue && !needsApprovalFlow
         ? (deriveSteps(issue).find((step) => step.status === "current")?.role ??
           "")
         : "",
-    [issue]
+    [issue, needsApprovalFlow]
   );
   const { canCurrentUserApprove, isCurrentUserReviewCandidate } =
     useApprovalCandidates(
@@ -62,7 +71,16 @@ export function usePlanLifecycleHeader(
   const issueStatus = page.issue?.status;
   const issueDraft = page.issue?.draft ?? false;
   const approvalStatus =
-    page.issue?.approvalStatus ?? ApprovalStatus.APPROVAL_STATUS_UNSPECIFIED;
+    needsApprovalFlow && issue.approvalStatus !== ApprovalStatus.CHECKING
+      ? ApprovalStatus.PENDING
+      : (issue?.approvalStatus ?? ApprovalStatus.APPROVAL_STATUS_UNSPECIFIED);
+  const reviewBeforeDeploy =
+    requiresProjectOwnerApproval(
+      issue?.type,
+      page.projectRequireIssueApproval
+    ) &&
+    approvalStatus !== ApprovalStatus.APPROVED &&
+    Boolean(getFrontierStage(page.rollout));
 
   return useMemo(
     () =>
@@ -80,7 +98,7 @@ export function usePlanLifecycleHeader(
         isCurrentUserReviewCandidate,
         checks,
         unresolvedThreads,
-        hasRollout: !!page.rollout,
+        hasRollout: !!page.rollout && !reviewBeforeDeploy,
         rollout: page.rollout,
       }),
     [
@@ -97,6 +115,7 @@ export function usePlanLifecycleHeader(
       page.plan.state,
       page.readonly,
       page.rollout,
+      reviewBeforeDeploy,
       unresolvedThreads,
     ]
   );

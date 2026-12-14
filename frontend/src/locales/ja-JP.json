@@ -3556,7 +3556,7 @@
           "self": "Postgres データベーステナントモード"
         },
         "require-issue-approval": {
-          "description": "ロールアウトを作成する前にイシューの承認が必要です。",
+          "description": "デプロイ前に、提出者以外のプロジェクトオーナーによる承認が必要です。SQL を変更すると、再承認が必要です。",
           "self": "ロールアウト作成前にイシュー承認が必要"
         },
         "require-plan-check-no-error": {

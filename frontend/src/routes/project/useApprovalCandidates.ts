@@ -195,12 +195,14 @@ export function useApprovalCandidates(
         ...getApprovalEligibility({
           actor: user.name,
           issueCreator: issue.creator,
+          issueSubmitter: issue.submitter,
+          issueType: issue.type,
           lastPlanEditor,
           project,
         }),
         user,
       })),
-    [issue.creator, lastPlanEditor, project, users]
+    [issue.creator, issue.submitter, issue.type, lastPlanEditor, project, users]
   );
   // The same check as the issue page's Review action: an allUsers holder
   // includes everyone, as on the server.
@@ -209,6 +211,8 @@ export function useApprovalCandidates(
       ? getApprovalEligibility({
           actor: currentUser.name,
           issueCreator: issue.creator,
+          issueSubmitter: issue.submitter,
+          issueType: issue.type,
           lastPlanEditor,
           project,
         })

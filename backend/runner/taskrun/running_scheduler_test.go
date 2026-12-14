@@ -257,3 +257,74 @@ func TestScheduleRunningTaskRunsSkipsArchivedInstance(t *testing.T) {
 	require.Len(t, taskRuns, 1)
 	require.Equal(t, storepb.TaskRun_AVAILABLE, taskRuns[0].Status, "an archived instance's available task run must not be claimed")
 }
+
+func TestScheduleRunningTaskRunsBlocksQueuedLegacyRolloutWithoutApproval(t *testing.T) {
+	ctx := context.Background()
+	s := setupRolloutCreatorStore(ctx, t)
+	plan, err := s.CreatePlan(ctx, &store.PlanMessage{
+		ProjectID: "project-a",
+		Name:      "legacy rollout",
+		Config:    &storepb.PlanConfig{HasRollout: true, ApprovalInputVersion: 1},
+	}, "creator@example.com")
+	require.NoError(t, err)
+	_, err = s.CreateIssue(ctx, &store.IssueMessage{
+		ProjectID:    plan.ProjectID,
+		PlanUID:      &plan.UID,
+		CreatorEmail: "creator@example.com",
+		Title:        plan.Name,
+		Type:         storepb.Issue_DATABASE_CHANGE,
+		Payload: &storepb.Issue{Approval: &storepb.IssuePayloadApproval{
+			ApprovalFindingDone:  true,
+			ApprovalInputVersion: 1,
+		}},
+	})
+	require.NoError(t, err)
+	_, err = s.CreateInstance(ctx, &store.InstanceMessage{
+		ResourceID: "instance-a",
+		Workspace:  "default",
+		Metadata: &storepb.Instance{
+			Engine:      storepb.Engine_POSTGRES,
+			DataSources: []*storepb.DataSource{{Id: "admin", Type: storepb.DataSourceType_ADMIN}},
+		},
+	})
+	require.NoError(t, err)
+	tx, err := s.GetDB().BeginTx(ctx, nil)
+	require.NoError(t, err)
+	defer tx.Rollback()
+	tasks, err := s.CreateMissingTasksTx(ctx, tx, plan.ProjectID, plan.UID, []*store.TaskMessage{{
+		InstanceID: "instance-a",
+		Type:       storepb.Task_DATABASE_CREATE,
+		Payload:    &storepb.Task{},
+	}})
+	require.NoError(t, err)
+	require.Len(t, tasks, 1)
+	require.NoError(t, tx.Commit())
+	require.NoError(t, s.CreatePendingTaskRuns(ctx, "", &store.TaskRunMessage{
+		ProjectID: plan.ProjectID,
+		TaskUID:   tasks[0].ID,
+	}))
+	find := &store.FindTaskRunMessage{ProjectID: plan.ProjectID, PlanUID: &plan.UID}
+	runs, err := s.ListTaskRuns(ctx, find)
+	require.NoError(t, err)
+	require.Len(t, runs, 1)
+	_, err = s.UpdateTaskRunStatus(ctx, &store.TaskRunStatusPatch{
+		ProjectID:       plan.ProjectID,
+		ID:              runs[0].ID,
+		Status:          storepb.TaskRun_AVAILABLE,
+		AllowedStatuses: []storepb.TaskRun_Status{storepb.TaskRun_PENDING},
+	})
+	require.NoError(t, err)
+	require.NoError(t, s.UpdateProjects(ctx, &store.UpdateProjectMessage{
+		Workspace:  "default",
+		ResourceID: plan.ProjectID,
+		Setting:    &storepb.Project{RequireIssueApproval: true},
+	}))
+
+	scheduler := &Scheduler{store: s, profile: &config.Profile{ReplicaID: "replica-a"}}
+	require.NoError(t, scheduler.scheduleRunningTaskRuns(ctx))
+	runs, err = s.ListTaskRuns(ctx, find)
+	require.NoError(t, err)
+	require.Len(t, runs, 1)
+	require.Equal(t, storepb.TaskRun_FAILED, runs[0].Status)
+	require.Contains(t, runs[0].ResultProto.GetDetail(), "issue is not approved")
+}

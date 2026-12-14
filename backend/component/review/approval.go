@@ -12,7 +12,7 @@ import (
 	"github.com/bytebase/bytebase/backend/store"
 )
 
-// ApprovalEvaluator owns license-dependent approval evaluation and its
+// ApprovalEvaluator owns approval evaluation and its
 // transactional commit through the review workflow.
 type ApprovalEvaluator struct {
 	workflow         *Workflow
@@ -35,6 +35,7 @@ type ApplyApprovalTemplateInput struct {
 	Workspace string
 	ProjectID string
 	IssueUID  int64
+	Retry     bool
 }
 
 // ApplyApprovalTemplateResult is the committed approval finding and its effects.
@@ -101,20 +102,39 @@ func (a *ApprovalEvaluator) ApplyApprovalTemplate(ctx context.Context, input App
 		}
 	}
 	observedApproval := issue.Payload.GetApproval()
-	if observedApproval != nil && observedApproval.GetApprovalFindingDone() && observedApproval.GetApprovalInputVersion() == approvalInputVersion {
+	if isApprovalFindingCurrent(project, issue, approvalInputVersion) {
 		return result, nil
+	}
+	projectOwnerApproval := requiresProjectOwnerApproval(project, issue)
+	canRetryAfterRollout := false
+	if projectOwnerApproval && input.Retry && issue.Status != storepb.Issue_CANCELED && observedPlan.Config.GetHasRollout() {
+		tasks, err := w.store.ListTasks(ctx, &store.TaskFind{
+			Workspace: project.Workspace,
+			ProjectID: issue.ProjectID,
+			PlanID:    issue.PlanUID,
+		})
+		if err != nil {
+			return nil, workflowWrap(ErrorInternal, err, "failed to find unfinished rollout tasks")
+		}
+		canRetryAfterRollout = slices.ContainsFunc(tasks, func(task *store.TaskMessage) bool {
+			return !task.Payload.GetSkipped() && task.LatestTaskRunStatus != storepb.TaskRun_DONE
+		})
 	}
 	observedLabels := store.CanonicalizeIssueLabels(issue.Payload.GetLabels())
 	labelsAffectApproval := approvalDependsOnLabels(issue, observedPlan)
 	evaluatedIssue := *issue
 	evaluatedIssue.Payload = proto.CloneOf(issue.Payload)
+	if projectOwnerApproval && evaluatedIssue.Payload.GetSubmitter() == "" {
+		submitter, err := findLegacyIssueSubmitter(ctx, w.store, issue)
+		if err != nil {
+			return nil, workflowWrap(ErrorInternal, err, "failed to find issue submitter")
+		}
+		evaluatedIssue.Payload.Submitter = submitter
+	}
 	evaluate := a.evaluateApproval
 	approvalSetting := a.approvalSetting
 	if evaluate == nil {
-		if a.licenseService == nil {
-			return nil, workflowError(ErrorInternal, "approval evaluation is not configured")
-		}
-		if approvalSetting == nil {
+		if !projectOwnerApproval && approvalSetting == nil {
 			approvalSetting, err = w.store.GetWorkspaceApprovalSetting(ctx, project.Workspace)
 			if err != nil {
 				return nil, workflowWrap(ErrorInternal, err, "failed to get workspace approval setting")
@@ -132,7 +152,9 @@ func (a *ApprovalEvaluator) ApplyApprovalTemplate(ctx context.Context, input App
 	}
 	evaluatedApproval := evaluatedIssue.Payload.GetApproval()
 	evaluatedRiskLevel := evaluatedIssue.Payload.GetRiskLevel()
-	if approvalsEqual(evaluatedApproval, observedApproval) && evaluatedRiskLevel == issue.Payload.GetRiskLevel() {
+	evaluatedSubmitter := evaluatedIssue.Payload.GetSubmitter()
+	if approvalsEqual(evaluatedApproval, observedApproval) && evaluatedRiskLevel == issue.Payload.GetRiskLevel() &&
+		evaluatedSubmitter == issue.Payload.GetSubmitter() {
 		return result, nil
 	}
 	if evaluatedApproval == nil || evaluatedApproval.GetApprovalInputVersion() != approvalInputVersion {
@@ -165,6 +187,7 @@ func (a *ApprovalEvaluator) ApplyApprovalTemplate(ctx context.Context, input App
 		return nil, err
 	}
 	if !approvalsEqual(lockedIssue.Payload.GetApproval(), observedApproval) ||
+		lockedIssue.Payload.GetSubmitter() != issue.Payload.GetSubmitter() ||
 		(labelsAffectApproval && !slices.Equal(store.CanonicalizeIssueLabels(lockedIssue.Payload.GetLabels()), observedLabels)) ||
 		lockedIssue.Payload.GetDraft() != issue.Payload.GetDraft() ||
 		lockedIssue.Type != issue.Type ||
@@ -185,17 +208,22 @@ func (a *ApprovalEvaluator) ApplyApprovalTemplate(ctx context.Context, input App
 		}
 	}
 	if lockedPlan != nil && project.Setting.GetRequireIssueApproval() && lockedPlan.Config.GetHasRollout() {
-		return nil, workflowError(ErrorConflict, "rollout already started")
+		// Legacy issues can already be marked done at rollout creation, before any tasks run.
+		if !canRetryAfterRollout || lockedIssue.Status == storepb.Issue_CANCELED {
+			return nil, workflowError(ErrorConflict, "rollout already started")
+		}
 	}
 
 	if err := updateIssuePayload(ctx, tx, lockedIssue, &storepb.Issue{
 		Approval:  evaluatedApproval,
 		RiskLevel: evaluatedRiskLevel,
+		Submitter: evaluatedSubmitter,
 	}, issuePayloadUpdateOptions{}); err != nil {
 		return nil, workflowWrap(ErrorInternal, err, "failed to apply approval finding")
 	}
 	lockedIssue.Payload.Approval = evaluatedApproval
 	lockedIssue.Payload.RiskLevel = evaluatedRiskLevel
+	lockedIssue.Payload.Submitter = evaluatedSubmitter
 	if err := tx.Commit(); err != nil {
 		return nil, workflowWrap(ErrorInternal, err, "failed to commit approval finding transaction")
 	}

@@ -8,7 +8,6 @@ import (
 
 	storepb "github.com/bytebase/bytebase/backend/generated-go/store"
 	"github.com/bytebase/bytebase/backend/store"
-	"github.com/bytebase/bytebase/backend/utils"
 )
 
 // CreateRolloutInput identifies a reviewed Plan ready for task creation.
@@ -93,7 +92,7 @@ func (w *Workflow) CreateRollout(ctx context.Context, input CreateRolloutInput) 
 		return nil, issueRequiredError()
 	}
 	if project.Setting.GetRequireIssueApproval() && issue != nil {
-		approved, err := utils.CheckIssueApprovedForPlan(issue, plan)
+		approved, err := CheckIssueApprovedForDeployment(project, issue, plan)
 		if err != nil {
 			return nil, workflowWrap(ErrorInternal, err, "failed to check issue approval")
 		}
@@ -146,7 +145,7 @@ func (w *Workflow) CreateRollout(ctx context.Context, input CreateRolloutInput) 
 		if issue != nil && (lockedIssue.UID != issue.UID || !approvalsEqual(lockedIssue.Payload.GetApproval(), observedApproval)) {
 			return nil, workflowReasonError(ErrorConflict, ReasonStaleInput, "issue approval is stale")
 		}
-		approved, err := utils.CheckIssueApprovedForPlan(lockedIssue, lockedPlan)
+		approved, err := CheckIssueApprovedForDeployment(project, lockedIssue, lockedPlan)
 		if err != nil {
 			return nil, workflowWrap(ErrorInternal, err, "failed to check issue approval")
 		}

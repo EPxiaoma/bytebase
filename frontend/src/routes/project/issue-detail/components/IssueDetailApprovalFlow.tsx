@@ -32,6 +32,10 @@ import {
 } from "@/types/proto-es/v1/issue_service_pb";
 import { PlanFeature } from "@/types/proto-es/v1/subscription_service_pb";
 import {
+  getApprovalEligibility,
+  requiresProjectOwnerApproval,
+} from "../../approvalEligibility";
+import {
   type ApprovalCandidate,
   useApprovalCandidates,
 } from "../../useApprovalCandidates";
@@ -48,6 +52,7 @@ export function IssueDetailApprovalFlow() {
     (state) => state.loadProjectIamPolicy
   );
   const projectName = `${projectNamePrefix}${page.projectId}`;
+  const project = useProjectByName(projectName);
   const issue = page.issue;
 
   useEffect(() => {
@@ -63,14 +68,19 @@ export function IssueDetailApprovalFlow() {
   }
 
   const approvalSteps = issue.approvalTemplate?.flow?.roles ?? [];
-  const hasRollout = page.plan?.hasRollout ?? false;
+  const projectOwnerApproval = requiresProjectOwnerApproval(
+    issue.type,
+    project.requireIssueApproval
+  );
   const statusTag = getStatusTag(issue, approvalSteps.length, t);
 
   return (
     <div>
       <div className="flex w-full flex-row flex-wrap items-center gap-2">
         <h3 className="textinfolabel">{t("issue.approval-flow.self")}</h3>
-        <FeatureBadge feature={PlanFeature.FEATURE_APPROVAL_WORKFLOW} />
+        {!projectOwnerApproval && (
+          <FeatureBadge feature={PlanFeature.FEATURE_APPROVAL_WORKFLOW} />
+        )}
         <ApprovalRiskLevelIcon
           riskLevel={issue.riskLevel}
           title={issue.approvalTemplate?.title?.trim()}
@@ -97,7 +107,10 @@ export function IssueDetailApprovalFlow() {
               <ApprovalStepItem
                 key={`${step}-${index}`}
                 issue={issue}
-                readonly={page.readonly || hasRollout}
+                readonly={
+                  page.readonly ||
+                  ((page.plan?.hasRollout ?? false) && !projectOwnerApproval)
+                }
                 step={step}
                 stepIndex={index}
                 stepNumber={index + 1}
@@ -538,9 +551,15 @@ function useApprovalStep(issue: Issue, step: string, stepIndex: number) {
 
   const showSelfApprovalTip =
     status === "current" &&
-    !project.allowSelfApproval &&
-    issue.creator === `${userNamePrefix}${currentUserEmail}` &&
-    isCurrentUserRoleMember;
+    isCurrentUserRoleMember &&
+    !getApprovalEligibility({
+      actor: `${userNamePrefix}${currentUserEmail}`,
+      issueCreator: issue.creator,
+      issueSubmitter: issue.submitter,
+      issueType: issue.type,
+      lastPlanEditor: page.plan?.lastPlanEditor ?? "",
+      project,
+    }).canReview;
 
   const handleReRequestReview = async () => {
     if (reRequesting) {

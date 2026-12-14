@@ -3556,7 +3556,7 @@
           "self": "Postgres 数据库租户模式"
         },
         "require-issue-approval": {
-          "description": "工单必须在创建发布前获得批准。",
+          "description": "部署前须由提交人以外的项目所有者审批。修改 SQL 后须重新审批。",
           "self": "创建发布前需要工单审批"
         },
         "require-plan-check-no-error": {

@@ -3556,7 +3556,7 @@
           "self": "Modo inquilino de base de datos Postgres"
         },
         "require-issue-approval": {
-          "description": "El issue debe ser aprobado antes de crear un despliegue.",
+          "description": "Un propietario del proyecto distinto de quien envió el issue debe aprobarlo antes del despliegue. Los cambios en SQL requieren una nueva aprobación.",
           "self": "Requiere aprobación de issue antes de crear el despliegue"
         },
         "require-plan-check-no-error": {

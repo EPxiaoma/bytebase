@@ -132,6 +132,7 @@ type SubmitIssueInput struct {
 	Workspace string
 	ProjectID string
 	IssueUID  int64
+	Submitter string
 	Labels    []string
 	LabelsSet bool
 }
@@ -224,11 +225,15 @@ func (w *Workflow) SubmitIssue(ctx context.Context, input SubmitIssueInput) (*Su
 		}
 	}
 
-	if err := submitIssuePayload(ctx, tx, issue, labels); err != nil {
+	if err := updateIssuePayload(ctx, tx, issue, &storepb.Issue{
+		Labels:    labels,
+		Submitter: input.Submitter,
+	}, issuePayloadUpdateOptions{removeLabels: len(labels) == 0, submitDraft: true}); err != nil {
 		return nil, workflowWrap(ErrorInternal, err, "failed to submit issue")
 	}
 	issue.Payload.Draft = false
 	issue.Payload.Labels = labels
+	issue.Payload.Submitter = input.Submitter
 	if err := tx.Commit(); err != nil {
 		return nil, workflowWrap(ErrorInternal, err, "failed to commit issue submission")
 	}
@@ -394,12 +399,4 @@ func validatePlanCheckRun(project *store.ProjectMessage, plan *store.PlanMessage
 		}
 	}
 	return nil
-}
-
-func submitIssuePayload(ctx context.Context, tx *sql.Tx, issue *store.IssueMessage, labels []string) error {
-	patch := &storepb.Issue{Labels: labels}
-	return updateIssuePayload(ctx, tx, issue, patch, issuePayloadUpdateOptions{
-		removeLabels: len(labels) == 0,
-		submitDraft:  true,
-	})
 }

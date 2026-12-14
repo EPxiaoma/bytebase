@@ -71,6 +71,19 @@ func evaluateApprovalTemplateForIssue(
 	if err != nil {
 		return err
 	}
+	if requiresProjectOwnerApproval(project, issue) {
+		issue.Payload.Approval = &storepb.IssuePayloadApproval{
+			ApprovalFindingDone:  true,
+			ApprovalInputVersion: approvalInputVersion,
+			ApprovalTemplate: &storepb.ApprovalTemplate{
+				Flow: &storepb.ApprovalFlow{Roles: []string{projectOwnerApprovalRole}},
+			},
+		}
+		return nil
+	}
+	if licenseService == nil {
+		return workflowError(ErrorInternal, "approval evaluation is not configured")
+	}
 	approvalLabels := store.CanonicalizeIssueLabels(issue.Payload.GetLabels())
 	if approvalLabels == nil {
 		approvalLabels = []string{}

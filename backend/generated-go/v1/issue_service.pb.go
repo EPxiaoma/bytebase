@@ -1242,7 +1242,10 @@ type Issue struct {
 	// Format: projects/{project}/accessGrants/{access_grant}
 	AccessGrant string `protobuf:"bytes,19,opt,name=access_grant,json=accessGrant,proto3" json:"access_grant,omitempty"`
 	// Whether this issue is a Draft Review Issue.
-	Draft         bool `protobuf:"varint,20,opt,name=draft,proto3" json:"draft,omitempty"`
+	Draft bool `protobuf:"varint,20,opt,name=draft,proto3" json:"draft,omitempty"`
+	// The principal who submitted the draft for review, if recorded.
+	// Format: users/{email}
+	Submitter     string `protobuf:"bytes,21,opt,name=submitter,proto3" json:"submitter,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1394,6 +1397,13 @@ func (x *Issue) GetDraft() bool {
 		return x.Draft
 	}
 	return false
+}
+
+func (x *Issue) GetSubmitter() string {
+	if x != nil {
+		return x.Submitter
+	}
+	return ""
 }
 
 type RoleGrant struct {
@@ -2926,7 +2936,7 @@ const file_v1_issue_service_proto_rawDesc = "" +
 	"\acomment\x18\x02 \x01(\tR\acomment\"L\n" +
 	"\x19RetryIssueApprovalRequest\x12/\n" +
 	"\x04name\x18\x01 \x01(\tB\x1b\xe2A\x01\x02\xfaA\x14\n" +
-	"\x12bytebase.com/IssueR\x04name\"\x96\t\n" +
+	"\x12bytebase.com/IssueR\x04name\"\xba\t\n" +
 	"\x05Issue\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1e\n" +
 	"\x05title\x18\x02 \x01(\tB\b\xbaH\x05r\x03\x18\xc8\x01R\x05title\x12*\n" +
@@ -2950,7 +2960,8 @@ const file_v1_issue_service_proto_rawDesc = "" +
 	"\x0fapproval_status\x18\x12 \x01(\x0e2\x1b.bytebase.v1.ApprovalStatusB\x04\xe2A\x01\x03R\x0eapprovalStatus\x12D\n" +
 	"\faccess_grant\x18\x13 \x01(\tB!\xe2A\x01\x03\xfaA\x1a\n" +
 	"\x18bytebase.com/AccessGrantR\vaccessGrant\x12\x1a\n" +
-	"\x05draft\x18\x14 \x01(\bB\x04\xe2A\x01\x01R\x05draft\x1a\xaf\x01\n" +
+	"\x05draft\x18\x14 \x01(\bB\x04\xe2A\x01\x01R\x05draft\x12\"\n" +
+	"\tsubmitter\x18\x15 \x01(\tB\x04\xe2A\x01\x03R\tsubmitter\x1a\xaf\x01\n" +
 	"\bApprover\x12:\n" +
 	"\x06status\x18\x01 \x01(\x0e2\".bytebase.v1.Issue.Approver.StatusR\x06status\x12\x1c\n" +
 	"\tprincipal\x18\x02 \x01(\tR\tprincipal\"I\n" +

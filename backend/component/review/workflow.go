@@ -4,6 +4,7 @@ package review
 import (
 	"context"
 	"database/sql"
+	"strings"
 	"time"
 
 	"github.com/pkg/errors"
@@ -220,6 +221,9 @@ func (w *Workflow) ReviewIssue(ctx context.Context, input IssueInput) (*IssueRes
 	if !approval.GetApprovalFindingDone() {
 		return nil, workflowError(ErrorFailedPrecondition, "approval template finding is not done")
 	}
+	if requiresProjectOwnerApproval(project, issue) && !hasProjectOwnerApprovalFlow(issue) {
+		return nil, workflowError(ErrorFailedPrecondition, "retry approval finding to request project owner approval")
+	}
 	if approval.GetApprovalTemplate() == nil {
 		return nil, workflowError(ErrorInternal, "approval template is required")
 	}
@@ -275,6 +279,7 @@ func (w *Workflow) ReviewIssue(ctx context.Context, input IssueInput) (*IssueRes
 	}
 	lockedApproval := lockedIssue.Payload.GetApproval()
 	if lockedIssue.Payload.GetDraft() != issue.Payload.GetDraft() ||
+		lockedIssue.Payload.GetSubmitter() != issue.Payload.GetSubmitter() ||
 		lockedIssue.Type != issue.Type ||
 		!sameInt64Pointer(lockedIssue.PlanUID, issue.PlanUID) ||
 		lockedApproval == nil || !lockedApproval.Equal(approval) {
@@ -289,7 +294,7 @@ func (w *Workflow) ReviewIssue(ctx context.Context, input IssueInput) (*IssueRes
 	}
 	lockedIssue.Payload.Approval = updatedApproval
 
-	approved, err := utils.CheckIssueApprovedForPlan(lockedIssue, plan)
+	approved, err := CheckIssueApprovedForDeployment(project, lockedIssue, plan)
 	if err != nil {
 		return nil, workflowWrap(ErrorInternal, err, "failed to check if the issue is approved")
 	}
@@ -364,7 +369,7 @@ func (w *Workflow) applyReviewAction(ctx context.Context, project *store.Project
 			return nil, workflowReasonError(ErrorPermissionDenied, ReasonApproverRoleRequired,
 				"cannot %s because the user does not have the required permission", verb)
 		}
-		if refusesSelfApproval(project, issue.CreatorEmail, input.Actor.Email) {
+		if refusesSelfApproval(project, issue, input.Actor.Email) {
 			return nil, workflowError(ErrorPermissionDenied, "cannot %s because self-approval is not allowed for this project", verb)
 		}
 		if input.Action == ActionApprove && !project.Setting.GetAllowLastPlanEditorApproval() && plan != nil {
@@ -415,10 +420,11 @@ func (w *Workflow) applyReviewAction(ctx context.Context, project *store.Project
 	}
 }
 
-// refusesSelfApproval reports whether the project refuses the actor's review,
-// approval or rejection, of an issue the actor created.
-func refusesSelfApproval(project *store.ProjectMessage, creatorEmail, actorEmail string) bool {
-	return !project.Setting.GetAllowSelfApproval() && creatorEmail == actorEmail
+func refusesSelfApproval(project *store.ProjectMessage, issue *store.IssueMessage, actorEmail string) bool {
+	if requiresProjectOwnerApproval(project, issue) {
+		return strings.EqualFold(issue.CreatorEmail, actorEmail) || strings.EqualFold(issue.Payload.GetSubmitter(), actorEmail)
+	}
+	return !project.Setting.GetAllowSelfApproval() && strings.EqualFold(issue.CreatorEmail, actorEmail)
 }
 
 func effectiveLastPlanEditor(plan *store.PlanMessage) string {

@@ -48,6 +48,10 @@ message Issue {
   // Whether this issue is a Draft Review Issue.
   // Missing from persisted payloads means false.
   bool draft = 6;
+
+  // Email of the principal who submitted the draft for review.
+  // Older issues and issues created without a draft fall back to the creator.
+  string submitter = 7;
 }
 
 // RoleGrant contains details for requesting a project role.

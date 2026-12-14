@@ -199,6 +199,89 @@ func TestCreateRolloutAndPendingTasksAllowsUnapprovedIssueWhenApprovalNotRequire
 	require.Equal(t, storepb.Issue_DONE, gotIssue.Status)
 }
 
+func TestLegacyRolloutRequiresProjectOwnerApprovalBeforeRunning(t *testing.T) {
+	t.Parallel()
+	ctx := issueServiceTestContext()
+	stores := setupIssueServiceTestStore(ctx, t)
+	issueService := newIssueServiceForTest(t, stores)
+	rolloutService := NewRolloutService(stores, nil, issueService.bus, nil, issueService.iamManager)
+	plan, issue := createIssueServiceApprovalIssue(ctx, t, stores)
+	const submitter = "submitter@example.com"
+	const reviewer = "reviewer@example.com"
+	_, err := stores.GetDB().ExecContext(ctx, `
+		INSERT INTO principal (name, email, password_hash) VALUES
+			('submitter', 'submitter@example.com', 'unused'),
+			('reviewer', 'reviewer@example.com', 'unused');
+		INSERT INTO instance (resource_id, workspace) VALUES ('prod', 'default');
+	`)
+	require.NoError(t, err)
+	_, err = stores.PatchIamPolicy(ctx, "default", storepb.Policy_PROJECT, common.FormatProject(issue.ProjectID),
+		func(policy *storepb.IamPolicy) error {
+			policy.Bindings = append(policy.Bindings, &storepb.Binding{
+				Role:    "roles/projectOwner",
+				Members: []string{common.FormatUserEmail(submitter), common.FormatUserEmail(reviewer)},
+			})
+			return nil
+		})
+	require.NoError(t, err)
+	recordReviewSubmission(ctx, stores, submitter, issue)
+	issue, err = stores.UpdateIssue(ctx, issue.ProjectID, issue.UID, &store.UpdateIssueMessage{
+		PayloadUpsert: &storepb.Issue{Approval: &storepb.IssuePayloadApproval{
+			ApprovalFindingDone:  true,
+			ApprovalInputVersion: plan.Config.GetApprovalInputVersion(),
+		}},
+	})
+	require.NoError(t, err)
+	project, err := stores.GetProjectByResourceID(ctx, plan.ProjectID)
+	require.NoError(t, err)
+	require.NoError(t, CreateRolloutAndPendingTasks(ctx, stores, issue.CreatorEmail, plan, issue, project, []*store.TaskMessage{{
+		InstanceID:   "prod",
+		Environment:  "prod",
+		DatabaseName: new("app"),
+		Type:         storepb.Task_DATABASE_MIGRATE,
+		Payload:      &storepb.Task{},
+	}}))
+	tasks, err := stores.ListTasks(ctx, &store.TaskFind{ProjectID: project.ResourceID, PlanID: &plan.UID})
+	require.NoError(t, err)
+	require.Len(t, tasks, 1)
+	require.Equal(t, storepb.Issue_DONE, getIssueForTest(ctx, t, stores, issue.UID).Status)
+
+	require.NoError(t, stores.UpdateProjects(ctx, &store.UpdateProjectMessage{
+		Workspace:  project.Workspace,
+		ResourceID: project.ResourceID,
+		Setting:    &storepb.Project{RequireIssueApproval: true},
+	}))
+	run := func() error {
+		stageID := common.FormatStageID(tasks[0].Environment)
+		_, err := rolloutService.BatchRunTasks(ctx, connect.NewRequest(&v1pb.BatchRunTasksRequest{
+			Parent: common.FormatStage(project.ResourceID, plan.UID, stageID),
+			Tasks:  []string{common.FormatTask(project.ResourceID, plan.UID, stageID, tasks[0].ID)},
+		}))
+		return err
+	}
+	err = run()
+	require.ErrorContains(t, err, "issue is not approved")
+	require.Equal(t, connect.CodeFailedPrecondition, connect.CodeOf(err))
+
+	issueName := common.FormatIssue(issue.ProjectID, issue.UID)
+	retried, err := issueService.RetryIssueApproval(ctx, connect.NewRequest(&v1pb.RetryIssueApprovalRequest{Name: issueName}))
+	require.NoError(t, err)
+	require.Equal(t, v1pb.ApprovalStatus_PENDING, retried.Msg.ApprovalStatus)
+	require.Equal(t, common.FormatUserEmail(submitter), retried.Msg.Submitter)
+	require.Equal(t, connect.CodeFailedPrecondition, connect.CodeOf(run()))
+
+	approve := func(email string) error {
+		actorCtx := context.WithValue(ctx, common.UserContextKey, &store.UserMessage{Email: email})
+		_, err := issueService.ApproveIssue(actorCtx, connect.NewRequest(&v1pb.ApproveIssueRequest{Name: issueName}))
+		return err
+	}
+	err = approve(submitter)
+	require.Equal(t, connect.CodePermissionDenied, connect.CodeOf(err))
+	require.ErrorContains(t, err, "self-approval is not allowed")
+	require.NoError(t, approve(reviewer))
+	require.NoError(t, run())
+}
+
 func TestCreateRolloutAndPendingTasksClassifiesApprovalRaceAsStale(t *testing.T) {
 	t.Parallel()
 	ctx := issueServiceTestContext()

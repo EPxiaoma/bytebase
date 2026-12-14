@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, test } from "vitest";
+import { Issue_Type } from "@/types/proto-es/v1/issue_service_pb";
 import type { Project } from "@/types/proto-es/v1/project_service_pb";
 import { getApprovalEligibility } from "./approvalEligibility";
 
@@ -13,6 +14,23 @@ const project = (
   }) as Pick<Project, "allowLastPlanEditorApproval" | "allowSelfApproval">;
 
 describe("getApprovalEligibility", () => {
+  test("excludes the submitter of a required database change when self-approval is enabled", () => {
+    expect(
+      getApprovalEligibility({
+        actor: "users/submitter@example.com",
+        issueCreator: "users/creator@example.com",
+        issueSubmitter: "users/submitter@example.com",
+        issueType: Issue_Type.DATABASE_CHANGE,
+        lastPlanEditor: "users/creator@example.com",
+        project: { ...project(true, true), requireIssueApproval: true },
+      })
+    ).toEqual({
+      canApprove: false,
+      canReview: false,
+      ineligibilities: ["self-approval"],
+    });
+  });
+
   test("keeps the last plan editor in the role while denying approval", () => {
     expect(
       getApprovalEligibility({

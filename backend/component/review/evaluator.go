@@ -142,7 +142,7 @@ func (r *Runner) processIssue(ctx context.Context, ref bus.IssueRef) {
 			return
 		}
 
-		approved, err := utils.CheckIssueApprovedForPlan(issue, plan)
+		approved, err := CheckIssueApprovedForDeployment(project, issue, plan)
 		if err != nil {
 			slog.Error("failed to check if issue is approved",
 				slog.String("project", ref.ProjectID), slog.Int64("issue_uid", ref.UID), log.BBError(err))
@@ -1399,7 +1399,7 @@ func FindUnapprovableStep(ctx context.Context, stores *store.Store, workspace, i
 			if person.Email == issue.CreatorEmail {
 				creatorHoldsRole = true
 			}
-			if !refusesSelfApproval(project, issue.CreatorEmail, person.Email) {
+			if !refusesSelfApproval(project, issue, person.Email) {
 				approvable = true
 			}
 		}

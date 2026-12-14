@@ -588,9 +588,16 @@ export function PlanDetailHeader() {
           {/* Terminal status (Closed / Deployed) sits at the far left, before
               the title — a state badge, not an action. */}
           <PlanLifecycleStamp state={lifecycle} />
+          {isCreating && (
+            <span className="shrink-0 font-bold text-error" aria-hidden="true">
+              *
+            </span>
+          )}
           <Input
             size="md"
             ref={titleInputRef}
+            aria-label={t("common.title")}
+            aria-required={isCreating || undefined}
             data-plan-title-input={page.plan.name}
             className={cn(
               "h-9 min-w-0 flex-1 bg-transparent text-xl! font-bold text-main outline-hidden",

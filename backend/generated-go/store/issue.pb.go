@@ -150,7 +150,10 @@ type Issue struct {
 	AccessGrantId string `protobuf:"bytes,5,opt,name=access_grant_id,json=accessGrantId,proto3" json:"access_grant_id,omitempty"`
 	// Whether this issue is a Draft Review Issue.
 	// Missing from persisted payloads means false.
-	Draft         bool `protobuf:"varint,6,opt,name=draft,proto3" json:"draft,omitempty"`
+	Draft bool `protobuf:"varint,6,opt,name=draft,proto3" json:"draft,omitempty"`
+	// Email of the principal who submitted the draft for review.
+	// Older issues and issues created without a draft fall back to the creator.
+	Submitter     string `protobuf:"bytes,7,opt,name=submitter,proto3" json:"submitter,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -225,6 +228,13 @@ func (x *Issue) GetDraft() bool {
 		return x.Draft
 	}
 	return false
+}
+
+func (x *Issue) GetSubmitter() string {
+	if x != nil {
+		return x.Submitter
+	}
+	return ""
 }
 
 // RoleGrant contains details for requesting a project role.
@@ -306,7 +316,7 @@ var File_store_issue_proto protoreflect.FileDescriptor
 
 const file_store_issue_proto_rawDesc = "" +
 	"\n" +
-	"\x11store/issue.proto\x12\x0ebytebase.store\x1a\x1egoogle/protobuf/duration.proto\x1a\x16google/type/expr.proto\x1a\x14store/approval.proto\x1a\x12store/common.proto\"\xbe\x03\n" +
+	"\x11store/issue.proto\x12\x0ebytebase.store\x1a\x1egoogle/protobuf/duration.proto\x1a\x16google/type/expr.proto\x1a\x14store/approval.proto\x1a\x12store/common.proto\"\xdc\x03\n" +
 	"\x05Issue\x12@\n" +
 	"\bapproval\x18\x01 \x01(\v2$.bytebase.store.IssuePayloadApprovalR\bapproval\x128\n" +
 	"\n" +
@@ -315,7 +325,8 @@ const file_store_issue_proto_rawDesc = "" +
 	"\n" +
 	"risk_level\x18\x04 \x01(\x0e2\x19.bytebase.store.RiskLevelR\triskLevel\x12&\n" +
 	"\x0faccess_grant_id\x18\x05 \x01(\tR\raccessGrantId\x12\x14\n" +
-	"\x05draft\x18\x06 \x01(\bR\x05draft\"_\n" +
+	"\x05draft\x18\x06 \x01(\bR\x05draft\x12\x1c\n" +
+	"\tsubmitter\x18\a \x01(\tR\tsubmitter\"_\n" +
 	"\x04Type\x12\x1a\n" +
 	"\x16ISSUE_TYPE_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fDATABASE_CHANGE\x10\x01\x12\x0e\n" +

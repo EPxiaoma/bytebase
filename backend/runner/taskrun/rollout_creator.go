@@ -10,11 +10,11 @@ import (
 	apiv1 "github.com/bytebase/bytebase/backend/api/v1"
 	"github.com/bytebase/bytebase/backend/common/log"
 	"github.com/bytebase/bytebase/backend/component/bus"
+	"github.com/bytebase/bytebase/backend/component/review"
 	"github.com/bytebase/bytebase/backend/component/webhook"
 	storepb "github.com/bytebase/bytebase/backend/generated-go/store"
 	"github.com/bytebase/bytebase/backend/runner/plancheck"
 	"github.com/bytebase/bytebase/backend/store"
-	"github.com/bytebase/bytebase/backend/utils"
 )
 
 // RolloutCreator handles automatic rollout creation.
@@ -136,7 +136,7 @@ func (rc *RolloutCreator) tryCreateRollout(ctx context.Context, ref bus.PlanRef)
 	}
 
 	// Check approval status (must be approved)
-	approved, err := utils.CheckIssueApprovedForPlan(issue, plan)
+	approved, err := review.CheckIssueApprovedForDeployment(project, issue, plan)
 	if err != nil {
 		slog.Error("failed to check if the issue is approved",
 			slog.String("project", ref.ProjectID),

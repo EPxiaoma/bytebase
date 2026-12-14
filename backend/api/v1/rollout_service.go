@@ -297,7 +297,7 @@ func (s *RolloutService) CreateRollout(ctx context.Context, req *connect.Request
 		return nil, connect.NewError(connect.CodeFailedPrecondition, errRolloutIssueRequired)
 	}
 	if project.Setting.RequireIssueApproval && issue != nil {
-		approved, err := utils.CheckIssueApprovedForPlan(issue, plan)
+		approved, err := review.CheckIssueApprovedForDeployment(project, issue, plan)
 		if err != nil {
 			return nil, connect.NewError(connect.CodeInternal, errors.Wrapf(err, "failed to check if the issue is approved"))
 		}
@@ -792,7 +792,7 @@ func (s *RolloutService) BatchRunTasks(ctx context.Context, req *connect.Request
 	}
 	// Check if issue approval is required according to the project settings
 	if project.Setting.RequireIssueApproval && issueN != nil {
-		approved, err := utils.CheckIssueApprovedForPlan(issueN, plan)
+		approved, err := review.CheckIssueApprovedForDeployment(project, issueN, plan)
 		if err != nil {
 			return nil, connect.NewError(connect.CodeInternal, errors.Wrapf(err, "failed to check if the issue is approved"))
 		}
